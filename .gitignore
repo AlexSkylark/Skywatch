@@ -1,0 +1,26 @@
+# Build output
+bin/
+obj/
+TestResults/
+
+# Generated into GameData by the build
+GameData/Skywatch/Plugins/
+GameData/Skywatch/*.version
+
+# IDEs
+.vs/
+.idea/
+*.user
+*.DotSettings.user
+
+# Machine-specific local settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Never commit decompiled game code or other mods' sources
+reference/
+ksp-decompiled*/
+
+# OS
+Thumbs.db
+.DS_Store

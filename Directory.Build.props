@@ -1,0 +1,17 @@
+<Project>
+  <!-- Settings shared by every project in the solution. -->
+  <PropertyGroup>
+    <!-- Modern C# syntax is fine: it compiles down to IL that KSP's Mono runs.
+         What is NOT fine is anything that needs a newer runtime/BCL
+         (default interface methods, records/init without a polyfill, Span-heavy APIs...).
+         Skywatch.Core also targets net472, so the compiler catches most of these. -->
+    <LangVersion>latest</LangVersion>
+    <!-- Nullable reference types stay off: Unity's overloaded == null makes the analysis misleading. -->
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <Company>Skywatch</Company>
+    <Product>Skywatch</Product>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,26 @@
+name: CI
+
+# The KSP plugin itself is not built here: it needs KSP's DLLs, which are proprietary
+# and must not be uploaded. CI covers what can run anywhere: Skywatch.Core
+# (both targets, so net472/Mono API mistakes are caught) and its unit tests.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build Skywatch.Core (net472 + net8.0)
+        run: dotnet build src/Skywatch.Core -c Release
+
+      - name: Unit tests
+        run: dotnet test tests/Skywatch.Core.Tests -c Release --logger "console;verbosity=normal"

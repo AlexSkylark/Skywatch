@@ -1,0 +1,15 @@
+* text=auto
+
+# Bash scripts must keep LF or Git Bash fails with "$'\r': command not found"
+*.sh text eol=lf
+
+# Windows scripts and solution files
+*.ps1 text eol=crlf
+*.sln text eol=crlf
+
+# Binary
+*.dll binary
+*.pdb binary
+*.png binary
+*.dds binary
+*.mu binary

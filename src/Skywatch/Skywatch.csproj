@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The KSP plugin. Builds GameData/Skywatch/Plugins/Skywatch.dll (+ .pdb for the debugger).
+
+    KSP install location: KSPBuildTools reads the KSP_ROOT environment variable
+    (set it to D:\KSP\KSP-Dev). Never hardcode the path here.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>Skywatch</AssemblyName>
+    <RootNamespace>Skywatch</RootNamespace>
+
+    <!-- Mod version. KSPBuildTools turns this into the [KSPAssembly] attribute. -->
+    <Version>0.0.1</Version>
+
+    <!-- Portable PDB next to the DLL is what the Rider/Unity debugger needs. -->
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+
+    <!-- Output: <repo>/GameData/Skywatch/Plugins/ -->
+    <KSPBT_ModRoot>$(MSBuildThisFileDirectory)../../GameData/Skywatch</KSPBT_ModRoot>
+    <KSPBT_ModPluginFolder>Plugins</KSPBT_ModPluginFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="KSPBuildTools" Version="1.1.1" />
+  </ItemGroup>
+
+  <!-- Other mods we compile against (installed in the dev KSP through CKAN). -->
+  <ItemGroup>
+    <ModReference Include="0Harmony">
+      <DLLPath>GameData/000_Harmony/0Harmony.dll</DLLPath>
+      <CKANIdentifier>Harmony2</CKANIdentifier>
+    </ModReference>
+  </ItemGroup>
+
+  <!-- Single-assembly mod: compile Skywatch.Core's sources directly into Skywatch.dll. -->
+  <ItemGroup>
+    <Compile Include="../Skywatch.Core/**/*.cs"
+             Exclude="../Skywatch.Core/bin/**;../Skywatch.Core/obj/**"
+             LinkBase="Core" />
+  </ItemGroup>
+
+  <!-- Make sure the PDB lands next to the DLL in GameData (needed for breakpoints). -->
+  <Target Name="SkywatchCopyPdb" AfterTargets="Build" Condition="'$(KSPBT_CopyDLLsToPluginFolder)' != 'false'">
+    <Copy SourceFiles="$(OutputPath)$(AssemblyName).pdb"
+          DestinationFolder="$(KSPBT_ModRoot)/$(KSPBT_ModPluginFolder)"
+          Condition="Exists('$(OutputPath)$(AssemblyName).pdb')"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

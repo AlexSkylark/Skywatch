@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Pure game logic: NO references to KSP or UnityEngine, ever.
+    - net472  -> proves the code only uses APIs available to KSP's Mono runtime.
+    - net8.0  -> lets the unit tests run on a modern .NET runtime.
+    The KSP plugin (src/Skywatch) compiles these same source files into Skywatch.dll,
+    so the mod ships as a single assembly.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net472;net8.0</TargetFrameworks>
+    <RootNamespace>Skywatch.Core</RootNamespace>
+    <AssemblyName>Skywatch.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <!-- Lets the .NET SDK build net472 without Visual Studio's targeting packs. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Skywatch.Core.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,25 @@
+# In-game test checklist
+
+Manual tests for what unit tests cannot cover. New steps are added here as features land;
+Alex runs them in `D:\KSP\KSP-Dev` (or `KSP-Dev-Planets` for planet packs) before each release.
+
+## v0.01 — First Light
+
+### Smoke test: the pipeline works
+- [ ] `dotnet build Skywatch.sln` succeeds; `GameData/Skywatch/Plugins/` has `Skywatch.dll` and `Skywatch.pdb`.
+- [ ] Start KSP-Dev. `bash tools/lastlog.sh` shows `[Skywatch] Skywatch 0.0.1.0 loaded`, no Skywatch errors.
+- [ ] Debugger: breakpoint in `SkywatchScenario.OnLoad`. At the main menu, attach Rider
+      (Run → Attach to Unity Process → WindowsPlayer), then load `sw-sandbox`. The breakpoint is hit.
+      (`Bootstrap.Awake` runs during the loading screen, too early to attach in time.)
+
+### Persistence
+- [ ] New sandbox game → Ctrl+Alt+W shows all bodies. Sun, Kerbin, Mun, Minmus = Characterized; others = Unknown.
+- [ ] Set Duna to Surveyed in the DevWindow → go to the tracking station and back (scene change) → still Surveyed.
+- [ ] Save, quit to main menu, reload → still Surveyed. `persistent.sfs` has a `SCENARIO { name = SkywatchScenario ... BODIES { Duna = Surveyed } }` block.
+- [ ] Old save without Skywatch data loads without errors; every body gets its default state.
+
+### Planet pack (KSP-Dev-Planets)
+- [ ] New game: the pack's extra bodies appear in the DevWindow as Unknown; nothing else breaks.
+
+### Hiding bodies
+_(added when the hiding feature is implemented)_
