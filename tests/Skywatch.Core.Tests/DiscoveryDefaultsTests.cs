@@ -40,5 +40,25 @@ namespace Skywatch.Core.Tests
             var body = new BodyDescriptor(name, parent, isHomeWorld: false, isRoot: false);
             Assert.Equal(DiscoveryState.Unknown, DiscoveryDefaults.InitialState(body, "Kerbin"));
         }
+
+        [Theory]
+        [InlineData(GameModeKind.Career)]
+        [InlineData(GameModeKind.Science)]
+        public void Career_and_Science_hide_bodies(GameModeKind mode)
+        {
+            var body = new BodyDescriptor("Sarnus", "Sun", isHomeWorld: false, isRoot: false);
+            Assert.True(DiscoveryDefaults.HidesBodies(mode));
+            Assert.Equal(DiscoveryState.Unknown, DiscoveryDefaults.InitialState(body, "Kerbin", mode));
+        }
+
+        [Theory]
+        [InlineData(GameModeKind.Sandbox)]
+        [InlineData(GameModeKind.Other)]
+        public void Sandbox_and_other_modes_start_everything_Characterized(GameModeKind mode)
+        {
+            var body = new BodyDescriptor("Iota", "Gael", isHomeWorld: false, isRoot: false);
+            Assert.False(DiscoveryDefaults.HidesBodies(mode));
+            Assert.Equal(DiscoveryState.Characterized, DiscoveryDefaults.InitialState(body, "Rhode", mode));
+        }
     }
 }

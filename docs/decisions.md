@@ -18,3 +18,22 @@ Initial states come from structure (root star, home world, home world's moons) r
 ## 2026-11-26 — Corrupted save entries are skipped with a warning
 `DiscoveryLedger.Load` never throws on bad data; it returns warnings that the scenario logs.
 **Why:** a mod must never make a player's save unloadable.
+
+## 2026-11-26 — Visibility is derived, saved state is never lowered
+The player sees `min(own state, parent's visible state)` (`DiscoveryVisibility.VisibleState`); the ledger keeps
+each body's own state. Reveals raise ancestors root-first so `StateChanged` never reports a moon before its planet,
+and bodies missing from the ledger are registered at the reveal target.
+**Why:** a moon keeps the progress it had when its parent catches up, and no rule can erase saved progress.
+
+## 2026-11-26 — Vessel auto-reveal checks the visible state
+A body hosting a vessel is revealed when its *visible* state is below Characterized, not just its own state.
+**Why:** a Characterized moon of a hidden planet would still be hidden in flight; the parent must be raised too.
+
+## 2026-11-26 — Only Career and Science hide bodies
+`DiscoveryDefaults.HidesBodies`: Sandbox and any other mode (`GameModeKind.Other`: missions, scenarios,
+modes from other mods) start with every body Characterized.
+**Why:** hiding bodies in a mode we did not plan for is the riskier failure; an opt-in for Sandbox comes in v0.3.
+
+## 2026-11-26 — BodyHierarchy repairs bad parent links instead of failing
+Missing parents become roots, duplicates keep the first entry, cycles are cut; all reported as warnings.
+**Why:** planet packs and odd configs must never crash discovery or hide a body forever.

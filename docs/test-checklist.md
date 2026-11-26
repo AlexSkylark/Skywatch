@@ -23,3 +23,8 @@ Alex runs them in `D:\KSP\KSP-Dev` (or `KSP-Dev-Planets` for planet packs) befor
 
 ### Hiding bodies
 _(added when the hiding feature is implemented)_
+
+### Visibility rules
+_Core rules exist (`DiscoveryVisibility`, `BodyHierarchy`, mode-aware `DiscoveryDefaults`), covered by unit tests.
+In-game steps are added when the KSP layer uses them. Note: once the game mode is wired in, the
+"New sandbox game" persistence step above changes — Sandbox will start with every body Characterized._
