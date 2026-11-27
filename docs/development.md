@@ -74,9 +74,10 @@ cópia do roadmap no Project, então nada precisa ser sincronizado à mão.
 
 - **Repo → Project:** o Project sincroniza `docs/` e `CLAUDE.md` da `main`. Se uma conversa de design
   parecer desatualizada, clique em **Sync now** no repositório, no painel de conhecimento do Project.
-- **Project → repo:** quando o Alex confirma uma decisão numa conversa do Project, ela é commitada e enviada
-  **direto para a `main`**, sem PR. Isso vale só para arquivos em `docs/`. Mudanças em código, `CLAUDE.md`
-  ou `.claude/` feitas a partir do Project continuam indo por branch com PR.
+- **Project → repo:** tudo que sai de uma conversa do Project é aprovado pelo Alex na própria conversa e
+  então commitado e enviado **direto para a `main`**, sem PR (aprovar duas vezes não acrescenta nada).
+  O Project cuida de design (`docs/`) e do ferramental (`CLAUDE.md`, `.claude/`, `tools/`, CI, build);
+  código do mod continua sendo feito no Rider.
   Não deixe decisão só na conversa: se não está no repo, o Claude Code no Rider não sabe dela.
 - **No Rider:** como a `main` recebe commits de fora, rode `git pull` antes de começar uma sessão
   do Claude Code.

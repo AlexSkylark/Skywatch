@@ -5,7 +5,9 @@
          What is NOT fine is anything that needs a newer runtime/BCL
          (default interface methods, records/init without a polyfill, Span-heavy APIs...).
          Skywatch.Core also targets net472, so the compiler catches most of these. -->
-    <LangVersion>latest</LangVersion>
+    <!-- Pinned to C# 12 (the .NET 8 SDK default) so every machine and CI accept the same language,
+         whatever newer SDK is installed (e.g. the .NET 10 SDK that csharp-ls needs). -->
+    <LangVersion>12</LangVersion>
     <!-- Nullable reference types stay off: Unity's overloaded == null makes the analysis misleading. -->
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
