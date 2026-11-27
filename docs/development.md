@@ -31,8 +31,9 @@ Ficam em `.claude/skills/<nome>/SKILL.md` e são chamadas com `/<nome>`.
 | `/api <pergunta>` | Pergunta sobre a API do KSP respondida com o código decompilado real |
 | `/review` | Revisão independente das mudanças não commitadas (subagente `code-reviewer`) |
 | `/ingame-test` | Gera o roteiro de teste in-game e adiciona em `docs/test-checklist.md` |
+| `/status [foco]` | Onde estamos no roadmap, próximo passo e o prompt pronto para começá-lo (conversa no Project ou `/feature`). Só leitura |
 
-`/feature`, `/review` e `/ingame-test` só rodam quando você chama. `/api` e `/lastlog` a IA também pode
+`/feature`, `/review`, `/ingame-test` e `/status` só rodam quando você chama. `/api` e `/lastlog` a IA também pode
 usar sozinha quando fizer sentido.
 
 Subagentes (`.claude/agents/`): `code-reviewer` e `ksp-api-researcher`.
@@ -106,7 +107,7 @@ inglês, imperativas, curtas; sem nenhuma menção a IA (ver "Atribuição e con
 **Specs** (`docs/specs/<versão>-<feature>.md`): objetivo, regras, casos-limite, pesquisa necessária no Rider,
 critérios de aceite, fora de escopo e como testar no jogo. São a entrada do `/feature` no Rider.
 
-**Tipos de conversa:** uma conversa por assunto. Design (resulta em roadmap/decisions), spec (resulta em
+**Tipos de conversa:** para saber qual conversa abrir, rode `/status` no Rider. Uma conversa por assunto. Design (resulta em roadmap/decisions), spec (resulta em
 `docs/specs/`), revisão (a IA lê os commits no GitHub) e pesquisa (só vira arquivo se virar decisão).
 
 ## Problemas comuns
