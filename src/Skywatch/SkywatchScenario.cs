@@ -88,16 +88,51 @@ namespace Skywatch
         /// </summary>
         private void RegisterMissingBodies()
         {
+            ApplyDefaults(overwrite: false);
+        }
+
+#if DEBUG
+        /// <summary>
+        /// DevWindow only: puts every body back in the state a new game would give it (same rule as
+        /// <see cref="RegisterMissingBodies"/>). The change is saved with the game like any other.
+        /// </summary>
+        /// <returns>How many bodies changed state.</returns>
+        internal int ResetToDefaults()
+        {
+            return ApplyDefaults(overwrite: true);
+        }
+#endif
+
+        /// <summary>
+        /// Applies the default state to every body the game reports. Without <paramref name="overwrite"/>
+        /// only unregistered bodies are touched, so saved progress is kept.
+        /// </summary>
+        /// <returns>How many bodies were registered or changed.</returns>
+        private int ApplyDefaults(bool overwrite)
+        {
             var home = FlightGlobals.GetHomeBody();
             var homeName = home != null ? home.bodyName : null;
+            var changed = 0;
 
             foreach (var body in FlightGlobals.Bodies)
             {
                 if (body == null) continue;
                 var descriptor = ToDescriptor(body, home);
-                if (Ledger.Register(descriptor.Name, DiscoveryDefaults.InitialState(descriptor, homeName)))
-                    Log.Debug($"Registered {descriptor.Name} as {Ledger.Get(descriptor.Name)}.");
+                var initial = DiscoveryDefaults.InitialState(descriptor, homeName);
+
+                if (Ledger.Register(descriptor.Name, initial))
+                {
+                    Log.Debug($"Registered {descriptor.Name} as {initial}.");
+                    changed++;
+                }
+                else if (overwrite && Ledger.Get(descriptor.Name) != initial)
+                {
+                    Log.Debug($"Reset {descriptor.Name}: {Ledger.Get(descriptor.Name)} -> {initial}.");
+                    Ledger.ForceSet(descriptor.Name, initial);
+                    changed++;
+                }
             }
+            return changed;
         }
 
         internal static BodyDescriptor ToDescriptor(CelestialBody body, CelestialBody home)

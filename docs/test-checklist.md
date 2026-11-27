@@ -29,6 +29,15 @@ DevWindow → **Run self-tests** (any scene with a save loaded).
 - [ ] Space Center: no auto-run line; the button still works.
 - [ ] `bash tools/check-release.sh` → every line `ok`, exit code 0.
 
+### DevWindow: Reset to defaults
+DevWindow changes are written to the save like real progress. **Reset to defaults** puts every body back
+in its new-game state (same rule as registering bodies on load).
+- [ ] Load `skywatch-career-early`, Ctrl+Alt+W → **All Unknown** → **Reset to defaults**. Log: `[DEV] Reset to defaults: N bodies changed.`
+      with one `[DBG] Reset <body>: Unknown -> Characterized.` per body that changed. Window: Sun, home world and its moons = Characterized, rest = Unknown.
+- [ ] Click it again: `0 bodies changed`.
+- [ ] Change scene (e.g. Tracking Station → Space Center; the log shows `Game State Saved`), then reload the save:
+      the reset state is kept. Staying in one scene does not save: reloading right after the reset discards it.
+
 ### Persistence
 - [ ] New sandbox game → Ctrl+Alt+W shows all bodies. Sun, Kerbin, Mun, Minmus = Characterized; others = Unknown.
 - [ ] Set Duna to Surveyed in the DevWindow → go to the tracking station and back (scene change) → still Surveyed.

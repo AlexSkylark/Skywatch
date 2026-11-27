@@ -43,6 +43,7 @@ namespace Skywatch.Dev
 
             var ledger = scenario.Ledger;
             GUILayout.Label($"Bodies tracked: {ledger.Count}");
+            GUILayout.Label("Changes here are saved with the game on the next save or scene change.");
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Dump to log"))
@@ -56,6 +57,9 @@ namespace Skywatch.Dev
                 SetAll(ledger, DiscoveryState.Characterized);
             GUILayout.EndHorizontal();
 
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Reset to defaults"))
+                Log.Info($"[DEV] Reset to defaults: {scenario.ResetToDefaults()} bodies changed.");
             if (GUILayout.Button("Run self-tests"))
             {
                 var runner = SelfTests.SelfTestRunner.Instance;
@@ -64,6 +68,7 @@ namespace Skywatch.Dev
                 else
                     Log.Info($"[DEV] Self-tests: ran {runner.RunAll()} checks in {HighLogic.LoadedScene}.");
             }
+            GUILayout.EndHorizontal();
 
             _scroll = GUILayout.BeginScrollView(_scroll);
             foreach (var name in new System.Collections.Generic.List<string>(ledger.BodyNames))
