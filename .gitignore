@@ -24,3 +24,36 @@ ksp-decompiled*/
 # OS
 Thumbs.db
 .DS_Store
+
+# Binaries: never commit KSP/Unity assemblies or build artifacts
+*.dll
+*.pdb
+*.mdb
+*.exe
+*.so
+*.dylib
+
+# C# / NuGet
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+*.suo
+*.userprefs
+*.sln.docstates
+*.cache
+*.log
+
+# Rider
+*.sln.iml
+.idea_modules/
+
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+*.unitypackage
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
