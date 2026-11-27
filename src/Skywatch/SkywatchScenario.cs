@@ -195,11 +195,15 @@ namespace Skywatch
         {
             var parent = body.referenceBody;
             var isRoot = parent == null || parent == body;
+            // CelestialBody.orbit is null for the root (no orbit driver).
+            var orbit = isRoot || body.orbitDriver == null ? null : body.orbit;
             return new BodyDescriptor(
                 body.bodyName,
                 isRoot ? null : parent.bodyName,
                 isHomeWorld: home != null && body == home,
-                isRoot: isRoot);
+                isRoot: isRoot,
+                radius: body.Radius,
+                semiMajorAxis: orbit != null ? orbit.semiMajorAxis : 0);
         }
     }
 }

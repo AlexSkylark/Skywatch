@@ -129,6 +129,52 @@ namespace Skywatch.Core.Tests
             Assert.Equal(DiscoveryVisibility.VesselPresentReason, result.Reveals.Last().Reason);
         }
 
+        // Stock home system with real radii and semi-major axes: Mun is the most prominent moon.
+        private static List<BodyDescriptor> StockHomeMoons() => new List<BodyDescriptor>
+        {
+            new BodyDescriptor("Sun", null, isHomeWorld: false, isRoot: true),
+            new BodyDescriptor("Kerbin", "Sun", isHomeWorld: true, isRoot: false),
+            new BodyDescriptor("Mun", "Kerbin", isHomeWorld: false, isRoot: false, radius: 200000, semiMajorAxis: 12000000),
+            new BodyDescriptor("Minmus", "Kerbin", isHomeWorld: false, isRoot: false, radius: 60000, semiMajorAxis: 47000000),
+        };
+
+        [Fact]
+        public void New_career_game_hides_the_less_prominent_home_moon()
+        {
+            var ledger = new DiscoveryLedger();
+            Init(ledger, StockHomeMoons(), "Kerbin", GameModeKind.Career);
+
+            Assert.Equal(DiscoveryState.Characterized, ledger.Get("Mun"));
+            Assert.Equal(DiscoveryState.Unknown, ledger.Get("Minmus"));
+        }
+
+        [Fact]
+        public void Old_save_keeps_a_home_moon_that_was_already_Characterized()
+        {
+            // Saved by an earlier version, when every home moon started Characterized: never lowered on load.
+            var ledger = new DiscoveryLedger();
+            ledger.Register("Minmus", DiscoveryState.Characterized);
+
+            var result = Init(ledger, StockHomeMoons(), "Kerbin", GameModeKind.Career);
+
+            Assert.Equal(DiscoveryState.Characterized, ledger.Get("Minmus"));
+            Assert.DoesNotContain(result.Defaults, d => d.BodyName == "Minmus");
+        }
+
+        [Fact]
+        public void Reset_to_defaults_applies_the_prominent_moon_rule()
+        {
+            var ledger = new DiscoveryLedger();
+            ledger.Register("Minmus", DiscoveryState.Characterized);
+            Init(ledger, StockHomeMoons(), "Kerbin", GameModeKind.Career);
+
+            var result = Init(ledger, StockHomeMoons(), "Kerbin", GameModeKind.Career, overwrite: true);
+
+            Assert.Equal(DiscoveryState.Unknown, ledger.Get("Minmus"));
+            Assert.Equal(DiscoveryState.Characterized, ledger.Get("Mun"));
+            Assert.Equal("Reset Minmus: Characterized -> Unknown", result.Defaults.Single().ToString());
+        }
+
         [Fact]
         public void Missing_home_world_name_reveals_nothing()
         {

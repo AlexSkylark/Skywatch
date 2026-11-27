@@ -60,10 +60,11 @@ namespace Skywatch.Core.Discovery
             var changes = new List<DefaultChange>();
             if (bodies == null) return changes;
 
-            foreach (var body in bodies)
+            // Computed over the whole system: the home world's most prominent moon depends on its siblings.
+            foreach (var pair in DiscoveryDefaults.InitialStates(bodies, homeWorldName, mode))
             {
-                if (body == null) continue;
-                var initial = DiscoveryDefaults.InitialState(body, homeWorldName, mode);
+                var body = pair.Key;
+                var initial = pair.Value;
 
                 if (ledger.Register(body.Name, initial))
                 {

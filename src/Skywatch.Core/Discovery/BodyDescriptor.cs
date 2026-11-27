@@ -8,13 +8,18 @@ namespace Skywatch.Core.Discovery
     /// </summary>
     public sealed class BodyDescriptor
     {
-        public BodyDescriptor(string name, string parentName, bool isHomeWorld, bool isRoot)
+        /// <param name="radius">Body radius in metres (KSP: CelestialBody.Radius); 0 if unknown.</param>
+        /// <param name="semiMajorAxis">Semi-major axis of its orbit around the parent, in metres; 0 if unknown or root.</param>
+        public BodyDescriptor(string name, string parentName, bool isHomeWorld, bool isRoot,
+            double radius = 0, double semiMajorAxis = 0)
         {
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("Body name is required.", nameof(name));
             Name = name;
             ParentName = parentName;
             IsHomeWorld = isHomeWorld;
             IsRoot = isRoot;
+            Radius = radius;
+            SemiMajorAxis = semiMajorAxis;
         }
 
         /// <summary>Unique body name (KSP: CelestialBody.bodyName).</summary>
@@ -28,6 +33,12 @@ namespace Skywatch.Core.Discovery
 
         /// <summary>True for the root of the system (the Sun in stock).</summary>
         public bool IsRoot { get; }
+
+        /// <summary>Radius in metres; 0 if unknown.</summary>
+        public double Radius { get; }
+
+        /// <summary>Semi-major axis of the orbit around the parent, in metres; 0 if unknown.</summary>
+        public double SemiMajorAxis { get; }
 
         public override string ToString() => Name;
     }
