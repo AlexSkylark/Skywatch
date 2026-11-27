@@ -45,10 +45,14 @@ O Project do claude.ai "Skywatch mod for KSP" (onde as discussões de design aco
 integração do GitHub: `docs/` e `CLAUDE.md` estão adicionados ao conhecimento do Project. Não existe mais
 cópia do roadmap no Project, então nada precisa ser sincronizado à mão.
 
-- **Repo → Project:** depois de commits que mudam `docs/`, clique em **Sync now** no repositório,
-  no painel de conhecimento do Project, antes de uma nova conversa de design.
-- **Project → repo:** decisões tomadas numa conversa do Project são gravadas direto no repo, numa branch
-  com PR. Não deixe decisão só na conversa: se não está no repo, o Claude Code no Rider não sabe dela.
+- **Repo → Project:** o Project sincroniza `docs/` e `CLAUDE.md` da `main`. Se uma conversa de design
+  parecer desatualizada, clique em **Sync now** no repositório, no painel de conhecimento do Project.
+- **Project → repo:** quando o Alex confirma uma decisão numa conversa do Project, ela é commitada e enviada
+  **direto para a `main`**, sem PR. Isso vale só para arquivos em `docs/`. Mudanças em código, `CLAUDE.md`
+  ou `.claude/` feitas a partir do Project continuam indo por branch com PR.
+  Não deixe decisão só na conversa: se não está no repo, o Claude Code no Rider não sabe dela.
+- **No Rider:** como a `main` recebe commits de fora, rode `git pull` antes de começar uma sessão
+  do Claude Code.
 
 ## Problemas comuns
 - **O hook não roda no Windows:** confira se o Git for Windows está instalado (o Claude Code usa o Git Bash)
