@@ -29,6 +29,8 @@ namespace Skywatch.Dev.SelfTests
             new PresentationStateTest("surveyed-not-targetable", DiscoveryState.Surveyed),
             new PresentationStateTest("characterized-full", DiscoveryState.Characterized),
             new MoonsCappedByParentTest(),
+            new ObservatoryCatalogMatchesTest(),
+            new ObservatoryButtonRegisteredTest(),
         };
 
         public static SelfTestRunner Instance { get; private set; }

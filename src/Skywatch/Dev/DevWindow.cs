@@ -84,6 +84,8 @@ namespace Skywatch.Dev
             }
             if (GUILayout.Button("Log presentation"))
                 LogPresentation(scenario);
+            if (GUILayout.Button("Log catalog"))
+                LogCatalog(scenario);
             GUILayout.EndHorizontal();
 
             _scroll = GUILayout.BeginScrollView(_scroll);
@@ -117,6 +119,16 @@ namespace Skywatch.Dev
                          $"expected {expected} | observed body={Mark(o.ShowBody)} orbit={Mark(o.ShowOrbit)} " +
                          $"name={Mark(o.ShowName)} focus={Mark(o.Focusable)} target={Mark(o.Targetable)}");
             }
+        }
+
+        /// <summary>The Observatory catalog as Core builds it, one line per entry in display order.</summary>
+        private static void LogCatalog(SkywatchScenario scenario)
+        {
+            var entries = Core.Catalog.ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy,
+                SkywatchScenario.DescribeBodies());
+            foreach (var entry in entries)
+                Log.Info("[DEV] Catalog: " + entry);
+            Log.Info($"[DEV] Catalog: {entries.Count} entries.");
         }
 
         private static string Mark(bool? value) => value.HasValue ? (value.Value ? "y" : "n") : "-";

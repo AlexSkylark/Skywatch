@@ -157,9 +157,14 @@ Spec: `docs/specs/v0.01-observatory-ui.md`. Read-only catalog of known bodies; D
 one `[DEV] Catalog: <body> depth=<n> visible=<state> role=<role>` line per row. Run `bash tools/lastlog.sh`
 after each block.
 - [ ] Release and Debug builds: load `skywatch-career-early`. Space Center: one Skywatch button in the stock
-      toolbar; clicking it opens and closes the Observatory window. Tracking Station: same. Launch a vessel and open
-      the Editor: no button.
-- [ ] Space Center ↔ Tracking Station three times: always exactly one button. Log: no Skywatch exceptions.
+      toolbar (placeholder icon: a white ring with a dot); clicking it opens and closes the Observatory window, and so
+      does the window's **Close** button. Log (Debug): `[DBG] Observatory button added in SPACECENTER.` Tracking
+      Station: same. Launch a vessel and open the Editor: no button.
+- [ ] Space Center ↔ Tracking Station three times: always exactly one button; each scene logs one `Observatory button
+      added` and one `Observatory button removed.` In the Space Center, DevWindow → **Run self-tests** →
+      `observatory-button-registered` PASS. Log: no Skywatch exceptions.
+- [ ] Space Center, window open, click a building (e.g. R&D) outside the window: the window hides while the building
+      screen is open and comes back when you leave it.
 - [ ] Space Center, window open over a building: clicking inside the window does not open the building. Close the
       window: buildings open normally (no stuck input lock). Tracking Station: clicking the window does not focus
       or select the body under it.
@@ -180,5 +185,10 @@ after each block.
 - [ ] Planet pack (`KSP-Dev-Planets`), new Career game: the pack's bodies follow the same rules, ordered by orbit
       under their parent, with the right roles; the home world is listed (with its parent above it if the pack makes
       it a moon). Self-tests: no FAIL.
-- [ ] Game options: change the UI scale; the window stays readable (note how it looks if it does not scale).
+- [ ] Game options: change the UI scale; the window grows or shrinks with it, its top-left corner stays where it was
+      (regression: it used to jump, because `GUI.matrix` also scales the position), it stays on screen, text stays
+      sharp, and clicks land on the row under the mouse (the window is scaled with `GUI.matrix`; if text blurs or clicks miss, note it: the
+      fallback is scaling fonts and the rect instead).
+- [ ] Clicks that land on stock uGUI *under* the window (Tracking Station vessel list, KSC Quit button) still reach
+      it: a known IMGUI limit. The window opens on the right side to avoid them; note it if it ever covers them.
 - [ ] `bash tools/check-release.sh` → every line `ok`.

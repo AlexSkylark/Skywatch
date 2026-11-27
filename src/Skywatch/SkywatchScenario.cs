@@ -27,6 +27,7 @@ namespace Skywatch
         public GameModeKind Mode => ToModeKind(HighLogic.CurrentGame);
 
         private VisibilityController _visibility;
+        private Observatory.ObservatoryWindow _observatory;
 #if DEBUG
         private Dev.SelfTests.SelfTestRunner _selfTests;
 #endif
@@ -37,6 +38,7 @@ namespace Skywatch
             Instance = this;
             // Added here (not as KSPAddons) so their Start() is guaranteed to run after OnLoad.
             _visibility = gameObject.AddComponent<VisibilityController>();
+            _observatory = gameObject.AddComponent<Observatory.ObservatoryWindow>();
 #if DEBUG
             _selfTests = gameObject.AddComponent<Dev.SelfTests.SelfTestRunner>();
 #endif
@@ -91,6 +93,7 @@ namespace Skywatch
             if (Instance == this) Instance = null;
             // Scenario modules share the ScenarioRunner's GameObject, which outlives the scene.
             if (_visibility != null) Destroy(_visibility);
+            if (_observatory != null) Destroy(_observatory);
 #if DEBUG
             if (_selfTests != null) Destroy(_selfTests);
 #endif
@@ -191,6 +194,20 @@ namespace Skywatch
             }
         }
 
+        /// <summary>Descriptors of every body the game reports, in FlightGlobals.Bodies order (first of duplicate names).</summary>
+        internal static List<BodyDescriptor> DescribeBodies()
+        {
+            var result = new List<BodyDescriptor>();
+            if (FlightGlobals.fetch == null || FlightGlobals.Bodies == null) return result;
+            var home = FlightGlobals.GetHomeBody();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var body in FlightGlobals.Bodies)
+            {
+                if (body != null && seen.Add(body.bodyName)) result.Add(ToDescriptor(body, home));
+            }
+            return result;
+        }
+
         internal static BodyDescriptor ToDescriptor(CelestialBody body, CelestialBody home)
         {
             var parent = body.referenceBody;
@@ -203,7 +220,18 @@ namespace Skywatch
                 isHomeWorld: home != null && body == home,
                 isRoot: isRoot,
                 radius: body.Radius,
-                semiMajorAxis: orbit != null ? orbit.semiMajorAxis : 0);
+                semiMajorAxis: orbit != null ? orbit.semiMajorAxis : 0,
+                isStar: IsStar(body));
+        }
+
+        /// <summary>
+        /// The game's star flag, or a star shader on the scaled body: Kopernicus treats a body with a
+        /// SunShaderController as a star even when its config does not set isStar (no Kopernicus reference needed).
+        /// </summary>
+        private static bool IsStar(CelestialBody body)
+        {
+            if (body.isStar) return true;
+            return body.scaledBody != null && body.scaledBody.GetComponentInChildren<SunShaderController>(true) != null;
         }
     }
 }

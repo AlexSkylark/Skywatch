@@ -197,3 +197,51 @@ Surveyed line changes accordingly. Spec: `docs/specs/v0.1-body-profile.md`; noth
 was skewed in stock, or depended on hidden bodies; the prominent biome alone gives the "we observed it" feeling.
 A size scale relative to the home world with doubling steps needs no hand-picked thresholds and works in planet
 packs. The profile is derived, never saved, so it can be tuned later without breaking saves.
+
+## 2026-11-27 — Observatory toolbar button: removed by us on every scene end
+`ObservatoryWindow` adds its `ApplicationLauncher` button once (now if `ApplicationLauncher.Ready`, else on
+`onGUIApplicationLauncherReady`, behind one null guard) for `SPACECENTER | TRACKSTATION`, and removes it on
+`onGUIApplicationLauncherUnreadifying` and in `OnDestroy`. The window is not drawn while the launcher is hidden
+(`ApplicationLauncher.Ready` false: a KSC facility screen is open).
+**Why:** the launcher is `DontDestroyOnLoad` and never removes mod buttons on scene change, it only hides them; a
+button left registered comes back as a duplicate in the next scene (same pattern as SCANsat). The self-test counts
+buttons from the game (`Resources.FindObjectsOfTypeAll<ApplicationLauncherButton>()` with our icon, plus
+`ApplicationLauncher.Contains`), so no weaker bookkeeping check was needed.
+
+## 2026-11-27 — Observatory input lock only while the mouse is over the window, never KSC_UI with TIMEWARP
+While the mouse is over the (scaled) window: Space Center `KSC_FACILITIES | CAMERACONTROLS`, Tracking Station
+`MAP_UI | CAMERACONTROLS | TARGETING`, under one lock ID; removed when the mouse leaves, the window closes, on
+`onGameSceneLoadRequested` and in `OnDestroy`.
+**Why:** stock checks only `EventSystem.IsPointerOverGameObject` (uGUI), so IMGUI clicks pass through to buildings
+and the map; locks are the only guard, and stock never clears them on scene change, so a leaked lock would freeze
+KSC clicks. `SpaceCenterMain` pauses time when `KSC_UI`, `KSC_FACILITIES` and `TIMEWARP` are all locked. Known
+limit: IMGUI cannot stop uGUI elements under it (vessel list, Quit button); the window opens on the right side.
+
+## 2026-11-27 — Observatory window follows the UI scale through GUI.matrix
+The window draws under `GUI.matrix` scaled by `GameSettings.UI_SCALE`; the input-lock hit rect uses the same scale.
+The matrix also scales the stored position, so when the scale changes the rect is converted to keep its top-left
+corner on the same screen point, then clamped to the screen (found in game: the window jumped on a scale change).
+**Why:** IMGUI ignores the game's UI scale. No reference mod uses `GUI.matrix` (Kopernicus scales its rect and each
+font size by hand); Alex chose to try the single-point matrix first and fall back to the Kopernicus method if text
+blurs or clicks miss in game.
+
+## 2026-11-27 — A body is a star if the game flags it or it has a star shader
+`ToDescriptor` sets `IsStar` from `CelestialBody.isStar` or a `SunShaderController` under `scaledBody`
+(inactive children included). Roots count as stars in Core either way.
+**Why:** no game code assigns `isStar` (it comes from the prefab), and Kopernicus treats a body with a
+`SunShaderController` as a star even when its config omits `isStar`; the shader is a stock type, so no Kopernicus
+reference is needed.
+
+## 2026-11-27 — Placeholder art; display names without gender markers
+The toolbar icon is drawn in code (a ring with a dot) unless `GameData/Skywatch/Icons/observatory` exists. Alex's
+rule for now: every graphic asset is a placeholder. Body names come from `displayName.LocalizeRemoveGender()`, as
+in stock UI and ResearchBodies.
+
+## 2026-11-27 — Research recorded for later versions (no code now)
+- **KSC Observatory building (v0.1):** stock buildings are `SpaceCenterBuilding` subclasses that override
+  `OnClicked()` (`EnterBuilding` calls it); `OnClick` fires after the stock scene switch starts. ResearchBodies
+  injected its own facility and building (`Observatory.cs`), but that file is "All Rights Reserved": ideas only.
+- **Pack-hidden bodies (v0.8):** Kopernicus keeps `"barycenter"`, `"selectable"`, `"invisibleScaledSpace"` in a
+  `Kopernicus.Components.StorageComponent` on the body's GameObject, readable by reflection (`Has`/`Get`; never the
+  `CelestialBody` extension methods, which add the component). Without Kopernicus the component does not exist.
+  Barycenters also have an inactive `scaledBody`.

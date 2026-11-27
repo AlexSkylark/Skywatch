@@ -10,8 +10,9 @@ namespace Skywatch.Core.Discovery
     {
         /// <param name="radius">Body radius in metres (KSP: CelestialBody.Radius); 0 if unknown.</param>
         /// <param name="semiMajorAxis">Semi-major axis of its orbit around the parent, in metres; 0 if unknown or root.</param>
+        /// <param name="isStar">True if the game marks the body as a star (KSP: isStar or a star shader).</param>
         public BodyDescriptor(string name, string parentName, bool isHomeWorld, bool isRoot,
-            double radius = 0, double semiMajorAxis = 0)
+            double radius = 0, double semiMajorAxis = 0, bool isStar = false)
         {
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("Body name is required.", nameof(name));
             Name = name;
@@ -20,6 +21,7 @@ namespace Skywatch.Core.Discovery
             IsRoot = isRoot;
             Radius = radius;
             SemiMajorAxis = semiMajorAxis;
+            IsStar = isStar;
         }
 
         /// <summary>Unique body name (KSP: CelestialBody.bodyName).</summary>
@@ -39,6 +41,9 @@ namespace Skywatch.Core.Discovery
 
         /// <summary>Semi-major axis of the orbit around the parent, in metres; 0 if unknown.</summary>
         public double SemiMajorAxis { get; }
+
+        /// <summary>True if the game marks the body as a star; a root counts as a star either way (see BodyRole).</summary>
+        public bool IsStar { get; }
 
         public override string ToString() => Name;
     }
