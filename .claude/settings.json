@@ -21,7 +21,6 @@
       "Bash(ls:*)"
     ],
     "deny": [
-      "Bash(git push:*)",
       "Bash(git reset --hard:*)"
     ]
   },
