@@ -8,7 +8,7 @@
         - celestial bodies go through these stages of discovery:
             - **Unknown** → hidden from player entirely (before being picked up by wide scan)
             - **Resolved** → name revealed, orbit (only orbit) shown in tracking station
-            - **Surveyed** → body appears on tracking station. Have biome count + surface traits. At this point, telescopes can be commited to it to gather science, (single experiment without multipliers - if done on a planet, increases chances of wide-field scan detecting its moons)
+            - **Surveyed** → body appears on tracking station. Observation profile: classification code (type, size relative to the home world, atmosphere/ocean) + prominent biome (see `docs/specs/v0.1-body-profile.md`). At this point, telescopes can be commited to it to gather science, (single experiment without multipliers - if done on a planet, increases chances of wide-field scan detecting its moons)
             - **Characterized** → body appears on flight mode, meaning player can send vessels there, science multipliers switch on, etc
         - farther planets (beyond Duna) need extra infrastructure (space telescopes, ground observatories)
     - *Deep Sky Observation*

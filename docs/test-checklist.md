@@ -36,6 +36,8 @@ DevWindow → **Run self-tests** (any scene with a save loaded).
 | `surveyed-not-targetable` | Tracking Station, Flight | Surveyed bodies: body + orbit + name, focusable; not targetable |
 | `characterized-full` | Tracking Station, Flight | Characterized bodies: nothing hidden by Skywatch; focusable and targetable |
 | `moons-capped-by-parent` | Tracking Station, Flight | no body is presented above its parent |
+| `observatory-catalog-matches` | Tracking Station (auto), Space Center (button) | the Observatory rows are exactly the bodies with visible state ≥ Resolved, at that state, each after its parent; nothing from an Unknown body |
+| `observatory-button-registered` | Tracking Station (auto), Space Center (button) | exactly one Skywatch toolbar button in this scene |
 
 The four state checks log nothing when no body has that visible state. Orbit line and name are only
 observed while the map is shown (Tracking Station, map view in flight), targeting only in Flight. Targetability
@@ -110,7 +112,7 @@ Use a body with no vessels at it (stock: Duna) unless the step says otherwise. R
       `[DBG] Tracking Station click on Duna ignored: not focusable.` and no `NullReferenceException`
       (regression: the icon click used to throw in `PlanetariumCamera.SetTarget`).
 - [ ] Surveyed and Characterized look the same in the Tracking Station (v0.01: the only difference is targeting, in
-      flight; biome info comes with the Observatory UI).
+      flight; surface info comes with the observation profile in v0.1).
 - [ ] Duna → **S**: the body appears, it can be focused (click, Tab), and the stock info panel opens.
 - [ ] Duna → **C**: fully visible.
 - [ ] Duna → **U** while the camera is focused on Duna: everything disappears and the camera moves to the home world.
@@ -149,3 +151,34 @@ Moons are capped by their parent, revealing goes up the hierarchy, and a body wi
       the body is revealed without leaving the scene. If it is only revealed on the next scene change, note it
       (`onVesselSOIChanged` in the Tracking Station was not confirmed by research).
 - [ ] Old save without Skywatch data (Career): opens with defaults, and bodies with vessels are revealed and logged. No errors.
+
+### Observatory window
+Spec: `docs/specs/v0.01-observatory-ui.md`. Read-only catalog of known bodies; DevWindow **Log catalog** writes
+one `[DEV] Catalog: <body> depth=<n> visible=<state> role=<role>` line per row. Run `bash tools/lastlog.sh`
+after each block.
+- [ ] Release and Debug builds: load `skywatch-career-early`. Space Center: one Skywatch button in the stock
+      toolbar; clicking it opens and closes the Observatory window. Tracking Station: same. Launch a vessel and open
+      the Editor: no button.
+- [ ] Space Center ↔ Tracking Station three times: always exactly one button. Log: no Skywatch exceptions.
+- [ ] Space Center, window open over a building: clicking inside the window does not open the building. Close the
+      window: buildings open normally (no stuck input lock). Tracking Station: clicking the window does not focus
+      or select the body under it.
+- [ ] `skywatch-career-early` after **Reset to defaults** (or a new Career game): Sun at the top (Star), Kerbin under
+      it (Planet, "home" tag), Mun under Kerbin (Moon), all Characterized. Minmus is absent, and nothing on Kerbin's
+      row or in its details hints at a second moon (no count, no placeholder, no gap).
+- [ ] With the window open, DevWindow: Duna → **R**. Without reopening, Duna appears under the Sun after Kerbin, as
+      Resolved. Select it: details show name, state, Planet and "orbits Sun", and no surface data.
+- [ ] Ike → **C** while Duna is **R**: Ike is listed under Duna as Resolved, role Moon. Duna → **C**: Ike becomes Characterized.
+- [ ] Select Duna, then Duna → **U**: Duna and Ike disappear and the details box is cleared.
+- [ ] **All Unknown** with no vessels at any body (or note which bodies come back with `vessel present`): the window
+      shows only revealed bodies, or the "no bodies known yet" line. **Reset to defaults** restores the list.
+- [ ] Tracking Station: **Run self-tests** (and the auto-run on entry) → `observatory-catalog-matches` and
+      `observatory-button-registered` PASS. Repeat after each DevWindow change above. Space Center: same via the button.
+- [ ] **Log catalog** in the steps above: one line per row, in the order shown, then `[DEV] Catalog: N entries.`
+- [ ] New Sandbox game (or `skywatch-sandbox` after its Reset to defaults): every body listed as Characterized,
+      with the note that discovery is off in this game mode.
+- [ ] Planet pack (`KSP-Dev-Planets`), new Career game: the pack's bodies follow the same rules, ordered by orbit
+      under their parent, with the right roles; the home world is listed (with its parent above it if the pack makes
+      it a moon). Self-tests: no FAIL.
+- [ ] Game options: change the UI scale; the window stays readable (note how it looks if it does not scale).
+- [ ] `bash tools/check-release.sh` → every line `ok`.

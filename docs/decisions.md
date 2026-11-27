@@ -160,3 +160,40 @@ loop) before any interplanetary trip; the rule is structural, so planet packs ne
 threshold on apparent size was rejected as arbitrary: depending on the system it could hide every home moon or none.
 This replaces the "home world's moons start Characterized" part of "Discovery state keyed by CelestialBody.bodyName,
 defaults derived from the system" (2026-11-26); that entry is left as written.
+
+## 2026-11-27 — The v0.01 Observatory window opens from the stock toolbar; the KSC building comes in v0.1
+A stock application launcher button in the Space Center and Tracking Station toggles the Observatory window. The
+window component is added by `SkywatchScenario.OnAwake` (like `VisibilityController`), so it exists only with a
+save loaded and starts after `OnLoad`. No button in Flight or the Editor. It ships in Release builds.
+**Why:** a clickable KSC building needs the Observatory facility itself (model, levels, upgrade costs), which is
+v0.1 work; the toolbar is cheap and every player knows it. Flight has nothing to observe until telescope parts (v0.2).
+
+## 2026-11-27 — The Observatory catalog is read-only and lists only what the map shows
+The window lists every body whose visible state (`DiscoveryVisibility.VisibleState`) is Resolved or above, as a
+tree under its parent, siblings ordered by semi-major axis (ties keep `FlightGlobals.Bodies` order), with the
+body's role (Star / Planet / Moon, structural). It never shows Unknown bodies, counts or placeholders that include
+them, or the raw ledger state. The filter, tree, order and role live in Core (`ObservatoryCatalog`), with tests;
+the KSP layer reads body data only for entries Core returned. No actions and no surface data in v0.01.
+`ObservationCapability` is not used yet: in v0.1 the KSC Observatory becomes one `IObservationProvider` shown by
+this window, not the window itself.
+**Why:** the window is the easiest place to spoil discovery (a "2 moons" label would reveal the hidden home moon),
+so the rule that decides what may be listed must be one tested function, not UI code. Listing exactly what the
+map presents keeps one notion of "known". Keeping the instrument separate from the view lets the Observatory,
+v0.2 telescopes and CactEye optics share the window.
+
+## 2026-11-27 — IMGUI for the Observatory window until the full-screen UI
+The v0.01 window is an IMGUI window with the game's skin, like the DevWindow, with input locks while the mouse
+is over it. Revisit if the `/feature` research finds a blocker (UI scale, click-through), and in v0.6, when the
+roadmap plans a new full-screen Observatory UI.
+**Why:** IMGUI is the shortest path for a small list window and needs no prefab or asset bundle; a uGUI window
+would be rewritten anyway in v0.6.
+
+## 2026-11-27 — Surveyed reveals an observation profile, not a biome count (v0.1)
+Surveyed shows a classification code (type letter R/G, size digit on a log2 scale relative to the home world,
+home = 5, suffixes for atmosphere and ocean) with a plain-language translation and a legend, plus the prominent
+biome with its rounded area share. Biome count and any "surface variety" scale were dropped. The roadmap's
+Surveyed line changes accordingly. Spec: `docs/specs/v0.1-body-profile.md`; nothing of it ships in v0.01.
+**Why:** a biome count is neither realistic nor immersive. Every variety scale tried needed an arbitrary threshold,
+was skewed in stock, or depended on hidden bodies; the prominent biome alone gives the "we observed it" feeling.
+A size scale relative to the home world with doubling steps needs no hand-picked thresholds and works in planet
+packs. The profile is derived, never saved, so it can be tuned later without breaking saves.
