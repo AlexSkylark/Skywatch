@@ -1,6 +1,7 @@
 # Desenvolvimento com Claude Code
 
-Este arquivo descreve o ferramental de IA usado no desenvolvimento do Skywatch. As regras que a IA segue
+Este arquivo descreve o ferramental de IA usado no desenvolvimento do Skywatch e é a fonte única das
+regras do espaço de design. As regras que a IA segue
 estão em [`CLAUDE.md`](../CLAUDE.md); a configuração (permissões, hook, comandos, subagentes) em `.claude/`.
 O README e o restante da documentação pública não falam disso — ver a seção "Atribuição e conteúdo público"
 do `CLAUDE.md`.
@@ -36,14 +37,19 @@ usar sozinha quando fizer sentido.
 
 Subagentes (`.claude/agents/`): `code-reviewer` e `ksp-api-researcher`.
 
-## Instruções em camadas
-- `CLAUDE.md`: o que vale sempre (fase, ambiente, comandos, arquitetura, restrições, fluxo, atribuição).
+## Onde cada regra mora
+Cada regra fica em um lugar só; os outros apontam para ele.
+- `CLAUDE.md`: o que o Claude Code no Rider precisa sempre (fase, ambiente, comandos, arquitetura,
+  restrições de design, fluxo de implementação, atribuição).
 - `.claude/rules/ksp-layer.md`: armadilhas de KSP/Unity, DevWindow, self-tests. Só carrega quando a IA
   mexe em `src/Skywatch/**`.
 - `.claude/rules/mono-runtime.md`: limites do runtime Mono. Só carrega para `src/**/*.cs`.
 
+- Este arquivo: ambiente, ferramental e as regras do espaço de design (seção abaixo).
+- Instruções do Project no claude.ai: só um ponteiro para este arquivo.
+
 Se a IA ignorar uma regra, o primeiro suspeito é o `CLAUDE.md` ter crescido demais: mova o que é de uma
-área só para uma rule.
+área só para uma rule. De vez em quando, rode `/doctor` no Claude Code para auditar as instruções.
 
 ## Verificação automática
 - **Hook pós-edição** (`.claude/hooks/post-edit.sh`): compila a solução depois de cada edição da IA em
@@ -65,22 +71,35 @@ Se a IA ignorar uma regra, o primeiro suspeito é o `CLAUDE.md` ter crescido dem
 O fluxo de trabalho (planejar → aprovar → implementar em passos pequenos → teste in-game → `/lastlog`)
 está descrito no `CLAUDE.md`, seção "Fluxo de trabalho".
 
-## Roadmap
-`docs/roadmap.md` é a **única fonte de verdade** do roadmap. Mudanças de design entram por commit neste repo.
+## Espaço de design (Project do claude.ai)
+Esta seção é a **fonte única** das regras de trabalho no Project "Skywatch mod for KSP". As instruções do
+Project só apontam para cá; para mudar o fluxo, mude este arquivo.
 
-O Project do claude.ai "Skywatch mod for KSP" (onde as discussões de design acontecem) lê o repo pela
-integração do GitHub: `docs/` e `CLAUDE.md` estão adicionados ao conhecimento do Project. Não existe mais
-cópia do roadmap no Project, então nada precisa ser sincronizado à mão.
+**Papel:** design, specs, revisão e ferramental. Código do mod nunca é escrito no Project, e o Project não
+afirma detalhes da API do KSP: isso é feito no Rider, onde está o código decompilado.
 
-- **Repo → Project:** o Project sincroniza `docs/` e `CLAUDE.md` da `main`. Se uma conversa de design
+**Antes de propor qualquer coisa:** ler `docs/roadmap.md` e `docs/decisions.md`. O High Concept é o único
+documento que fica só no Project.
+
+**Sincronização:**
+- `docs/roadmap.md` é a única fonte de verdade do roadmap; não existe cópia no Project.
+- **Repo → Project:** o Project lê `docs/` e `CLAUDE.md` da `main` pela integração do GitHub. Se uma conversa
   parecer desatualizada, clique em **Sync now** no repositório, no painel de conhecimento do Project.
-- **Project → repo:** tudo que sai de uma conversa do Project é aprovado pelo Alex na própria conversa e
-  então commitado e enviado **direto para a `main`**, sem PR (aprovar duas vezes não acrescenta nada).
-  O Project cuida de design (`docs/`) e do ferramental (`CLAUDE.md`, `.claude/`, `tools/`, CI, build);
-  código do mod continua sendo feito no Rider.
+- **Project → repo:** no fim de cada conversa, a IA lista o que muda no repo. Depois que o Alex aprova na
+  conversa, ela commita e dá push **direto na `main`, sem PR** (aprovar duas vezes não acrescenta nada) e
+  confere o resultado do CI. Vale para `docs/` (roadmap, decisions, specs, test-checklist) e para o
+  ferramental (`CLAUDE.md`, `.claude/`, `tools/`, CI, build).
   Não deixe decisão só na conversa: se não está no repo, o Claude Code no Rider não sabe dela.
-- **No Rider:** como a `main` recebe commits de fora, rode `git pull` antes de começar uma sessão
-  do Claude Code.
+- **No Rider:** como a `main` recebe commits de fora, rode `git pull` antes de começar uma sessão.
+
+**Commits feitos a partir do Project:** autor `Alessandro Arantes <alexskylark@gmail.com>`; mensagens em
+inglês, imperativas, curtas; sem nenhuma menção a IA (ver "Atribuição e conteúdo público" no `CLAUDE.md`).
+
+**Specs** (`docs/specs/<versão>-<feature>.md`): objetivo, regras, casos-limite, pesquisa necessária no Rider,
+critérios de aceite, fora de escopo e como testar no jogo. São a entrada do `/feature` no Rider.
+
+**Tipos de conversa:** uma conversa por assunto. Design (resulta em roadmap/decisions), spec (resulta em
+`docs/specs/`), revisão (a IA lê os commits no GitHub) e pesquisa (só vira arquivo se virar decisão).
 
 ## Problemas comuns
 - **O hook não roda no Windows:** confira se o Git for Windows está instalado (o Claude Code usa o Git Bash)
