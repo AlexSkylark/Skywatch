@@ -8,33 +8,47 @@ Alex runs them in `D:\KSP\KSP-Dev` (or `KSP-Dev-Planets` for planet packs) befor
 ### Smoke test: the pipeline works
 - [ ] `dotnet build Skywatch.sln` succeeds; `GameData/Skywatch/Plugins/` has `Skywatch.dll` and `Skywatch.pdb`.
 - [ ] Start KSP-Dev. `bash tools/lastlog.sh` shows `[Skywatch] Skywatch 0.0.1.0 loaded`, no Skywatch errors.
+- [ ] Same log: ten `[Skywatch] Patched <Type>.<Method>(<params>)` lines (`OrbitRenderer.DrawOrbit(DrawMode)`,
+      `OrbitRenderer.CanDrawAnyIcons()`, `PlanetariumCamera.SetTarget(MapObject)`, `PlanetariumCamera.SetTarget(CelestialBody)`,
+      `SpaceTracking.onCBIconClicked(CelestialBody)`, `FlightGlobals.SetVesselTarget(ITargetable, Boolean)`,
+      `SetAsTarget.CheckAvailable()`, `FocusObject.CheckAvailable()`, `OrbitTargeter.SetMenuMode(MenuDrawMode, OrbitDriver)`,
+      `MapContextMenu..ctor(String, IScreenCaster, Callback, MapContextMenuOption[])`) and no `Patch not installed` error.
+- Known stock noise, not a Skywatch error: `Screen position out of view frustum` during scene changes (stack in
+  `UnityEngine.SendMouseEvents`, `Mouse.CheckHoveredPart` or `PatchedConics._ScreenCast`; confirmed in a session
+  without Skywatch: 6 occurrences), and the KSPCommunityFixes "Terminating stock loader coroutine" exception at startup
+  (intended by KSPCF). The Development Build adds a stack trace to every Player.log line, errors or not.
 - [ ] Debugger: breakpoint in `SkywatchScenario.OnLoad`. At the main menu, attach Rider
       (Run → Attach to Unity Process → WindowsPlayer), then load `skywatch-sandbox`. The breakpoint is hit.
       (`Bootstrap.Awake` runs during the loading screen, too early to attach in time.)
 
 ### Self-tests (Debug builds)
 Read-only checks that log `[Skywatch] [SELFTEST] PASS <id>` / `FAIL <id>: <detail>`; `bash tools/lastlog.sh`
-summarises them under "Self-tests". They run automatically once per scene load (Tracking Station: after
-`OnMapEntered`, or after 300 frames if it never fires; Flight: after `onFlightReady`), and on demand with
+summarises them under "Self-tests". They run automatically once per scene load in Tracking Station and Flight,
+right after Skywatch applies visibility for the scene (Tracking Station: `OnMapEntered` + map nodes created;
+Flight: `onFlightReady`; 300-frame fallback if that never happens), and on demand with
 DevWindow → **Run self-tests** (any scene with a save loaded).
 
 | check-id | Runs in | Passes when |
 |---|---|---|
 | `ledger-covers-all-bodies` | any scene with a save loaded | every body in `FlightGlobals.Bodies` has a ledger entry |
-| `unknown-bodies-hidden` | Tracking Station, Flight | Unknown bodies: no body, orbit line, name or list entry; not focusable or targetable |
-| `resolved-orbit-only` | Tracking Station, Flight | Resolved bodies: orbit line + name only; not listed, focusable or targetable |
-| `surveyed-not-targetable` | Tracking Station, Flight | Surveyed bodies: body + orbit + name, listed, focusable; not targetable |
-| `characterized-full` | Tracking Station, Flight | Characterized bodies: nothing hidden by Skywatch; targetable |
+| `unknown-bodies-hidden` | Tracking Station, Flight | Unknown bodies: no body, orbit line or name; not focusable or targetable |
+| `resolved-orbit-only` | Tracking Station, Flight | Resolved bodies: orbit line + name only; not focusable or targetable |
+| `surveyed-not-targetable` | Tracking Station, Flight | Surveyed bodies: body + orbit + name, focusable; not targetable |
+| `characterized-full` | Tracking Station, Flight | Characterized bodies: nothing hidden by Skywatch; focusable and targetable |
 | `moons-capped-by-parent` | Tracking Station, Flight | no body is presented above its parent |
 
-The four state checks log nothing when no body has that visible state. From the hiding feature on
-(`docs/specs/v0.01-hide-bodies.md`), the auto-run happens right after Skywatch applies visibility in the scene.
+The four state checks log nothing when no body has that visible state. Orbit line and name are only
+observed while the map is shown (Tracking Station, map view in flight), targeting only in Flight. Targetability
+has no read-only flag in the game: the checks read Skywatch's guard decision and confirm the `SetVesselTarget`
+patch is installed; a FAIL on "target" says so.
 
 - [ ] Debug build, load `skywatch-career-early`, open the Tracking Station. `lastlog.sh` → no FAIL; `ledger-covers-all-bodies`,
       `unknown-bodies-hidden`, `characterized-full` and `moons-capped-by-parent` listed.
-      Log has `[DBG] Self-tests: auto-run in TRACKSTATION (OnMapEntered)` (if it says "running anyway", note it: `OnMapEntered` did not fire).
+      Log has `[DBG] Self-tests: auto-run in TRACKSTATION (after visibility applied, OnMapEntered)`
+      (if it says "running anyway" or `fallback`, note it: the scene-ready event did not arrive).
 - [ ] Ctrl+Alt+W → **All Unknown** → **Run self-tests**: a new set of lines, no FAIL, and `[DEV] Self-tests: ran N checks in TRACKSTATION`.
-- [ ] Launch a vessel (Flight): one more auto-run line, `(onFlightReady)`.
+- [ ] Launch a vessel (Flight): one more auto-run line, `(after visibility applied, onFlightReady)`.
+      Open the map (M) and click **Run self-tests** again: the orbit and name sub-checks now apply too, still no FAIL.
 - [ ] Space Center: no auto-run line; the button still works.
 - [ ] `bash tools/check-release.sh` → every line `ok`, exit code 0.
 
@@ -63,29 +77,50 @@ in its new-game state (same rule as registering bodies on load).
       Self-tests: no FAIL.
 
 ### Hiding bodies
-Spec: `docs/specs/v0.01-hide-bodies.md`. What each visible state shows:
+Spec: `docs/specs/v0.01-hide-bodies.md`. What each visible state shows (the 1.12 Tracking Station has no
+body list, only vessels, so there is no list column):
 
-| Visible state | Body | Orbit line | Name | Tracking Station list | Focus | Target |
-|---|---|---|---|---|---|---|
-| Unknown | – | – | – | – | – | – |
-| Resolved | – | yes | yes | – | – | – |
-| Surveyed | yes | yes | yes | yes | yes | – |
-| Characterized | yes | yes | yes | yes | yes | yes |
+| Visible state | Body | Orbit line | Name | Focus | Target |
+|---|---|---|---|---|---|
+| Unknown | – | – | – | – | – |
+| Resolved | – | yes | yes | – | – |
+| Surveyed | yes | yes | yes | yes | – |
+| Characterized | yes | yes | yes | yes | yes |
+
+DevWindow helpers: **Apply visibility now** re-applies at once (`[DEV] Visibility applied (N applies in this scene).`);
+**Log presentation** writes one `[DEV] <body>: own=… visible=… | expected … | observed …` line per body
+(`y` shown, `n` hidden, `-` not observable here). Use it to describe anything that looks wrong.
 
 Use a body with no vessels at it (stock: Duna) unless the step says otherwise. Run `bash tools/lastlog.sh` after each block.
-- [ ] Load `skywatch-career-early`, open the Tracking Station. Only Sun, Kerbin, Mun and Minmus (plus bodies hosting vessels) are drawn
-      and listed. No orbit line, name or body for the rest. Tab/backtick cycling skips them.
-- [ ] DevWindow: Duna → **R**. Without changing scene: Duna's orbit line and name appear, no body. Duna is not in the list,
-      and clicking the orbit or label does not focus it.
-- [ ] Duna → **S**: the body appears, Duna is in the list, it can be focused, and the stock info panel opens.
+- [ ] Load `skywatch-career-early`, open the Tracking Station. Only Sun, Kerbin, Mun and Minmus (plus bodies hosting vessels) are drawn.
+      No orbit line, name or body for the rest. Tab cycling skips them.
+- [ ] DevWindow: Duna → **R**. Without changing scene: Duna's orbit line and name appear, no body. Clicking the orbit or
+      label does not focus it, no "Focus: Duna" message appears, and the log has
+      `[DBG] Tracking Station click on Duna ignored: not focusable.` and no `NullReferenceException`
+      (regression: the icon click used to throw in `PlanetariumCamera.SetTarget`).
+- [ ] Surveyed and Characterized look the same in the Tracking Station (v0.01: the only difference is targeting, in
+      flight; biome info comes with the Observatory UI).
+- [ ] Duna → **S**: the body appears, it can be focused (click, Tab), and the stock info panel opens.
 - [ ] Duna → **C**: fully visible.
-- [ ] Duna → **U**: everything disappears again. If the camera was focused on Duna, it moves to the home world.
+- [ ] Duna → **U** while the camera is focused on Duna: everything disappears and the camera moves to the home world.
 - [ ] Space Center → Tracking Station (scene change): the states set above are still applied after the scene loads.
       Hidden bodies do not flash visible first (if they do, note how long).
+- [ ] Space Center sky: a hidden body's mesh is not drawn there either (the scaled body is shared by every scene).
 - [ ] Launch a vessel. Flight camera: Unknown/Resolved bodies are not drawn in the sky. Map view (M, several times):
       same rules as the Tracking Station.
-- [ ] Flight, Duna → **S**: right-click/double-click on Duna offers no "Set as Target". Duna → **C**: it can be targeted.
-      With Duna targeted, Duna → **S**: the target is cleared and the log has a line about it.
+- [ ] Body context menu in flight (left-click on the icon). **Stock only opens it when patched conics are unlocked:**
+      in Career that needs Tracking Station level 2 (`skywatch-career-early` has level 1, so no menu at all, with or
+      without Skywatch). Use `skywatch-sandbox` (DevWindow works there too) or a Career save with the upgrade, and a
+      vessel in orbit (Alt+F12 → Cheats → Set Orbit). Then:
+      - Duna → **R**: clicking Duna opens no menu (log: `[DBG] Context menu for Duna not opened: no option available.`).
+      - Duna → **S**: the menu has only "Focus View" and is sized for one button (no empty slot). Log:
+        `[DBG] Context menu '…Duna…': 1 blocked option(s) removed.` and `[DBG] Context menu shrunk: minHeight 100 -> content (N px).`
+        The menu opens anchored next to Duna, with no one-frame flicker elsewhere.
+      - Duna → **C**: the normal menu with "Set as Target" and "Focus View".
+      - With Duna targeted, Duna → **S**: the target is cleared and the log has
+        `Target cleared: Duna is not characterized (visibility applied).`
+- [ ] Quit to the main menu and load `skywatch-sandbox` (after its Reset to defaults): every body is visible, so nothing
+      hidden in the previous save carried over.
 - [ ] `lastlog.sh` after each scene: no Skywatch exceptions.
 
 ### Visibility rules
@@ -99,4 +134,7 @@ Moons are capped by their parent, revealing goes up the hierarchy, and a body wi
       Ike and Duna are revealed as Characterized, Duna first in the log.
 - [ ] DevWindow → **U** on the body the active vessel orbits: it comes straight back as Characterized, logged with `vessel present`.
 - [ ] Asteroids/comets: a tracked asteroid in a hidden body's SOI (if available) reveals nothing.
+- [ ] Tracking Station, time warp with a vessel crossing into a hidden body's SOI (if you have one on such a trajectory):
+      the body is revealed without leaving the scene. If it is only revealed on the next scene change, note it
+      (`onVesselSOIChanged` in the Tracking Station was not confirmed by research).
 - [ ] Old save without Skywatch data (Career): opens with defaults, and bodies with vessels are revealed and logged. No errors.

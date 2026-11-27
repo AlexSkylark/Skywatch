@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Discovery;
+using Skywatch.Visibility;
 
 namespace Skywatch
 {
     /// <summary>
-    /// Save-game persistence for discovery state (v0.01 "First Light").
-    /// Thin adapter: all rules live in Skywatch.Core; this class only converts
-    /// ConfigNode <-> DiscoveryLedger and CelestialBody -> BodyDescriptor.
+    /// Save-game persistence for discovery state, and the entry point of the per-game rules.
+    /// Thin adapter: all rules live in Skywatch.Core; this class only converts ConfigNode <-> DiscoveryLedger,
+    /// CelestialBody -> BodyDescriptor and Game.Modes -> GameModeKind, and logs what the rules changed.
     /// </summary>
     [KSPScenario(ScenarioCreationOptions.AddToAllGames,
         GameScenes.SPACECENTER, GameScenes.TRACKSTATION, GameScenes.FLIGHT, GameScenes.EDITOR)]
@@ -19,6 +20,13 @@ namespace Skywatch
 
         public DiscoveryLedger Ledger { get; } = new DiscoveryLedger();
 
+        /// <summary>Parent links of the bodies in the current game; rebuilt when the body set changes.</summary>
+        public BodyHierarchy Hierarchy { get; private set; } = new BodyHierarchy(null);
+
+        /// <summary>The current game's mode, as Core sees it.</summary>
+        public GameModeKind Mode => ToModeKind(HighLogic.CurrentGame);
+
+        private VisibilityController _visibility;
 #if DEBUG
         private Dev.SelfTests.SelfTestRunner _selfTests;
 #endif
@@ -27,8 +35,9 @@ namespace Skywatch
         {
             base.OnAwake();
             Instance = this;
+            // Added here (not as KSPAddons) so their Start() is guaranteed to run after OnLoad.
+            _visibility = gameObject.AddComponent<VisibilityController>();
 #if DEBUG
-            // Added here (not as a KSPAddon) so its Start() is guaranteed to run after OnLoad.
             _selfTests = gameObject.AddComponent<Dev.SelfTests.SelfTestRunner>();
 #endif
         }
@@ -49,8 +58,12 @@ namespace Skywatch
                 foreach (var warning in Ledger.Load(entries))
                     Log.Warn("Save data: " + warning);
 
-                RegisterMissingBodies();
-                Log.Debug($"Loaded discovery state for {Ledger.Count} bodies.");
+                var descriptors = BuildHierarchy();
+                // Vessel objects do not exist yet at OnLoad: the save's protovessels are the complete list.
+                var result = DiscoverySetup.Initialize(Ledger, Hierarchy, descriptors, HomeName(), Mode,
+                    overwrite: false, bodiesWithVessels: VesselBodies.FromProtoVessels());
+                LogSetup(result);
+                Log.Debug($"Loaded discovery state for {Ledger.Count} bodies ({Mode}).");
             }
             catch (Exception e)
             {
@@ -76,63 +89,106 @@ namespace Skywatch
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
-#if DEBUG
             // Scenario modules share the ScenarioRunner's GameObject, which outlives the scene.
+            if (_visibility != null) Destroy(_visibility);
+#if DEBUG
             if (_selfTests != null) Destroy(_selfTests);
 #endif
         }
 
-        /// <summary>
-        /// Gives every body without saved data its default state. Covers new games and planet
-        /// packs installed into an existing save. Never overwrites saved progress.
-        /// </summary>
-        private void RegisterMissingBodies()
-        {
-            ApplyDefaults(overwrite: false);
-        }
-
 #if DEBUG
         /// <summary>
-        /// DevWindow only: puts every body back in the state a new game would give it (same rule as
-        /// <see cref="RegisterMissingBodies"/>). The change is saved with the game like any other.
+        /// DevWindow only: puts every body back in the state a new game of this mode would give it, then runs
+        /// the home-world and vessel rules. The change is saved with the game like any other.
         /// </summary>
-        /// <returns>How many bodies changed state.</returns>
+        /// <returns>How many bodies changed state through the defaults.</returns>
         internal int ResetToDefaults()
         {
-            return ApplyDefaults(overwrite: true);
+            var descriptors = BuildHierarchy();
+            var result = DiscoverySetup.Initialize(Ledger, Hierarchy, descriptors, HomeName(), Mode,
+                overwrite: true, bodiesWithVessels: VesselBodies.Current());
+            LogSetup(result);
+            return result.Defaults.Count;
         }
 #endif
 
         /// <summary>
-        /// Applies the default state to every body the game reports. Without <paramref name="overwrite"/>
-        /// only unregistered bodies are touched, so saved progress is kept.
+        /// If the game reports bodies the hierarchy does not contain (added by another mod after load), rebuilds
+        /// the hierarchy and registers the missing bodies with their defaults. Unregistered bodies would
+        /// otherwise count as Unknown and be hidden by accident.
         /// </summary>
-        /// <returns>How many bodies were registered or changed.</returns>
-        private int ApplyDefaults(bool overwrite)
+        internal void EnsureAllBodiesKnown()
         {
-            var home = FlightGlobals.GetHomeBody();
-            var homeName = home != null ? home.bodyName : null;
-            var changed = 0;
+            var bodies = FlightGlobals.Bodies;
+            if (bodies == null) return;
 
-            foreach (var body in FlightGlobals.Bodies)
+            var changed = false;
+            foreach (var body in bodies)
             {
-                if (body == null) continue;
-                var descriptor = ToDescriptor(body, home);
-                var initial = DiscoveryDefaults.InitialState(descriptor, homeName);
-
-                if (Ledger.Register(descriptor.Name, initial))
+                if (body != null && (!Hierarchy.Contains(body.bodyName) || !Ledger.IsRegistered(body.bodyName)))
                 {
-                    Log.Debug($"Registered {descriptor.Name} as {initial}.");
-                    changed++;
-                }
-                else if (overwrite && Ledger.Get(descriptor.Name) != initial)
-                {
-                    Log.Debug($"Reset {descriptor.Name}: {Ledger.Get(descriptor.Name)} -> {initial}.");
-                    Ledger.ForceSet(descriptor.Name, initial);
-                    changed++;
+                    changed = true;
+                    break;
                 }
             }
-            return changed;
+            if (!changed) return;
+
+            var descriptors = BuildHierarchy();
+            var defaults = DiscoverySetup.ApplyDefaults(Ledger, descriptors, HomeName(), Mode, overwrite: false);
+            Log.Info($"Body set changed after load: hierarchy rebuilt, {defaults.Count} bodies registered.");
+            foreach (var change in defaults)
+                Log.Debug(change.ToString());
+        }
+
+        /// <summary>The vessel rule: bodies hosting a vessel are revealed as Characterized (ancestors included).</summary>
+        internal void RevealBodiesWithVessels(IEnumerable<string> bodiesWithVessels)
+        {
+            foreach (var change in DiscoveryVisibility.RevealBodiesWithVessels(Ledger, Hierarchy, bodiesWithVessels))
+                Log.Info("Revealed " + change);
+        }
+
+        private List<BodyDescriptor> BuildHierarchy()
+        {
+            var home = FlightGlobals.GetHomeBody();
+            var descriptors = new List<BodyDescriptor>();
+            if (FlightGlobals.Bodies != null)
+            {
+                foreach (var body in FlightGlobals.Bodies)
+                {
+                    if (body != null) descriptors.Add(ToDescriptor(body, home));
+                }
+            }
+
+            Hierarchy = new BodyHierarchy(descriptors);
+            foreach (var warning in Hierarchy.Warnings)
+                Log.Warn("Body hierarchy: " + warning);
+            return descriptors;
+        }
+
+        private static void LogSetup(SetupResult result)
+        {
+            foreach (var change in result.Defaults)
+                Log.Debug(change.ToString() + ".");
+            foreach (var change in result.Reveals)
+                Log.Info("Revealed " + change);
+        }
+
+        private static string HomeName()
+        {
+            var home = FlightGlobals.GetHomeBody();
+            return home != null ? home.bodyName : null;
+        }
+
+        internal static GameModeKind ToModeKind(Game game)
+        {
+            if (game == null) return GameModeKind.Other;
+            switch (game.Mode)
+            {
+                case Game.Modes.CAREER: return GameModeKind.Career;
+                case Game.Modes.SCIENCE_SANDBOX: return GameModeKind.Science;
+                case Game.Modes.SANDBOX: return GameModeKind.Sandbox;
+                default: return GameModeKind.Other;
+            }
         }
 
         internal static BodyDescriptor ToDescriptor(CelestialBody body, CelestialBody home)

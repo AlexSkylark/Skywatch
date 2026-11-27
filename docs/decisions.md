@@ -67,3 +67,83 @@ Scenario modules live on the ScenarioRunner's GameObject, which survives scene c
 `Skywatch.Core/Diagnostics` (`SelfTestResult`, `LedgerCoverage`) is wrapped in `#if DEBUG` and unit-tested like the
 rest of Core; `tools/check-release.sh` verifies the Release DLL has no `[SELFTEST]` string or self-test/dev types.
 **Why:** the log format is a contract with `tools/lastlog.sh` and deserves tests, but none of this ships to players.
+
+## 2026-11-27 — Orbit lines and map nodes are hidden by Harmony vetoes; the scaled mesh by record/restore
+Orbit line: prefix on `OrbitRenderer.DrawOrbit` that turns `OrbitLine.active` off and skips the original for bodies
+without an orbit. Icon, name label and AN/DN/Ap/Pe nodes: postfix on `OrbitRenderer.CanDrawAnyIcons`. Both read a
+per-body presentation cache (`PresentationCache`) filled from Core's `BodyPresentation`. The scaled mesh is hidden by
+disabling the enabled `ScaledSpaceFader`, `AtmosphereFromGround` and `Renderer` components under `scaledBody` and
+re-enabling exactly those on restore.
+**Why:** the game recomputes these every frame (`DrawOrbit`, `MapNode.NodeUpdate`, `ScaledSpaceFader.Update`), MapView
+rewrites `drawMode` on map entry and Kopernicus writes `drawMode`/`drawIcons` every frame, so a one-shot apply does not
+stick and writing those fields races Kopernicus. A veto lets the game decide and only says "no" for hidden bodies, so
+removing it restores exactly what the game would show ("restore, never force") and nothing flashes. The mesh has no
+single method to veto (Kopernicus' `SharedScaledSpaceFader` has its own `Update`). `DiscoveryInfo.SetLevel`, the lever
+ResearchBodies used, was rejected: it changes body names everywhere and the KnowledgeBase, and is not saved per game.
+
+## 2026-11-27 — The Tracking Station body list does not exist; the spec row was dropped
+KSP 1.12's Tracking Station lists vessels only (`SpaceTracking.buildVesselsList`). Bodies appear as map icons, orbit
+lines and meshes, already covered. `BodyPresentation` has no `Listed` flag.
+
+## 2026-11-27 — Focus and targeting are guarded at the funnel methods, fail-open, at low Harmony priority
+Focus: prefix on `PlanetariumCamera.SetTarget(MapObject)` that redirects a non-focusable body to the current target,
+the active vessel or the home world, plus removing such bodies from `PlanetariumCamera.targets` (Tab, double-click)
+and re-inserting them at their original position. A second prefix on `PlanetariumCamera.SetTarget(CelestialBody)`
+ignores such requests: that overload (Tracking Station icon click) looks the body up by name in `targets`, and with
+the body removed the stock fallback dereferences the missing active vessel (NullReferenceException found in game). Targeting: prefix on `FlightGlobals.SetVesselTarget` that refuses
+bodies below Characterized (null always passes), postfixes that drop "Set as Target"/"Focus" from the context menu,
+and a safety net that clears a blocked target on `OnTargetObjectChanged` (next frame) and on every apply.
+Every patch catches its own exceptions and lets the game's logic run; a body missing from the cache is never blocked.
+Prefixes use `Priority.Low`. `PatchRegistry` logs `Patched <method>` or an error for each target at startup.
+**Why:** every stock focus path ends in `SetTarget(MapObject)` and every stock target path in `SetVesselTarget`; a
+prefix acts before the game posts "Focus: name". An exception in a Harmony prefix reaches the caller and would break
+targeting of vessels too, so fail-open is mandatory; showing too much is the safer failure. Harmony 2 skips later
+prefixes when one returns false, so ours runs late to avoid cutting other mods' patches. The startup lines make a
+failed patch visible in a player's log. Side effect accepted: a body removed from `targets` no longer occludes the
+sun flare.
+**Known limit (revisit in v0.8, interop):** mods that write `Vessel.targetObject` directly (not verified: MechJeb, kOS)
+can target a hidden body until the next apply; the stock saved-target restore on vessel load does this too
+(`Vessel.Load`), and the apply clears it.
+
+## 2026-11-27 — Targetability self-tests read the guard decision plus "patch installed"
+The game has no read-only targetability flag for bodies (`SetAsTarget.CheckAvailable` is true for any body,
+`CelestialBody.GetTargetingMode` is global). The checks read `TargetGuard.Allows` and confirm with
+`Harmony.GetPatchInfo` that the `SetVesselTarget` patch is installed; a FAIL on "target" says the check is weaker.
+**Why:** actually calling `SetVesselTarget` would break the read-only rule of self-tests (screen message, events, and
+a real target change if the guard were broken). The other elements are observed from game objects; an element that
+is off where it should show counts as a failure only when Skywatch is the one keeping it off, because the game and
+planet packs hide things on their own (distance fade, map filters, barycenters).
+
+## 2026-11-27 — Visibility is applied in every scene with a save and fully restored when the scene ends
+`VisibilityController` (added by the scenario like the self-test runner) applies on Start, so the cache is filled
+before anything is drawn, and again on scene ready, map entry, state changes, SOI changes and vessel creation, at
+most once per frame. On destroy it clears the cache and restores every mesh and camera target it touched.
+**Why:** the scaled bodies and the camera target list outlive scenes and saves; restoring at the end of each scene
+guarantees nothing hidden in one save leaks into another, and re-applying at Start costs one batch per scene.
+The mesh is shared by all scenes, so a hidden body is also absent from the Space Center sky.
+
+## 2026-11-27 — Body names renamed by Kopernicus `cbNameLater` are treated as stable
+Kopernicus renames bodies once while the system loads (`NameChanger.Start`), before the main menu, so `bodyName` is
+final before any save loads. Known limit: if a player changes a pack's `cbNameLater` between sessions, the old ledger
+entry is orphaned and the body starts at its default state (vessels there still reveal it). No migration in v0.01.
+
+## 2026-11-27 — Body context menus are filtered before they are built
+Prefix on the `MapContextMenu` constructor (see the inlining entry below) removes "Set as Target"/"Focus View" for bodies where Skywatch blocks them, and a
+prefix on `OrbitTargeter.SetMenuMode` does not open the menu at all when both are blocked (Resolved). The
+`CheckAvailable` postfixes stay for menus already open when the state changes.
+**Why:** found in game: hiding an option through `CheckAvailable` left an empty popup (Resolved) or a full-size menu
+with one button (Surveyed). Removing the option was not enough either: `PopupDialog` gives every dialog a fixed minimum
+height (`MultiOptionDialog` default rect 300x100, applied as `LayoutElement.minHeight`), so a postfix on the same
+constructor unsets that minimum when options were removed; `MapContextMenu.UpdatePosition` re-anchors from the new size.
+Alex chose shrinking the menu over showing "Set as Target" disabled.
+Note for testing: stock only adds the `OrbitTargeter` (and therefore any body menu in flight) when patched conics are
+unlocked (`Vessel.AttachPatchedConicsSolver`); in Career that is Tracking Station level 2.
+
+## 2026-11-27 — Never patch one-line wrapper methods; patch the method that does the work or its event-driven caller
+`MapContextMenu.Create` (`return new MapContextMenu(...)`) was patched and logged as installed, but never ran in game:
+the Mono JIT inlines such wrappers into their callers, so Harmony's detour is bypassed. The option filter moved to the
+`MapContextMenu` constructor. `PlanetariumCamera.SetTarget(CelestialBody)` (`return SetTarget(body.name)`) has the same
+risk, so the Tracking Station icon click is also guarded at `SpaceTracking.onCBIconClicked`, which is invoked through an
+event delegate and cannot be inlined.
+**Why:** "Patched X" only proves the detour exists, not that callers reach it. Before patching, check the target's size;
+for tiny methods, patch a non-inlinable target and confirm in game with a Debug log line that the patch actually runs.

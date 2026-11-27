@@ -70,6 +70,22 @@ namespace Skywatch.Dev
             }
             GUILayout.EndHorizontal();
 
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Apply visibility now"))
+            {
+                var visibility = Visibility.VisibilityController.Instance;
+                if (visibility == null)
+                    Log.Warn("[DEV] No visibility controller in this scene.");
+                else
+                {
+                    visibility.ApplyVisibility("DevWindow");
+                    Log.Info($"[DEV] Visibility applied ({visibility.ApplyCount} applies in this scene).");
+                }
+            }
+            if (GUILayout.Button("Log presentation"))
+                LogPresentation(scenario);
+            GUILayout.EndHorizontal();
+
             _scroll = GUILayout.BeginScrollView(_scroll);
             foreach (var name in new System.Collections.Generic.List<string>(ledger.BodyNames))
             {
@@ -86,6 +102,24 @@ namespace Skywatch.Dev
 
             GUI.DragWindow();
         }
+
+        /// <summary>One line per body: own and visible state, expected presentation, what the game shows.</summary>
+        private static void LogPresentation(SkywatchScenario scenario)
+        {
+            Log.Info($"[DEV] Presentation in {HighLogic.LoadedScene} (observed: y = shown, n = hidden, - = not observable):");
+            foreach (var body in FlightGlobals.Bodies)
+            {
+                if (body == null) continue;
+                var visible = DiscoveryVisibility.VisibleState(scenario.Ledger, scenario.Hierarchy, body.bodyName);
+                var expected = BodyPresentation.For(visible);
+                var o = SelfTests.PresentationObserver.Observe(body, expected);
+                Log.Info($"[DEV] {body.bodyName}: own={scenario.Ledger.Get(body.bodyName)} visible={visible} | " +
+                         $"expected {expected} | observed body={Mark(o.ShowBody)} orbit={Mark(o.ShowOrbit)} " +
+                         $"name={Mark(o.ShowName)} focus={Mark(o.Focusable)} target={Mark(o.Targetable)}");
+            }
+        }
+
+        private static string Mark(bool? value) => value.HasValue ? (value.Value ? "y" : "n") : "-";
 
         private static void SetAll(DiscoveryLedger ledger, DiscoveryState state)
         {

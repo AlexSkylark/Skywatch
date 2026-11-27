@@ -21,7 +21,7 @@ echo "DLL: $DLL"
 # String literals are stored as UTF-16; dropping NUL bytes makes them greppable as ASCII.
 TEXT="$(tr -d '\000' < "$DLL")"
 status=0
-for needle in '[SELFTEST]' 'SelfTestRunner' 'SelfTestResult' 'DevWindow'; do
+for needle in '[SELFTEST]' 'SelfTestRunner' 'SelfTestResult' 'DevWindow' 'PresentationObserver' 'PresentationCheck'; do
   if printf '%s' "$TEXT" | grep -a -q -F "$needle"; then
     echo "FAIL: '$needle' found in Release DLL"
     status=1

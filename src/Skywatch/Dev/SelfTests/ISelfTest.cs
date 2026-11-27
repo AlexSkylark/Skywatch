@@ -15,6 +15,7 @@ namespace Skywatch.Dev.SelfTests
         /// <summary>False if the check makes no sense in this scene; skipped checks log nothing.</summary>
         bool CanRun(GameScenes scene);
 
+        /// <summary>The result, or null if there is nothing to check right now (skipped: no log line).</summary>
         SelfTestResult Run();
     }
 }

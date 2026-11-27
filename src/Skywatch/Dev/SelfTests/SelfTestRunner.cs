@@ -2,6 +2,8 @@
 using System;
 using System.Collections;
 using Skywatch.Core.Diagnostics;
+using Skywatch.Core.Discovery;
+using Skywatch.Visibility;
 using UnityEngine;
 
 namespace Skywatch.Dev.SelfTests
@@ -9,13 +11,11 @@ namespace Skywatch.Dev.SelfTests
     /// <summary>
     /// Runs the in-game self-tests (Debug builds only) and logs one "[SELFTEST] PASS/FAIL" line per check.
     ///
-    /// Added by SkywatchScenario.OnAwake, so Start() always runs after the scenario's OnLoad (the
-    /// game loads scenarios from inside SpaceTracking.Start / FlightDriver.Start, and an addon's Start
-    /// has no defined order against those). Auto-runs once per scene load, when bodies are set up:
-    /// - Tracking Station: GameEvents.OnMapEntered (MapView fires it after creating orbit renderers);
-    ///   if it never arrives, a fallback runs after <see cref="FallbackFrames"/> frames.
-    /// - Flight: GameEvents.onFlightReady.
-    /// Both wait one more frame so other mods reacting to the same event (Kopernicus) finish first.
+    /// Added by SkywatchScenario.OnAwake, so Start() always runs after the scenario's OnLoad. Auto-runs once
+    /// per scene load in Tracking Station and Flight, right after the first visibility apply that follows
+    /// the scene-ready event (<see cref="VisibilityController.SceneReady"/>), so the checks never observe the
+    /// scene before Skywatch has applied. If that never arrives, a fallback runs after
+    /// <see cref="FallbackFrames"/> frames. A check returning null was skipped and logs nothing.
     /// </summary>
     internal sealed class SelfTestRunner : MonoBehaviour
     {
@@ -24,13 +24,17 @@ namespace Skywatch.Dev.SelfTests
         private static readonly ISelfTest[] Tests =
         {
             new LedgerCoversAllBodiesTest(),
+            new PresentationStateTest("unknown-bodies-hidden", DiscoveryState.Unknown),
+            new PresentationStateTest("resolved-orbit-only", DiscoveryState.Resolved),
+            new PresentationStateTest("surveyed-not-targetable", DiscoveryState.Surveyed),
+            new PresentationStateTest("characterized-full", DiscoveryState.Characterized),
+            new MoonsCappedByParentTest(),
         };
 
         public static SelfTestRunner Instance { get; private set; }
 
-        private bool _autoRunScheduled;
-        private bool _subscribedMap;
-        private bool _subscribedFlight;
+        private bool _autoRunDone;
+        private bool _subscribed;
 
         private void Awake()
         {
@@ -42,17 +46,10 @@ namespace Skywatch.Dev.SelfTests
             try
             {
                 var scene = HighLogic.LoadedScene;
-                if (scene == GameScenes.TRACKSTATION)
-                {
-                    GameEvents.OnMapEntered.Add(OnMapEntered);
-                    _subscribedMap = true;
-                    StartCoroutine(FallbackRun());
-                }
-                else if (scene == GameScenes.FLIGHT)
-                {
-                    GameEvents.onFlightReady.Add(OnFlightReady);
-                    _subscribedFlight = true;
-                }
+                if (scene != GameScenes.TRACKSTATION && scene != GameScenes.FLIGHT) return;
+                VisibilityController.SceneReady += OnSceneReady;
+                _subscribed = true;
+                StartCoroutine(FallbackRun());
             }
             catch (Exception e)
             {
@@ -62,26 +59,15 @@ namespace Skywatch.Dev.SelfTests
 
         private void OnDestroy()
         {
-            if (_subscribedMap) GameEvents.OnMapEntered.Remove(OnMapEntered);
-            if (_subscribedFlight) GameEvents.onFlightReady.Remove(OnFlightReady);
+            if (_subscribed) VisibilityController.SceneReady -= OnSceneReady;
             if (Instance == this) Instance = null;
         }
 
-        private void OnMapEntered() => ScheduleAutoRun("OnMapEntered");
-
-        private void OnFlightReady() => ScheduleAutoRun("onFlightReady");
-
-        private void ScheduleAutoRun(string trigger)
+        private void OnSceneReady(string trigger)
         {
-            if (_autoRunScheduled) return;
-            _autoRunScheduled = true;
-            StartCoroutine(RunNextFrame(trigger));
-        }
-
-        private IEnumerator RunNextFrame(string trigger)
-        {
-            yield return null;
-            Log.Debug($"Self-tests: auto-run in {HighLogic.LoadedScene} ({trigger}).");
+            if (_autoRunDone) return;
+            _autoRunDone = true;
+            Log.Debug($"Self-tests: auto-run in {HighLogic.LoadedScene} (after visibility applied, {trigger}).");
             RunAll();
         }
 
@@ -89,13 +75,13 @@ namespace Skywatch.Dev.SelfTests
         {
             for (var i = 0; i < FallbackFrames; i++)
                 yield return null;
-            if (_autoRunScheduled) yield break;
-            _autoRunScheduled = true;
-            Log.Debug($"Self-tests: OnMapEntered not seen after {FallbackFrames} frames; running anyway.");
+            if (_autoRunDone) yield break;
+            _autoRunDone = true;
+            Log.Debug($"Self-tests: visibility not reported ready after {FallbackFrames} frames; running anyway.");
             RunAll();
         }
 
-        /// <summary>Runs every check valid for the current scene. Returns how many ran.</summary>
+        /// <summary>Runs every check valid for the current scene. Returns how many logged a result.</summary>
         public int RunAll()
         {
             var scene = HighLogic.LoadedScene;
@@ -106,7 +92,8 @@ namespace Skywatch.Dev.SelfTests
                 try
                 {
                     if (!test.CanRun(scene)) continue;
-                    result = test.Run() ?? SelfTestResult.Fail(test.Id, "check returned no result");
+                    result = test.Run();
+                    if (result == null) continue; // skipped: nothing to check in this state
                 }
                 catch (Exception e)
                 {
