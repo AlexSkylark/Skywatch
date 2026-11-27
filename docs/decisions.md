@@ -53,3 +53,16 @@ A Stop hook runs the Core tests before the assistant finishes a turn that change
 builds log `[SELFTEST] PASS/FAIL` lines that `tools/lastlog.sh` summarises.
 **Why:** verification must not depend on the assistant remembering to run it, and the in-game test session is
 the slowest loop in the project; making its results machine-readable shortens it.
+
+## 2026-11-27 — Self-test runner is created by the scenario and triggered by scene events
+`SkywatchScenario.OnAwake` adds `SelfTestRunner` (Debug only) and destroys it in `OnDestroy`. The runner auto-runs
+one frame after `GameEvents.OnMapEntered` (Tracking Station, with a 300-frame fallback) or `onFlightReady` (Flight).
+**Why:** the game loads scenarios inside `SpaceTracking.Start` / `FlightDriver.Start`, so a KSPAddon's `Start` has no
+guaranteed order against `OnLoad`; a component added from `OnAwake` starts after `OnLoad` (same approach as
+ResearchBodies). `onLevelWasLoaded*` fire before `MapView` creates orbit renderers, too early for visibility checks.
+Scenario modules live on the ScenarioRunner's GameObject, which survives scene changes, hence the explicit destroy.
+
+## 2026-11-27 — Self-test support in Core is Debug-only
+`Skywatch.Core/Diagnostics` (`SelfTestResult`, `LedgerCoverage`) is wrapped in `#if DEBUG` and unit-tested like the
+rest of Core; `tools/check-release.sh` verifies the Release DLL has no `[SELFTEST]` string or self-test/dev types.
+**Why:** the log format is a contract with `tools/lastlog.sh` and deserves tests, but none of this ships to players.

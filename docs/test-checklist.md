@@ -12,6 +12,23 @@ Alex runs them in `D:\KSP\KSP-Dev` (or `KSP-Dev-Planets` for planet packs) befor
       (Run → Attach to Unity Process → WindowsPlayer), then load `sw-sandbox`. The breakpoint is hit.
       (`Bootstrap.Awake` runs during the loading screen, too early to attach in time.)
 
+### Self-tests (Debug builds)
+Read-only checks that log `[Skywatch] [SELFTEST] PASS <id>` / `FAIL <id>: <detail>`; `bash tools/lastlog.sh`
+summarises them under "Self-tests". They run automatically once per scene load (Tracking Station: after
+`OnMapEntered`, or after 300 frames if it never fires; Flight: after `onFlightReady`), and on demand with
+DevWindow → **Run self-tests** (any scene with a save loaded).
+
+| check-id | Runs in | Passes when |
+|---|---|---|
+| `ledger-covers-all-bodies` | any scene with a save loaded | every body in `FlightGlobals.Bodies` has a ledger entry |
+
+- [ ] Debug build, load `sw-career-early`, open the Tracking Station. `lastlog.sh` → `PASS: 1`, `ledger-covers-all-bodies` listed.
+      Log has `[DBG] Self-tests: auto-run in TRACKSTATION (OnMapEntered)` (if it says "running anyway", note it: `OnMapEntered` did not fire).
+- [ ] Ctrl+Alt+W → **All Unknown** → **Run self-tests**: a new PASS line and `[DEV] Self-tests: ran 1 checks in TRACKSTATION`.
+- [ ] Launch a vessel (Flight): one more auto-run line, `(onFlightReady)`.
+- [ ] Space Center: no auto-run line; the button still works.
+- [ ] `bash tools/check-release.sh` → every line `ok`, exit code 0.
+
 ### Persistence
 - [ ] New sandbox game → Ctrl+Alt+W shows all bodies. Sun, Kerbin, Mun, Minmus = Characterized; others = Unknown.
 - [ ] Set Duna to Surveyed in the DevWindow → go to the tracking station and back (scene change) → still Surveyed.

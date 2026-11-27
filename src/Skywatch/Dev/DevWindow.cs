@@ -56,6 +56,15 @@ namespace Skywatch.Dev
                 SetAll(ledger, DiscoveryState.Characterized);
             GUILayout.EndHorizontal();
 
+            if (GUILayout.Button("Run self-tests"))
+            {
+                var runner = SelfTests.SelfTestRunner.Instance;
+                if (runner == null)
+                    Log.Warn("[DEV] No self-test runner in this scene.");
+                else
+                    Log.Info($"[DEV] Self-tests: ran {runner.RunAll()} checks in {HighLogic.LoadedScene}.");
+            }
+
             _scroll = GUILayout.BeginScrollView(_scroll);
             foreach (var name in new System.Collections.Generic.List<string>(ledger.BodyNames))
             {

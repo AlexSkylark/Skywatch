@@ -19,10 +19,18 @@ namespace Skywatch
 
         public DiscoveryLedger Ledger { get; } = new DiscoveryLedger();
 
+#if DEBUG
+        private Dev.SelfTests.SelfTestRunner _selfTests;
+#endif
+
         public override void OnAwake()
         {
             base.OnAwake();
             Instance = this;
+#if DEBUG
+            // Added here (not as a KSPAddon) so its Start() is guaranteed to run after OnLoad.
+            _selfTests = gameObject.AddComponent<Dev.SelfTests.SelfTestRunner>();
+#endif
         }
 
         public override void OnLoad(ConfigNode node)
@@ -68,6 +76,10 @@ namespace Skywatch
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+#if DEBUG
+            // Scenario modules share the ScenarioRunner's GameObject, which outlives the scene.
+            if (_selfTests != null) Destroy(_selfTests);
+#endif
         }
 
         /// <summary>
