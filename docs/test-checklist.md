@@ -21,10 +21,19 @@ DevWindow → **Run self-tests** (any scene with a save loaded).
 | check-id | Runs in | Passes when |
 |---|---|---|
 | `ledger-covers-all-bodies` | any scene with a save loaded | every body in `FlightGlobals.Bodies` has a ledger entry |
+| `unknown-bodies-hidden` | Tracking Station, Flight | Unknown bodies: no body, orbit line, name or list entry; not focusable or targetable |
+| `resolved-orbit-only` | Tracking Station, Flight | Resolved bodies: orbit line + name only; not listed, focusable or targetable |
+| `surveyed-not-targetable` | Tracking Station, Flight | Surveyed bodies: body + orbit + name, listed, focusable; not targetable |
+| `characterized-full` | Tracking Station, Flight | Characterized bodies: nothing hidden by Skywatch; targetable |
+| `moons-capped-by-parent` | Tracking Station, Flight | no body is presented above its parent |
 
-- [ ] Debug build, load `skywatch-career-early`, open the Tracking Station. `lastlog.sh` → `PASS: 1`, `ledger-covers-all-bodies` listed.
+The four state checks log nothing when no body has that visible state. From the hiding feature on
+(`docs/specs/v0.01-hide-bodies.md`), the auto-run happens right after Skywatch applies visibility in the scene.
+
+- [ ] Debug build, load `skywatch-career-early`, open the Tracking Station. `lastlog.sh` → no FAIL; `ledger-covers-all-bodies`,
+      `unknown-bodies-hidden`, `characterized-full` and `moons-capped-by-parent` listed.
       Log has `[DBG] Self-tests: auto-run in TRACKSTATION (OnMapEntered)` (if it says "running anyway", note it: `OnMapEntered` did not fire).
-- [ ] Ctrl+Alt+W → **All Unknown** → **Run self-tests**: a new PASS line and `[DEV] Self-tests: ran 1 checks in TRACKSTATION`.
+- [ ] Ctrl+Alt+W → **All Unknown** → **Run self-tests**: a new set of lines, no FAIL, and `[DEV] Self-tests: ran N checks in TRACKSTATION`.
 - [ ] Launch a vessel (Flight): one more auto-run line, `(onFlightReady)`.
 - [ ] Space Center: no auto-run line; the button still works.
 - [ ] `bash tools/check-release.sh` → every line `ok`, exit code 0.
@@ -39,18 +48,55 @@ in its new-game state (same rule as registering bodies on load).
       the reset state is kept. Staying in one scene does not save: reloading right after the reset discards it.
 
 ### Persistence
-- [ ] New sandbox game → Ctrl+Alt+W shows all bodies. Sun, Kerbin, Mun, Minmus = Characterized; others = Unknown.
+- [ ] New career game → Ctrl+Alt+W shows all bodies. Sun, Kerbin, Mun, Minmus = Characterized; others = Unknown.
+- [ ] New sandbox game → every body = Characterized; nothing is hidden in the Tracking Station or map view.
+- [ ] Load `skywatch-sandbox` (created before the game mode was wired in, so it still has Career-style entries):
+      **Reset to defaults** → every body Characterized, `N bodies changed`. Change scene to save it. Do this once per old dev Sandbox save.
 - [ ] Set Duna to Surveyed in the DevWindow → go to the tracking station and back (scene change) → still Surveyed.
 - [ ] Save, quit to main menu, reload → still Surveyed. `persistent.sfs` has a `SCENARIO { name = SkywatchScenario ... BODIES { Duna = Surveyed } }` block.
 - [ ] Old save without Skywatch data loads without errors; every body gets its default state.
 
 ### Planet pack (KSP-Dev-Planets)
-- [ ] New game: the pack's extra bodies appear in the DevWindow as Unknown; nothing else breaks.
+- [ ] New career game: the pack's extra bodies appear in the DevWindow as Unknown; nothing else breaks.
+- [ ] Same game, Tracking Station: the home world is visible, even if the pack makes it a moon. The pack's Unknown bodies are hidden,
+      and anything the pack hides on its own (barycenters, invisible bodies) stays hidden after **All Characterized**.
+      Self-tests: no FAIL.
 
 ### Hiding bodies
-_(added when the hiding feature is implemented)_
+Spec: `docs/specs/v0.01-hide-bodies.md`. What each visible state shows:
+
+| Visible state | Body | Orbit line | Name | Tracking Station list | Focus | Target |
+|---|---|---|---|---|---|---|
+| Unknown | – | – | – | – | – | – |
+| Resolved | – | yes | yes | – | – | – |
+| Surveyed | yes | yes | yes | yes | yes | – |
+| Characterized | yes | yes | yes | yes | yes | yes |
+
+Use a body with no vessels at it (stock: Duna) unless the step says otherwise. Run `bash tools/lastlog.sh` after each block.
+- [ ] Load `skywatch-career-early`, open the Tracking Station. Only Sun, Kerbin, Mun and Minmus (plus bodies hosting vessels) are drawn
+      and listed. No orbit line, name or body for the rest. Tab/backtick cycling skips them.
+- [ ] DevWindow: Duna → **R**. Without changing scene: Duna's orbit line and name appear, no body. Duna is not in the list,
+      and clicking the orbit or label does not focus it.
+- [ ] Duna → **S**: the body appears, Duna is in the list, it can be focused, and the stock info panel opens.
+- [ ] Duna → **C**: fully visible.
+- [ ] Duna → **U**: everything disappears again. If the camera was focused on Duna, it moves to the home world.
+- [ ] Space Center → Tracking Station (scene change): the states set above are still applied after the scene loads.
+      Hidden bodies do not flash visible first (if they do, note how long).
+- [ ] Launch a vessel. Flight camera: Unknown/Resolved bodies are not drawn in the sky. Map view (M, several times):
+      same rules as the Tracking Station.
+- [ ] Flight, Duna → **S**: right-click/double-click on Duna offers no "Set as Target". Duna → **C**: it can be targeted.
+      With Duna targeted, Duna → **S**: the target is cleared and the log has a line about it.
+- [ ] `lastlog.sh` after each scene: no Skywatch exceptions.
 
 ### Visibility rules
-_Core rules exist (`DiscoveryVisibility`, `BodyHierarchy`, mode-aware `DiscoveryDefaults`), covered by unit tests.
-In-game steps are added when the KSP layer uses them. Note: once the game mode is wired in, the
-"New sandbox game" persistence step above changes — Sandbox will start with every body Characterized._
+Moons are capped by their parent, revealing goes up the hierarchy, and a body with a vessel is never hidden.
+- [ ] Tracking Station, Duna → **R**, Ike → **C**: Ike shows as Resolved (orbit + name only). `moons-capped-by-parent` PASS.
+- [ ] Duna → **S**: Ike shows as Surveyed. Duna → **C**: Ike shows as Characterized (it kept its own state).
+- [ ] Vessel at a hidden body, load time: in a save with a vessel at Duna or Ike (`skywatch-career-late`, or make one with
+      the cheat menu, Alt+F12 → Set Orbit), set Duna and Ike → **U**, change scene to save, reload. On load the log shows
+      `Revealed ... (vessel present)` for the vessel's body and Duna, and both are fully visible.
+- [ ] Vessel at a hidden body, SOI entry: in flight, Duna and Ike → **U**, then Alt+F12 → Set Orbit around Ike.
+      Ike and Duna are revealed as Characterized, Duna first in the log.
+- [ ] DevWindow → **U** on the body the active vessel orbits: it comes straight back as Characterized, logged with `vessel present`.
+- [ ] Asteroids/comets: a tracked asteroid in a hidden body's SOI (if available) reveals nothing.
+- [ ] Old save without Skywatch data (Career): opens with defaults, and bodies with vessels are revealed and logged. No errors.

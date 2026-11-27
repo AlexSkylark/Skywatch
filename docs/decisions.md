@@ -44,8 +44,9 @@ Skywatch is released under the MIT license (`LICENSE`).
 Code from other mods (e.g. ResearchBodies) can only be reused if its own license allows it under MIT.
 
 ## 2026-11-27 — The repository is the single source of truth for design docs
-`docs/roadmap.md` is canonical; the design workspace reads `docs/` through the GitHub integration instead
-of keeping its own copy (details in `docs/development.md`).
+`docs/roadmap.md` is canonical; the design workspace keeps no copy of its own. It reads `docs/` and `CLAUDE.md`
+straight from the local repository on disk, so it sees the same text as the Rider session, uncommitted changes
+included; the GitHub-synced copy is only a fallback when the computer is not reachable (details in `docs/development.md`).
 **Why:** two hand-synced copies drift; the code and the design must read the same text.
 
 ## 2026-11-27 — Tests gate the end of every AI turn; in-game checks report through the log
