@@ -56,13 +56,17 @@ patch is installed; a FAIL on "target" says so.
 DevWindow changes are written to the save like real progress. **Reset to defaults** puts every body back
 in its new-game state (same rule as registering bodies on load).
 - [ ] Load `skywatch-career-early`, Ctrl+Alt+W → **All Unknown** → **Reset to defaults**. Log: `[DEV] Reset to defaults: N bodies changed.`
-      with one `[DBG] Reset <body>: Unknown -> Characterized.` per body that changed. Window: Sun, home world and its moons = Characterized, rest = Unknown.
+      with one `[DBG] Reset <body>: Unknown -> Characterized.` per body that changed. Window: Sun, home world and its most
+      prominent moon (largest apparent diameter from the home world; stock: Mun) = Characterized, rest = Unknown (stock: Minmus = Unknown).
+- [ ] Saves created before the prominent-moon rule (e.g. `skywatch-career-early`) keep Minmus Characterized on load (saved
+      state is never lowered); **Reset to defaults** logs `[DBG] Reset Minmus: Characterized -> Unknown.` and hides it.
 - [ ] Click it again: `0 bodies changed`.
 - [ ] Change scene (e.g. Tracking Station → Space Center; the log shows `Game State Saved`), then reload the save:
       the reset state is kept. Staying in one scene does not save: reloading right after the reset discards it.
 
 ### Persistence
-- [ ] New career game → Ctrl+Alt+W shows all bodies. Sun, Kerbin, Mun, Minmus = Characterized; others = Unknown.
+- [ ] New career game → Ctrl+Alt+W shows all bodies. Sun, Kerbin, Mun = Characterized; Minmus and all others = Unknown.
+      (Science mode: same. Game mode reaches `DiscoveryDefaults` through `SkywatchScenario.Mode`, so Sandbox differs, below.)
 - [ ] New sandbox game → every body = Characterized; nothing is hidden in the Tracking Station or map view.
 - [ ] Load `skywatch-sandbox` (created before the game mode was wired in, so it still has Career-style entries):
       **Reset to defaults** → every body Characterized, `N bodies changed`. Change scene to save it. Do this once per old dev Sandbox save.
@@ -76,6 +80,8 @@ KSP-Dev), and `WinPixEventRuntime.dll` must sit next to `KSP_x64.exe` (the Devel
 it the game fails before writing any log). Its `KSP.log` is hard-linked to KSP-Dev's, so `lastlog.sh` reads it as is.
 The installed pack (OPM) has no barycenters, `cbNameLater` or invisible bodies; those cases need another pack.
 - [ ] New career game: the pack's extra bodies appear in the DevWindow as Unknown; nothing else breaks.
+- [ ] Same game: of the home world's moons, only the one with the largest apparent diameter seen from the home world
+      (radius ÷ semi-major axis) is Characterized; every other home moon is Unknown.
 - [ ] Same game, Tracking Station: the home world is visible, even if the pack makes it a moon. The pack's Unknown bodies are hidden,
       and anything the pack hides on its own (barycenters, invisible bodies) stays hidden after **All Characterized**.
       Self-tests: no FAIL.
@@ -96,7 +102,8 @@ DevWindow helpers: **Apply visibility now** re-applies at once (`[DEV] Visibilit
 (`y` shown, `n` hidden, `-` not observable here). Use it to describe anything that looks wrong.
 
 Use a body with no vessels at it (stock: Duna) unless the step says otherwise. Run `bash tools/lastlog.sh` after each block.
-- [ ] Load `skywatch-career-early`, open the Tracking Station. Only Sun, Kerbin, Mun and Minmus (plus bodies hosting vessels) are drawn.
+- [ ] New Career game (or `skywatch-career-early` after **Reset to defaults**), open the Tracking Station. Only Sun, Kerbin
+      and Mun (plus bodies hosting vessels) are drawn; Minmus is hidden.
       No orbit line, name or body for the rest. Tab cycling skips them.
 - [ ] DevWindow: Duna → **R**. Without changing scene: Duna's orbit line and name appear, no body. Clicking the orbit or
       label does not focus it, no "Focus: Duna" message appears, and the log has

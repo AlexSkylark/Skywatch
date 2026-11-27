@@ -48,6 +48,8 @@ What each discovery state shows the player:
     - Normal discovery logic should already prevent finding moons of unknown planets; these rules are the safety net for old saves, planet packs and debug tools. Both are game rules → Skywatch.Core, with tests.
 - **Vessels at a body that is not Characterized** (old save, debug tool, other mods): the body is automatically revealed as Characterized (propagating up to its parent), with the reason logged. A save must never break.
 - **Game modes:** Career and Science hide bodies. Sandbox starts with everything Characterized; an option to hide bodies in Sandbox too comes with the difficulty settings (v0.3).
+- **Initial states** (Career and Science): the root star, the home world and only the home world's *most prominent* moon start Characterized. Prominence is the apparent diameter seen from the home world (radius ÷ semi-major axis); on a tie, the moon that comes first in the body hierarchy wins, so the choice is deterministic. Every other moon of the home world starts **Unknown**, not Resolved (Resolved would already show its name and orbit and spoil the discovery). The rule is structural, so planet packs need no hardcoded names; in stock it means Mun is known and Minmus is not.
+    - *Why:* it gives the level-1 Observatory an immediate target close to home, and that first discovery works as the tutorial of the whole discovery loop, before any interplanetary trip.
 - **No grey "blob" placeholders** for Resolved bodies in Phase 1: Resolved shows orbit + name only.
 
 # Rough roadmap
@@ -59,6 +61,8 @@ What each discovery state shows the player:
 *Early Alpha Phase - features are built iteratively, lots of bug fixing and feedback collection*
 
 - **v0.1 - Galileo:** core loop for Celestial Body Discovery from the KSC Observatory (wide-field survey → Unknown/Resolved/Surveyed/Characterized). Observatory upgrade levels with *meaningful* effects (range, survey speed) — not just contract gating.
+    - *Design requirement:* discovering the hidden home moon (see "Initial states") must be cheap and quick with the level-1 Observatory — close to guaranteed on the first survey. In stock that moon is Minmus, the classic early-career science farm; early progression must never stall on it.
+    - Stock contracts that name hidden bodies (exploration, world firsts) must be filtered. Since a home moon is hidden from the first day of a new game, this applies from the start of the game, not only to far-away bodies.
 - **v0.2 - Hubble:** discovery telescope parts (orbital), needed for bodies beyond Duna. Range/capability scaling, tech tree placement.
 - **v0.3 - Pioneer:** contracts & career progression for discovery, difficulty settings. Contracts should be worth doing (a known weak spot of ResearchBodies).
 

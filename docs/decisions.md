@@ -147,3 +147,16 @@ risk, so the Tracking Station icon click is also guarded at `SpaceTracking.onCBI
 event delegate and cannot be inlined.
 **Why:** "Patched X" only proves the detour exists, not that callers reach it. Before patching, check the target's size;
 for tiny methods, patch a non-inlinable target and confirm in game with a Debug log line that the patch actually runs.
+
+## 2026-11-27 — Only the home world's most prominent moon starts Characterized
+In Career and Science, `DiscoveryDefaults` gives Characterized to the root star, the home world and the home world's
+moon with the largest apparent diameter seen from the home world (radius ÷ semi-major axis, computed in Core from
+values the KSP layer passes in `BodyDescriptor`). A tie goes to the moon that comes first in the body order. The other
+home moons start Unknown (not Resolved, which would already show name and orbit). Sandbox and other modes still start
+everything Characterized. Bodies already in the ledger keep their saved state (saved state is never lowered), so old
+saves keep a home moon that was Characterized; **Reset to defaults** applies the new rule.
+**Why:** early progression gets a nearby first goal (the level-1 Observatory's first discovery, which also teaches the
+loop) before any interplanetary trip; the rule is structural, so planet packs need no hardcoded names. A fixed
+threshold on apparent size was rejected as arbitrary: depending on the system it could hide every home moon or none.
+This replaces the "home world's moons start Characterized" part of "Discovery state keyed by CelestialBody.bodyName,
+defaults derived from the system" (2026-11-26); that entry is left as written.
