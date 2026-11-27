@@ -83,16 +83,24 @@ documento que fica só no Project.
 
 **Sincronização:**
 - `docs/roadmap.md` é a única fonte de verdade do roadmap; não existe cópia no Project.
-- **Repo → Project:** o Project lê `docs/` e `CLAUDE.md` da `main` pela integração do GitHub. Se uma conversa
-  parecer desatualizada, clique em **Sync now** no repositório, no painel de conhecimento do Project.
-- **Project → repo:** no fim de cada conversa, a IA lista o que muda no repo. Depois que o Alex aprova na
-  conversa, ela commita e dá push **direto na `main`, sem PR** (aprovar duas vezes não acrescenta nada) e
-  confere o resultado do CI. Vale para `docs/` (roadmap, decisions, specs, test-checklist) e para o
-  ferramental (`CLAUDE.md`, `.claude/`, `tools/`, CI, build).
+- **Repo → Project:** no início de cada conversa, a IA lê `docs/` e `CLAUDE.md` direto do disco
+  (`E:\Projetos\ksp-mods\Skywatch`), pelo computador conectado ao claude.ai (app do Claude aberto no PC). Assim
+  ela vê o mesmo texto que o Claude Code no Rider, inclusive mudanças ainda não commitadas.
+  Só se o computador não estiver acessível, ela usa a cópia que o Project guarda da `main` pela integração do
+  GitHub, e avisa que pode estar desatualizada. Essa cópia só atualiza com **Sync now** no repositório, no painel
+  de conhecimento do Project (não há sync automático).
+- **Project → repo:** no fim de cada conversa, a IA lista o que muda no repo e mostra o texto. Depois que o
+  Alex aprova na conversa, ela grava os arquivos **direto no disco** do repo local, sem PR (aprovar duas vezes
+  não acrescenta nada). Vale para `docs/` (roadmap, decisions, specs, test-checklist) e para o ferramental
+  (`CLAUDE.md`, `.claude/`, `tools/`, CI, build). Como o Claude Code no Rider lê o mesmo disco, ele já vê a
+  mudança na hora, antes de qualquer commit.
   Não deixe decisão só na conversa: se não está no repo, o Claude Code no Rider não sabe dela.
-- **No Rider:** como a `main` recebe commits de fora, rode `git pull` antes de começar uma sessão.
+- **Commit:** a IA do Project não roda `git`. O Alex (ou o Claude Code, quando ele pedir) commita e dá push.
+  Depois do push, o **Sync now** só importa para a cópia de reserva do Project.
+- **Pedidos ao Claude Code:** sempre que algo precisar ser feito no Rider (commit, implementação, pesquisa
+  na API, teste), a IA do Project entrega o prompt pronto num bloco de código, para o Alex colar no Claude Code.
 
-**Commits feitos a partir do Project:** autor `Alessandro Arantes <alexskylark@gmail.com>`; mensagens em
+**Commits de mudanças vindas do Project:** a IA sugere a mensagem junto com o texto aprovado; mensagens em
 inglês, imperativas, curtas; sem nenhuma menção a IA (ver "Atribuição e conteúdo público" no `CLAUDE.md`).
 
 **Specs** (`docs/specs/<versão>-<feature>.md`): objetivo, regras, casos-limite, pesquisa necessária no Rider,
