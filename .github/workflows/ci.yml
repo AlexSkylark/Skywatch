@@ -22,5 +22,7 @@ jobs:
       - name: Build Skywatch.Core (net472 + net8.0)
         run: dotnet build src/Skywatch.Core -c Release
 
+      # Debug, like local runs: Core's Debug-only diagnostics (in-game self-test support) have unit tests too.
+      # The Release compile of Core is already covered by the step above.
       - name: Unit tests
-        run: dotnet test tests/Skywatch.Core.Tests -c Release --logger "console;verbosity=normal"
+        run: dotnet test tests/Skywatch.Core.Tests -c Debug --logger "console;verbosity=normal"
