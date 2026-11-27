@@ -55,7 +55,9 @@ Se a IA ignorar uma regra, o primeiro suspeito é o `CLAUDE.md` ter crescido dem
   resumidas pelo `tools/lastlog.sh`. Formato e lista em `docs/specs/v0.01-debug-selftests.md`.
 - **Code intelligence (C#)**: o plugin `csharp-lsp` está habilitado em `.claude/settings.json`; ele dá à IA
   diagnósticos e navegação por símbolo. Precisa do servidor de linguagem instalado uma vez:
-  `dotnet tool install --global csharp-ls`. Se o Claude Code não instalar o plugin sozinho, rode
+  `dotnet tool install --global csharp-ls`. As versões atuais do csharp-ls exigem o **.NET 10 SDK**
+  (`winget install Microsoft.DotNet.SDK.10`, convive com o SDK 8); só com o SDK 8, use `--version 0.20.0`.
+  Opcional: o hook de build já pega erros de compilação. Se o Claude Code não instalar o plugin sozinho, rode
   `/plugin install csharp-lsp@claude-plugins-official`.
 - **CI** (GitHub Actions): compila o Core e roda os testes a cada push e PR.
 
@@ -84,5 +86,6 @@ cópia do roadmap no Project, então nada precisa ser sincronizado à mão.
   e rode `/hooks` no Claude Code para ver se ele foi carregado.
 - **O hook de Stop demora:** ele só roda testes quando Core/testes mudaram e ainda não passaram nesse estado.
   Se mesmo assim incomodar numa sessão exploratória, peça para a IA commitar ou descartar as mudanças do Core.
+- **`DotnetToolSettings.xml` não encontrado ao instalar o csharp-ls:** falta o .NET 10 SDK (ver acima).
 - **Plugin `csharp-lsp` sem diagnósticos:** rode `/plugin` e veja a aba **Errors**; `Executable not found`
   significa que falta o `csharp-ls` no PATH.
