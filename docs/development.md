@@ -92,8 +92,9 @@ documento que fica só no Project.
   de conhecimento do Project (não há sync automático).
 - **Project → repo:** no fim de cada conversa, a IA lista o que muda no repo e mostra o texto. Depois que o
   Alex aprova na conversa, ela grava os arquivos **direto no disco** do repo local, sem PR (aprovar duas vezes
-  não acrescenta nada). Vale para `docs/` (roadmap, decisions, specs, test-checklist) e para o ferramental
-  (`CLAUDE.md`, `.claude/`, `tools/`, CI, build). Como o Claude Code no Rider lê o mesmo disco, ele já vê a
+  não acrescenta nada). Vale para `docs/` (roadmap, decisions, specs, test-checklist), `CLAUDE.md`,
+  `tools/`, CI e build. O acesso remoto não grava em `.claude/`: mudanças ali a IA do Project entrega como
+  prompt para o Claude Code. Como o Claude Code no Rider lê o mesmo disco, ele já vê a
   mudança na hora, antes de qualquer commit.
   Não deixe decisão só na conversa: se não está no repo, o Claude Code no Rider não sabe dela.
 - **Commit:** a IA do Project não roda `git`. O Alex (ou o Claude Code, quando ele pedir) commita e dá push.
