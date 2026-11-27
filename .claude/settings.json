@@ -3,6 +3,9 @@
     "commit": "",
     "pr": ""
   },
+  "enabledPlugins": {
+    "csharp-lsp@claude-plugins-official": true
+  },
   "permissions": {
     "allow": [
       "Bash(dotnet build:*)",
@@ -31,6 +34,17 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit.sh\"",
             "timeout": 180
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-tests.sh\"",
+            "timeout": 300
           }
         ]
       }

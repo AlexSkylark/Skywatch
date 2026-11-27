@@ -47,6 +47,16 @@ if [ -f "$KSPLOG" ]; then
   echo "Skywatch errors: $(grep -c '\[ERR .*\[Skywatch\]' "$KSPLOG")"
   echo "All exceptions: $(grep -c '\[EXC ' "$KSPLOG")"
   echo
+  echo "== Self-tests ([SELFTEST], Debug builds only)"
+  pass="$(grep -c '\[Skywatch\] \[SELFTEST\] PASS' "$KSPLOG")"
+  fail="$(grep -c '\[Skywatch\] \[SELFTEST\] FAIL' "$KSPLOG")"
+  echo "PASS: $pass   FAIL: $fail"
+  grep -o '\[SELFTEST\] FAIL .*' "$KSPLOG" | tail -n "$MAX"
+  if [ "$pass" -gt 0 ]; then
+    echo "Checks that passed:"
+    grep -o '\[SELFTEST\] PASS [^ ]*' "$KSPLOG" | sed 's/.*PASS /  /' | sort | uniq -c
+  fi
+  echo
 fi
 
 if [ -f "$PLAYERLOG" ]; then

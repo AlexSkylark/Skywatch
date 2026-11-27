@@ -28,6 +28,7 @@ Write-Host "1. Tools"
 foreach ($tool in 'git', 'dotnet') {
     if (Get-Command $tool -ErrorAction SilentlyContinue) { Ok $tool } else { Warn "$tool not found on PATH" }
 }
+if (Get-Command csharp-ls -ErrorAction SilentlyContinue) { Ok 'csharp-ls' } else { Warn 'csharp-ls not found (optional, C# code intelligence: dotnet tool install --global csharp-ls)' }
 if (Get-Command rg -ErrorAction SilentlyContinue) { Ok 'rg (ripgrep)' } else { Warn 'rg not found (optional: winget install BurntSushi.ripgrep.MSVC)' }
 $bash = 'C:\Program Files\Git\bin\bash.exe'
 if (Test-Path $bash) { Ok 'Git Bash' } else { Warn "Git Bash not found at $bash (tools/lastlog.sh needs it)" }

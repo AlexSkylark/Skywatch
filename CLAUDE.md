@@ -25,7 +25,6 @@ Não implemente nada de fases posteriores sem eu pedir. Atualize esta linha quan
 - Build sem copiar (KSP aberto trava a DLL): `dotnet build Skywatch.sln -p:KSPBT_CopyDLLsToPluginFolder=false`
 - Testes: `dotnet test tests/Skywatch.Core.Tests`
 - Log da última sessão do KSP: `bash tools/lastlog.sh` (`--full` mostra todas as exceções)
-- Um hook já compila a solução depois de cada edição em `.cs`/`.csproj`. Se ele reportar erro, corrija antes de seguir.
 
 ## Arquitetura
 ```
@@ -35,7 +34,7 @@ src/Skywatch/        camada KSP fina: ScenarioModule, KSPAddon, PartModules, pat
 tests/               xUnit, só para o Core.
 GameData/Skywatch/   o que o jogador instala. Plugins/ é gerado pelo build (não versionado).
 tools/               scripts (lastlog, setup). Hooks e setup do Claude Code ficam em .claude/.
-docs/                roadmap, checklist de testes in-game, decisões.
+docs/                roadmap, decisões, specs/ (features especificadas), checklist de testes in-game.
 ```
 Regra: **toda regra de jogo nova vai para o Core, com teste.** A camada KSP só traduz
 (CelestialBody → BodyDescriptor, ConfigNode ↔ DiscoveryLedger, eventos do jogo → chamadas no Core).
@@ -56,26 +55,19 @@ método, campo ou evento do KSP**, confirme que ele existe em `D:\KSP\ksp-refere
 Para pesquisas maiores, use o subagente `ksp-api-researcher`. Se não encontrar, diga isso — não invente.
 Nunca copie código decompilado do KSP para o repositório. Código do ResearchBodies: ver licença antes de reaproveitar.
 
-## Armadilhas de KSP/Unity/Mono
-- **Null do Unity:** para `UnityEngine.Object` (MonoBehaviour, GameObject, Part, CelestialBody…) use
-  `== null` / `!= null`. **Nunca** `?.`, `??` ou `is null` — eles ignoram o null sobrecarregado do Unity.
-- **Runtime antigo:** sem default interface methods; `record`/`init` exigem polyfill (não temos);
-  evite APIs só de .NET Core (Span, `HashCode`, `string.Contains(char)` etc.). O target net472 do Core pega a maioria.
-- **GameEvents:** todo `GameEvents.X.Add(handler)` precisa de `Remove` correspondente em `OnDestroy`.
-- **Desempenho:** nada de alocação/LINQ em `Update`, `FixedUpdate` ou `OnGUI` que rodam todo frame.
-- **Persistência:** só via `SkywatchScenario` (`OnSave`/`OnLoad`). Dados corrompidos geram warning, nunca exceção.
-- **Exceções:** callbacks do KSP (OnLoad, eventos, patches) devem ter try/catch com `Log.Exception` —
-  uma exceção não tratada pode quebrar o save do jogador.
-- **Harmony:** um arquivo por método alvo em `src/Skywatch/Patches/`, com comentário dizendo o que o patch
-  muda e por quê. Prefira Postfix a Prefix; Prefix que retorna false só com justificativa.
-- **Logs:** sempre pela classe `Log` (prefixo `[Skywatch]`). `Log.Debug` para detalhes de desenvolvimento.
+## Regras por área
+Ficam em `.claude/rules/` e carregam sozinhas quando você mexe nos arquivos correspondentes:
+`ksp-layer.md` (armadilhas de KSP/Unity, DevWindow, saves de teste, self-tests in-game) para `src/Skywatch/**`,
+e `mono-runtime.md` (limites do runtime Mono) para `src/**/*.cs`.
 
-## Ferramentas de dev no jogo
-- `DevWindow` (só em Debug, Ctrl+Alt+W): força estados de descoberta. Quando uma feature precisar de
-  atalho para teste, adicione um botão lá.
-- Saves de teste no KSP de dev: `sw-sandbox`, `sw-career-early`, `sw-career-late`.
+## Verificação
+- Um hook compila a solução depois de cada edição em `.cs`/`.csproj`. Erro de build → corrija antes de seguir.
+- Um hook de Stop roda os testes do Core antes de você encerrar o turno, se Core/testes mudaram.
+  Se ele bloquear, corrija o código ou o teste; nunca apague nem enfraqueça um teste para passar.
+- O que só dá para validar no jogo ganha um self-test `[SELFTEST]` em Debug (ver `ksp-layer.md`).
 
 ## Fluxo de trabalho
+0. Specs prontos ficam em `docs/specs/`. Se eu pedir uma feature que tem spec, ele é a referência.
 1. Para features: use `/feature`. Planeje antes de editar e espere minha aprovação.
 2. Mudanças pequenas e incrementais; uma coisa por vez; build e testes passando a cada passo.
 3. Ao terminar algo que só dá para validar no jogo, diga **exatamente** o que eu devo testar

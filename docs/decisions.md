@@ -47,3 +47,9 @@ Code from other mods (e.g. ResearchBodies) can only be reused if its own license
 `docs/roadmap.md` is canonical; the design workspace reads `docs/` through the GitHub integration instead
 of keeping its own copy (details in `docs/development.md`).
 **Why:** two hand-synced copies drift; the code and the design must read the same text.
+
+## 2026-11-27 — Tests gate the end of every AI turn; in-game checks report through the log
+A Stop hook runs the Core tests before the assistant finishes a turn that changed Core or tests, and Debug
+builds log `[SELFTEST] PASS/FAIL` lines that `tools/lastlog.sh` summarises.
+**Why:** verification must not depend on the assistant remembering to run it, and the in-game test session is
+the slowest loop in the project; making its results machine-readable shortens it.
