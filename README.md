@@ -5,7 +5,7 @@ progressively through observation â€” a spiritual successor to ResearchBodies â€
 deep-sky observation. Works with stock and planet-pack systems.
 
 > **Status:** early development (Phase 1, v0.01 "First Light"). Not yet released.
-> License: **to be decided** before the first public release.
+> License: [MIT](LICENSE).
 
 See [`docs/roadmap.md`](docs/roadmap.md) for the full design and planned phases.
 

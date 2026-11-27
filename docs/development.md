@@ -39,8 +39,16 @@ O fluxo de trabalho (planejar → aprovar → implementar em passos pequenos →
 está descrito no `CLAUDE.md`, seção "Fluxo de trabalho".
 
 ## Roadmap
-`docs/roadmap.md` é cópia do doc "Main Roadmap" no Project do claude.ai "Skywatch mod for KSP".
-Mantenha os dois em sincronia: quando um mudar, copie por cima do outro.
+`docs/roadmap.md` é a **única fonte de verdade** do roadmap. Mudanças de design entram por commit neste repo.
+
+O Project do claude.ai "Skywatch mod for KSP" (onde as discussões de design acontecem) lê o repo pela
+integração do GitHub: `docs/` e `CLAUDE.md` estão adicionados ao conhecimento do Project. Não existe mais
+cópia do roadmap no Project, então nada precisa ser sincronizado à mão.
+
+- **Repo → Project:** depois de commits que mudam `docs/`, clique em **Sync now** no repositório,
+  no painel de conhecimento do Project, antes de uma nova conversa de design.
+- **Project → repo:** decisões tomadas numa conversa do Project são gravadas direto no repo, numa branch
+  com PR. Não deixe decisão só na conversa: se não está no repo, o Claude Code no Rider não sabe dela.
 
 ## Problemas comuns
 - **O hook não roda no Windows:** confira se o Git for Windows está instalado (o Claude Code usa o Git Bash)
