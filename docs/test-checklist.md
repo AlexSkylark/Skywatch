@@ -9,7 +9,7 @@ Alex runs them in `D:\KSP\KSP-Dev` (or `KSP-Dev-Planets` for planet packs) befor
 - [ ] `dotnet build Skywatch.sln` succeeds; `GameData/Skywatch/Plugins/` has `Skywatch.dll` and `Skywatch.pdb`.
 - [ ] Start KSP-Dev. `bash tools/lastlog.sh` shows `[Skywatch] Skywatch 0.0.1.0 loaded`, no Skywatch errors.
 - [ ] Debugger: breakpoint in `SkywatchScenario.OnLoad`. At the main menu, attach Rider
-      (Run → Attach to Unity Process → WindowsPlayer), then load `sw-sandbox`. The breakpoint is hit.
+      (Run → Attach to Unity Process → WindowsPlayer), then load `skywatch-sandbox`. The breakpoint is hit.
       (`Bootstrap.Awake` runs during the loading screen, too early to attach in time.)
 
 ### Self-tests (Debug builds)
@@ -22,7 +22,7 @@ DevWindow → **Run self-tests** (any scene with a save loaded).
 |---|---|---|
 | `ledger-covers-all-bodies` | any scene with a save loaded | every body in `FlightGlobals.Bodies` has a ledger entry |
 
-- [ ] Debug build, load `sw-career-early`, open the Tracking Station. `lastlog.sh` → `PASS: 1`, `ledger-covers-all-bodies` listed.
+- [ ] Debug build, load `skywatch-career-early`, open the Tracking Station. `lastlog.sh` → `PASS: 1`, `ledger-covers-all-bodies` listed.
       Log has `[DBG] Self-tests: auto-run in TRACKSTATION (OnMapEntered)` (if it says "running anyway", note it: `OnMapEntered` did not fire).
 - [ ] Ctrl+Alt+W → **All Unknown** → **Run self-tests**: a new PASS line and `[DEV] Self-tests: ran 1 checks in TRACKSTATION`.
 - [ ] Launch a vessel (Flight): one more auto-run line, `(onFlightReady)`.

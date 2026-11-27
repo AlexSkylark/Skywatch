@@ -20,7 +20,7 @@ paths:
 ## Ferramentas de dev no jogo
 - `DevWindow` (só em Debug, Ctrl+Alt+W): força estados de descoberta. Quando uma feature precisar de
   atalho para teste, adicione um botão lá.
-- Saves de teste no KSP de dev: `sw-sandbox`, `sw-career-early`, `sw-career-late`.
+- Saves de teste no KSP de dev: `skywatch-sandbox`, `skywatch-career-early`, `skywatch-career-late`.
 
 ## Self-tests in-game (só em Debug)
 Comportamento que só dá para verificar com o jogo rodando ganha uma checagem automática em `#if DEBUG`
