@@ -37,3 +37,13 @@ modes from other mods) start with every body Characterized.
 ## 2026-11-26 — BodyHierarchy repairs bad parent links instead of failing
 Missing parents become roots, duplicates keep the first entry, cycles are cut; all reported as warnings.
 **Why:** planet packs and odd configs must never crash discovery or hide a body forever.
+
+## 2026-11-27 — MIT license
+Skywatch is released under the MIT license (`LICENSE`).
+**Why:** the usual permissive choice for KSP mods; lets other mods and planet packs integrate freely.
+Code from other mods (e.g. ResearchBodies) can only be reused if its own license allows it under MIT.
+
+## 2026-11-27 — The repository is the single source of truth for design docs
+`docs/roadmap.md` is canonical; the design workspace reads `docs/` through the GitHub integration instead
+of keeping its own copy (details in `docs/development.md`).
+**Why:** two hand-synced copies drift; the code and the design must read the same text.
