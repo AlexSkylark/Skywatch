@@ -180,6 +180,8 @@ after each block.
 - [ ] Tracking Station: **Run self-tests** (and the auto-run on entry) → `observatory-catalog-matches` and
       `observatory-button-registered` PASS. Repeat after each DevWindow change above. Space Center: same via the button.
 - [ ] **Log catalog** in the steps above: one line per row, in the order shown, then `[DEV] Catalog: N entries.`
+- [ ] Names never wrap: the root's row, its details title and "Orbits The Sun" on a planet's details each stay on one
+      line (regression: the skin's wrapping split "The Sun" over two lines). Only the "discovery is off" note wraps.
 - [ ] New Sandbox game (or `skywatch-sandbox` after its Reset to defaults): every body listed as Characterized,
       with the note that discovery is off in this game mode.
 - [ ] Planet pack (`KSP-Dev-Planets`), new Career game: the pack's bodies follow the same rules, ordered by orbit

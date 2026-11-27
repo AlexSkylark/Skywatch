@@ -30,7 +30,9 @@ namespace Skywatch.Observatory
         internal sealed class Row
         {
             public string BodyName;
+            /// <summary>Display name plus the home tag; indentation and state are drawn separately so columns align.</summary>
             public string Label;
+            public string StateText;
             public string DisplayName;
             public string ParentDisplayName;
             public DiscoveryState VisibleState;
@@ -56,6 +58,17 @@ namespace Skywatch.Observatory
         private string _selected;
         private Vector2 _scroll;
         private bool _subscribed;
+
+        // Non-wrapping styles for everything that shows a body name (the skin's styles wrap at spaces, which split
+        // names such as "The Sun" over two lines). Created once, on the first OnGUI, from the game's skin.
+        private const float IndentPerDepth = 18f;
+        private const float StateColumnWidth = 110f;
+
+        private static GUIStyle _rowStyle;
+        private static GUIStyle _stateStyle;
+        private static GUIStyle _titleStyle;
+        private static GUIStyle _textStyle;
+        private static GUIStyle _noteStyle;
 
         /// <summary>The rows the window draws (self-tests read these).</summary>
         internal IList<Row> Rows => _rows;
@@ -217,13 +230,12 @@ namespace Skywatch.Observatory
                     // Body data is read only for entries Core returned.
                     var display = DisplayName(bodies, entry.BodyName);
                     var parentDisplay = entry.ParentName != null ? DisplayName(bodies, entry.ParentName) : null;
-                    var label = new string(' ', entry.Depth * 4) + display +
-                                (entry.IsHomeWorld ? "  (" + ObservatoryText.HomeTag + ")" : "") +
-                                "  -  " + ObservatoryText.State(entry.VisibleState);
+                    var label = display + (entry.IsHomeWorld ? "  (" + ObservatoryText.HomeTag + ")" : "");
                     _rows.Add(new Row
                     {
                         BodyName = entry.BodyName,
                         Label = label,
+                        StateText = ObservatoryText.State(entry.VisibleState),
                         DisplayName = display,
                         ParentDisplayName = parentDisplay,
                         VisibleState = entry.VisibleState,
@@ -323,6 +335,7 @@ namespace Skywatch.Observatory
                 var previousSkin = GUI.skin;
                 var previousMatrix = GUI.matrix;
                 GUI.skin = HighLogic.Skin;
+                EnsureStyles();
                 GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(s, s, 1f));
                 _windowRect = GUILayout.Window(WindowId, _windowRect, DrawWindow, ObservatoryText.WindowTitle,
                     GUILayout.Width(WindowWidth), GUILayout.Height(WindowHeight));
@@ -335,21 +348,38 @@ namespace Skywatch.Observatory
             }
         }
 
+        private static void EnsureStyles()
+        {
+            if (_rowStyle != null) return;
+            var skin = GUI.skin;
+            _rowStyle = new GUIStyle(skin.button) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
+            _stateStyle = new GUIStyle(skin.button) { wordWrap = false, alignment = TextAnchor.MiddleRight };
+            _titleStyle = new GUIStyle(skin.box) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
+            _textStyle = new GUIStyle(skin.label) { wordWrap = false };
+            _noteStyle = new GUIStyle(skin.label) { wordWrap = true };
+        }
+
         private void DrawWindow(int id)
         {
-            if (_discoveryOff) GUILayout.Label(ObservatoryText.DiscoveryOff);
+            if (_discoveryOff) GUILayout.Label(ObservatoryText.DiscoveryOff, _noteStyle);
 
             _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.Height(WindowHeight * 0.55f));
             if (_rows.Count == 0)
             {
-                GUILayout.Label(ObservatoryText.NoBodiesKnown);
+                GUILayout.Label(ObservatoryText.NoBodiesKnown, _noteStyle);
             }
             for (var i = 0; i < _rows.Count; i++)
             {
                 var row = _rows[i];
                 var isSelected = row.BodyName == _selected;
-                if (GUILayout.Toggle(isSelected, row.Label, GUI.skin.button) != isSelected)
-                    _selected = isSelected ? null : row.BodyName;
+                // Indent in pixels (spaces have no fixed width in the skin's font) and keep the state in its own
+                // fixed-width column, so names line up per depth and states line up across rows.
+                GUILayout.BeginHorizontal();
+                GUILayout.Space(row.Depth * IndentPerDepth);
+                var clicked = GUILayout.Toggle(isSelected, row.Label, _rowStyle, GUILayout.ExpandWidth(true)) != isSelected;
+                clicked |= GUILayout.Toggle(isSelected, row.StateText, _stateStyle, GUILayout.Width(StateColumnWidth)) != isSelected;
+                GUILayout.EndHorizontal();
+                if (clicked) _selected = isSelected ? null : row.BodyName;
             }
             GUILayout.EndScrollView();
 
@@ -357,14 +387,15 @@ namespace Skywatch.Observatory
             var selected = _selected != null ? FindRow(_selected) : null;
             if (selected == null)
             {
-                if (_rows.Count > 0) GUILayout.Label(ObservatoryText.SelectHint);
+                if (_rows.Count > 0) GUILayout.Label(ObservatoryText.SelectHint, _noteStyle);
             }
             else
             {
-                GUILayout.Label(selected.DisplayName, GUI.skin.box);
-                GUILayout.Label(ObservatoryText.StateLabel + ": " + ObservatoryText.State(selected.VisibleState));
-                GUILayout.Label(ObservatoryText.RoleLabel + ": " + ObservatoryText.Role(selected.Role));
-                if (selected.ParentDisplayName != null) GUILayout.Label(ObservatoryText.Orbits(selected.ParentDisplayName));
+                GUILayout.Label(selected.DisplayName, _titleStyle, GUILayout.ExpandWidth(true));
+                GUILayout.Label(ObservatoryText.StateLabel + ": " + ObservatoryText.State(selected.VisibleState), _textStyle);
+                GUILayout.Label(ObservatoryText.RoleLabel + ": " + ObservatoryText.Role(selected.Role), _textStyle);
+                if (selected.ParentDisplayName != null)
+                    GUILayout.Label(ObservatoryText.Orbits(selected.ParentDisplayName), _textStyle);
             }
 
             GUILayout.FlexibleSpace();
