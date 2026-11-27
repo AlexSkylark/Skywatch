@@ -71,6 +71,10 @@ in its new-game state (same rule as registering bodies on load).
 - [ ] Old save without Skywatch data loads without errors; every body gets its default state.
 
 ### Planet pack (KSP-Dev-Planets)
+Setup (once): `KSP-Dev-Planets\GameData\Skywatch` must be a junction to the repo's `GameData\Skywatch` (same as
+KSP-Dev), and `WinPixEventRuntime.dll` must sit next to `KSP_x64.exe` (the Development Build player needs it; without
+it the game fails before writing any log). Its `KSP.log` is hard-linked to KSP-Dev's, so `lastlog.sh` reads it as is.
+The installed pack (OPM) has no barycenters, `cbNameLater` or invisible bodies; those cases need another pack.
 - [ ] New career game: the pack's extra bodies appear in the DevWindow as Unknown; nothing else breaks.
 - [ ] Same game, Tracking Station: the home world is visible, even if the pack makes it a moon. The pack's Unknown bodies are hidden,
       and anything the pack hides on its own (barycenters, invisible bodies) stays hidden after **All Characterized**.
