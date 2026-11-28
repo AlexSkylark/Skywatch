@@ -418,3 +418,10 @@ Each report saves the activity seed, and each line its margin and whether the pa
 to plain variants are hashed among the plain ones only.
 **Why:** the text must not change on reload, and sorting by depth would have put faint bodies ahead of unrelated
 brighter ones. Advancing through all five variants would have favoured the first plain one.
+
+## 2026-11-28 — In-game tests run through a separate test driver
+`tools/autotest.sh` starts KSP with a development-only plugin (`src/Skywatch.TestDriver`, never shipped) that creates
+its own `autotest-*` saves, calls the same methods the mod's buttons call, checks the game state, takes screenshots and
+quits. The mod only grants it `InternalsVisibleTo`.
+**Why:** manual runs cost too much development time. Driving from inside the game is deterministic (fixed game seeds)
+and does not depend on screen coordinates; a separate assembly also tests the Release build unchanged.

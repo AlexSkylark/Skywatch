@@ -27,6 +27,8 @@ Siga este fluxo, parando onde indicado:
 5. **Fechamento:**
    - adicione os passos de teste in-game em `docs/test-checklist.md`;
    - registre decisões relevantes em `docs/decisions.md`;
-   - me diga exatamente o que testar no jogo e o que procurar no log (incluindo os `[SELFTEST]` esperados);
+   - rode você mesmo a parte mecânica com `tools/autotest.sh` (roteiro novo em `src/Skywatch.TestDriver`) e analise
+     resultado, log e screenshots (ver CLAUDE.md, fluxo, item 3);
+   - me diga exatamente o que ainda preciso testar à mão no jogo, se houver algo, e o que procurar no log;
    - se houver spec, liste cada critério de aceite como atendido / não atendido / só verificável no jogo;
    - sugira uma mensagem de commit (inglês), mas não faça o commit.

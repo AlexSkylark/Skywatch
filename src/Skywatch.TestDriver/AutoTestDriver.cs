@@ -41,6 +41,7 @@ namespace Skywatch.TestDriver
             IEnumerator steps = null;
             if (_scenario == "smoke") steps = Scenarios.Smoke(_context);
             else if (_scenario == "survey") steps = Scenarios.Survey(_context);
+            else if (_scenario == "planets") steps = Scenarios.Planets(_context);
 
             if (steps == null) Finish("unknown scenario " + _scenario);
             else StartCoroutine(Run(steps));

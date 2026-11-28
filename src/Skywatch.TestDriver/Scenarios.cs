@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Survey;
+#if DEBUG
 using Skywatch.Dev.SelfTests;
+#endif
 using Skywatch.Observatory;
 using UnityEngine;
 
@@ -43,6 +45,36 @@ namespace Skywatch.TestDriver
             yield return Sandbox(test);
             yield return OldSave(test);
         }
+
+        /// <summary>A planet pack: discovery stays within the home system. Run in the planet pack install.</summary>
+        public static IEnumerator Planets(TestContext test)
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            test.Begin("planet pack: new career");
+            yield return KspGame.NewGame("autotest-planets-career", Game.Modes.CAREER);
+            test.Check(FlightGlobals.Bodies.Count > 17, "the pack adds bodies: " + FlightGlobals.Bodies.Count);
+            var candidates = Candidates();
+            test.Check(candidates.SequenceEqual(new[] { "Minmus" }), "candidates are the home system only: " + string.Join(", ", candidates.ToArray()));
+            yield return KspGame.SetGameSeed(FindSeed(s => Passes(s, 1, candidates)));
+            var hidden = HiddenBodies();
+            Funding.Instance.AddFunds(5000, TransactionReasons.Cheating);
+            SurveyController.Instance.StartSurvey();
+            yield return FinishNow(test, 1);
+            var report = Observatory.Log[0];
+            test.Check(report.Lines.Count == 1 && report.Lines[0].BodyName == "Minmus", "only the home moon is confirmed");
+            CheckText(test, report, "surroundings of Kerbin", "Minmus, very bright: ");
+            hidden.Remove("Minmus");
+            test.Check(HiddenBodies().SequenceEqual(hidden), $"the other {hidden.Count} hidden bodies stay hidden");
+            yield return OpenWindow(test, true, false);
+            yield return test.Screenshot("planets-window");
+            CloseWindow();
+            yield return KspGame.GoTo(GameScenes.TRACKSTATION);
+            RunSelfTests();
+            yield return test.Screenshot("planets-tracking-station");
+        }
+
+        private static List<string> HiddenBodies() => FlightGlobals.Bodies.Select(b => b.bodyName)
+            .Where(name => Mod.Ledger.Get(name) == DiscoveryState.Unknown).ToList();
 
         private static IEnumerator Career(TestContext test)
         {
@@ -121,11 +153,13 @@ namespace Skywatch.TestDriver
 
             test.Begin("career: window sections and larger UI scale");
             yield return OpenWindow(test, true, true);
+            CheckWindowOnScreen(test);
             yield return test.Screenshot("window-all-sections");
             var scale = GameSettings.UI_SCALE;
             GameSettings.UI_SCALE = 1.4f;
             yield return new WaitForSecondsRealtime(1f);
             yield return test.Screenshot("window-ui-scale-140");
+            CheckWindowOnScreen(test);
             GameSettings.UI_SCALE = scale;
             CloseWindow();
         }
@@ -145,7 +179,7 @@ namespace Skywatch.TestDriver
                 test.Check(Observatory.Log.Count == Math.Min(reports + 1, ObservatoryState.LogCapacity), "exactly one new report");
                 if (scene == GameScenes.TRACKSTATION)
                 {
-                    SelfTestRunner.Instance.RunAll();
+                    RunSelfTests();
                     yield return test.Screenshot("tracking-station");
                     yield return OpenWindow(test, true, false);
                     yield return test.Screenshot("tracking-station-window");
@@ -153,7 +187,7 @@ namespace Skywatch.TestDriver
                 }
                 yield return KspGame.GoTo(GameScenes.SPACECENTER);
             }
-            SelfTestRunner.Instance.RunAll();
+            RunSelfTests();
         }
 
         private static IEnumerator ScienceMode(TestContext test)
@@ -199,6 +233,13 @@ namespace Skywatch.TestDriver
         }
 
         // ---------------- Helpers ----------------
+
+        private static void RunSelfTests()
+        {
+#if DEBUG
+            SelfTestRunner.Instance.RunAll();
+#endif
+        }
 
         private static IList<string> Candidates()
         {
@@ -260,6 +301,13 @@ namespace Skywatch.TestDriver
             window.ShowSections(log, how);
             if (!window.IsOpen) window.Button.SetTrue();
             yield return new WaitForSecondsRealtime(1.5f);
+        }
+
+        private static void CheckWindowOnScreen(TestContext test)
+        {
+            var rect = ObservatoryWindow.Instance.ScreenRect;
+            test.Check(rect.xMin >= -1 && rect.yMin >= -1 && rect.xMax <= Screen.width + 1 && rect.yMax <= Screen.height + 1,
+                $"window inside the screen at UI scale {GameSettings.UI_SCALE}: {rect.yMin:0}..{rect.yMax:0} of {Screen.height}");
         }
 
         private static void CloseWindow()

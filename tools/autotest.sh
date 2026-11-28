@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Run one automated in-game scenario: build, install the test driver, start KSP, wait for it to quit,
 # and collect the screenshots and logs.
-#   bash tools/autotest.sh <scenario>        (smoke, survey)
+#   bash tools/autotest.sh <scenario> [--release]
+#     smoke    load a copy of a save and take a screenshot
+#     survey   v0.1 slice 1 in the stock install
+#     planets  discovery with a planet pack (install: KSP_PLANETS_ROOT, default <KSP_ROOT>-Planets)
+#   --release runs the scenario against the Release build, then puts the Debug build back.
 # Env: KSP_ROOT (dev install), AUTOTEST_SOURCE_SAVE (save copied for the scenario, default skywatch-career-early),
 #      AUTOTEST_TIMEOUT (seconds, default 720).
 # Only saves named autotest-* are created or overwritten. Refuses to run while KSP is already open.
@@ -10,12 +14,15 @@ set -u
 cd "$(dirname "$0")/.."
 REPO="$(pwd)"
 
-SCENARIO="${1:?usage: bash tools/autotest.sh <scenario>}"
+SCENARIO="${1:?usage: bash tools/autotest.sh <scenario> [--release]}"
+CONFIG=Debug
+[ "${2:-}" = "--release" ] && CONFIG=Release
 TIMEOUT="${AUTOTEST_TIMEOUT:-720}"
 SOURCE_SAVE="${AUTOTEST_SOURCE_SAVE:-skywatch-career-early}"
 
 [ -n "${KSP_ROOT:-}" ] || { echo "KSP_ROOT is not set." >&2; exit 1; }
 if command -v cygpath >/dev/null 2>&1; then ROOT="$(cygpath -u "$KSP_ROOT")"; else ROOT="$KSP_ROOT"; fi
+if [ "$SCENARIO" = "planets" ]; then ROOT="${KSP_PLANETS_ROOT:-${ROOT%/}-Planets}"; fi
 [ -f "$ROOT/KSP_x64.exe" ] || { echo "KSP_x64.exe not found in $ROOT" >&2; exit 1; }
 
 ksp_running() { tasklist 2>/dev/null | grep -qi '^KSP_x64\.exe'; }
@@ -25,9 +32,12 @@ if ksp_running; then
 fi
 
 echo "== Building"
-dotnet build Skywatch.sln -v quiet -nologo || exit 1
-dotnet build src/Skywatch.TestDriver -v quiet -nologo || exit 1
-DRIVER="$(find src/Skywatch.TestDriver/bin -name SkywatchTestDriver.dll | head -n 1)"
+if [ "$CONFIG" = "Release" ]; then
+  trap 'echo "== Restoring the Debug build"; dotnet build Skywatch.sln -v quiet -nologo' EXIT
+fi
+dotnet build Skywatch.sln -c "$CONFIG" -v quiet -nologo || exit 1
+dotnet build src/Skywatch.TestDriver -c "$CONFIG" -v quiet -nologo || exit 1
+DRIVER="$(find "src/Skywatch.TestDriver/bin/$CONFIG" -name SkywatchTestDriver.dll | head -n 1)"
 [ -n "$DRIVER" ] || { echo "Test driver DLL not found." >&2; exit 1; }
 
 echo "== Installing the test driver and the save"
@@ -43,6 +53,7 @@ if [ "$SCENARIO" = "smoke" ]; then
 fi
 
 OUT="$REPO/.autotest/$SCENARIO"
+[ "$CONFIG" = "Release" ] && OUT="$OUT-release"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 if command -v cygpath >/dev/null 2>&1; then OUT_NATIVE="$(cygpath -w "$OUT")"; else OUT_NATIVE="$OUT"; fi
@@ -78,5 +89,13 @@ cp "$PLAYERLOG" "$OUT/Player.log" 2>/dev/null
 echo "== Problems"
 PROBLEMS="$( { grep -E "\[SELFTEST\] FAIL|\[(ERR|EXC|WRN) [^]]*\] \[Skywatch\]|\[Skywatch\].*Exception" "$OUT/KSP.log"
                grep -A15 -E "Exception(:|$)" "$OUT/Player.log" | grep -E "^ *(at )?Skywatch[.]"; } 2>/dev/null )"
+if [ "$CONFIG" = "Release" ]; then
+  DEBUG_LINES="$(grep -E "\[Skywatch\] \[(DEV|DBG|SELFTEST)\]" "$OUT/KSP.log" | head -5)"
+  if [ -n "$DEBUG_LINES" ]; then
+    PROBLEMS="$PROBLEMS
+Debug output in a Release run:
+$DEBUG_LINES"
+  fi
+fi
 [ -n "$PROBLEMS" ] && echo "$PROBLEMS" || echo "none"
 grep -q '^PASS' "$OUT/result.txt" 2>/dev/null && [ -z "$PROBLEMS" ]

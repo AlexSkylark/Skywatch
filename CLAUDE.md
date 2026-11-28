@@ -28,6 +28,7 @@ Não implemente nada de fases posteriores sem eu pedir. Atualize esta linha quan
 - Build sem copiar (KSP aberto trava a DLL): `dotnet build Skywatch.sln -p:KSPBT_CopyDLLsToPluginFolder=false`
 - Testes: `dotnet test tests/Skywatch.Core.Tests`
 - Log da última sessão do KSP: `bash tools/lastlog.sh` (`--full` mostra todas as exceções)
+- Testes automáticos no jogo (abre e fecha o KSP sozinho): `bash tools/autotest.sh survey|planets [--release]`
 
 ## Arquitetura
 ```
@@ -73,9 +74,12 @@ e `mono-runtime.md` (limites do runtime Mono) para `src/**/*.cs`.
 0. Specs prontos ficam em `docs/specs/`. Se eu pedir uma feature que tem spec, ele é a referência.
 1. Para features: use `/feature`. Planeje antes de editar e espere minha aprovação.
 2. Mudanças pequenas e incrementais; uma coisa por vez; build e testes passando a cada passo.
-3. Ao terminar algo que só dá para validar no jogo, diga **exatamente** o que eu devo testar
-   (cena, passos, o que esperar no log) e atualize `docs/test-checklist.md`.
-4. Depois que eu testar, rode `bash tools/lastlog.sh` e analise antes de propor correções.
+3. Validação no jogo: **rode você mesmo** o que for mecânico com `tools/autotest.sh` (cubra a feature nova com um
+   roteiro em `src/Skywatch.TestDriver`), leia o resultado, o log e os screenshots, e só então me chame. Pode abrir
+   e fechar o KSP sem pedir; se ele já estiver aberto, não mexa e me avise. Peça a mim apenas o que não é
+   automatizável (cliques reais, arrastar janela, Flight enquanto não houver roteiro, julgamento de visual e
+   texto), dizendo **exatamente** o que testar, e atualize `docs/test-checklist.md`.
+4. Depois que eu testar algo manualmente, rode `bash tools/lastlog.sh` e analise antes de propor correções.
    Bug sem causa clara → adicione logs primeiro, corrija depois.
 5. Decisão de arquitetura relevante → registre em `docs/decisions.md`.
 6. Não faça commit sem eu pedir. **Nunca crie branches (nem worktrees): commite sempre direto na `main`.**

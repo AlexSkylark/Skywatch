@@ -205,9 +205,17 @@ Spec: `docs/specs/v0.1-survey-surroundings.md`. DevWindow helpers (Debug): **Obs
 activity now** (the activity completes on the next frame) and **Log survey odds** (one `[DEV] Odds: <body> mag=…
 margin=… chance=… candidate=… inSpaceHigh=… recovery=…` line per Unknown body of the surroundings; it names hidden
 bodies, so it exists only in Debug). Settings: `docs/settings.md`.
+
+**Automated** (no manual run needed): `bash tools/autotest.sh survey` covers Career cost, alarm, cancel, failed roll,
+discovery by warping, quickload and reload, completion in the Tracking Station and Editor, window sections at UI scale
+100% and 140%, Science, Sandbox and a save without Observatory data; `survey --release` repeats it on the Release
+build; `planets` covers the planet pack. Results and screenshots: `.autotest/<scenario>/`.
+**Still manual:** real clicks (click-through, dragging), completion in Flight, the orbit line seen on the map, and the
+judgement of looks and wording.
+
 - [x] Window layout: on first open it is centred on screen and wider; survey button with cost beside it; **Observation
-      log** and **How it works** side by side; **Close** centred. Both sections open: nothing is cut off. Also at a
-      larger UI scale.
+      log** and **How it works** side by side; **Close** centred and always visible. Both sections open: what does not
+      fit scrolls and the window stays on screen, also at a larger UI scale.
 - [x] Report header: "KSC Observatory, <date>. Two exposures of the surroundings of Kerbin, N days apart, compared for
       anything moving against the background stars." (N = the survey's duration, also after **Finish activity now**;
       "1 day apart" when it is one). A report saved without a duration drops ", N days apart".
@@ -251,7 +259,7 @@ bodies, so it exists only in Debug). Settings: `docs/settings.md`.
       Overflow at level 3 needs four or more candidates, which neither dev install has.
 - [x] **Science mode** new game: no cost on the button, the report shows only science. **Sandbox**: no survey controls,
       only the "discovery is off" note.
-- [ ] **v0.01 save** (e.g. `skywatch-career-early`): loads with level 1, no activity, bodies keep their states.
+- [x] **v0.01 save** (e.g. `skywatch-career-early`): loads with level 1, no activity, bodies keep their states.
 - [x] Self-tests after each step: `observatory-activity-valid`, `observation-log-no-unknown` and
       `report-variants-complete` PASS.
       Expected failure: setting an already reported body back to **U** in the DevWindow makes

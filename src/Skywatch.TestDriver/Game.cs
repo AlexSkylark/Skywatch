@@ -47,6 +47,7 @@ namespace Skywatch.TestDriver
             GamePersistence.UpdateScenarioModules(game);
             GameEvents.onGameNewStart.Fire();
             yield return Await(GameScenes.SPACECENTER, game.Start);
+            yield return RewriteSave(DismissIntroPopups);
         }
 
         public static void Save(string file = "persistent")
@@ -89,26 +90,41 @@ namespace Skywatch.TestDriver
             yield return new WaitForSecondsRealtime(SettleSeconds);
         }
 
-        /// <summary>
-        /// Edits the saved Skywatch data of the current autotest game and reloads it. <paramref name="edit"/> gets the
-        /// SkywatchScenario node of persistent.sfs.
-        /// </summary>
-        public static IEnumerator RewriteSkywatchData(Action<ConfigNode> edit)
+        private static void DismissIntroPopups(ConfigNode game)
+        {
+            var intro = Scenario(game, "ScenarioNewGameIntro");
+            if (intro == null) return;
+            foreach (var flag in new[] { "kscComplete", "editorComplete", "tsComplete" }) intro.SetValue(flag, "True", true);
+        }
+
+        private static ConfigNode Scenario(ConfigNode game, string name)
+        {
+            foreach (var node in game.GetNodes("SCENARIO"))
+            {
+                if (node.GetValue("name") == name) return node;
+            }
+            return null;
+        }
+
+        /// <summary>Saves the current autotest game, edits the GAME node of persistent.sfs and loads it again.</summary>
+        private static IEnumerator RewriteSave(Action<ConfigNode> edit)
         {
             var folder = HighLogic.SaveFolder;
             Save();
             var path = PathOf(folder, "persistent");
             var root = ConfigNode.Load(path);
-            ConfigNode scenario = null;
-            foreach (var node in root.GetNode("GAME").GetNodes("SCENARIO"))
-            {
-                if (node.GetValue("name") == "SkywatchScenario") scenario = node;
-            }
-            if (scenario == null) throw new InvalidOperationException("The save has no Skywatch data.");
-            edit(scenario);
+            edit(root.GetNode("GAME"));
             root.Save(path);
             yield return Load(folder);
         }
+
+        /// <summary>Edits the saved Skywatch data (the SkywatchScenario node) and reloads the game.</summary>
+        public static IEnumerator RewriteSkywatchData(Action<ConfigNode> edit) => RewriteSave(game =>
+        {
+            var scenario = Scenario(game, "SkywatchScenario");
+            if (scenario == null) throw new InvalidOperationException("The save has no Skywatch data.");
+            edit(scenario);
+        });
 
         public static IEnumerator SetGameSeed(ulong seed) => RewriteSkywatchData(scenario =>
             scenario.GetNode("OBSERVATORY").SetValue("gameSeed", seed.ToString(CultureInfo.InvariantCulture), true));

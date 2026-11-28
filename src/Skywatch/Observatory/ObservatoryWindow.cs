@@ -26,7 +26,11 @@ namespace Skywatch.Observatory
         private const float WindowWidth = 520f;
         private const float WindowHeight = 600f;
         // Footer toggles share one row; the survey and Close buttons keep a fixed width instead of stretching.
-        private const float ToggleButtonWidth = WindowWidth / 2f - 20f;
+        // Narrow enough to leave room for the body's vertical scrollbar.
+        private const float ToggleButtonWidth = WindowWidth / 2f - 35f;
+        // With a section open the window grows to this, never past the screen; what does not fit scrolls.
+        private const float ExpandedHeight = 900f;
+        private const float ScreenMargin = 20f;
         private const float SurveyButtonWidth = 320f;
         private const float CloseButtonWidth = 160f;
         private const float RebuildIntervalSeconds = 5f;
@@ -67,6 +71,7 @@ namespace Skywatch.Observatory
         private string _selected;
         private Vector2 _scroll;
         private Vector2 _logScroll;
+        private Vector2 _bodyScroll;
         private bool _showHow;
         private bool _showLog;
         private float _nextRebuild;
@@ -104,6 +109,10 @@ namespace Skywatch.Observatory
         internal ApplicationLauncherButton Button => _button;
 
         internal bool IsOpen => _open;
+
+        /// <summary>The window in screen pixels, from the top-left corner.</summary>
+        internal Rect ScreenRect => new Rect(_windowRect.x * Scale, _windowRect.y * Scale, _windowRect.width * Scale,
+            _windowRect.height * Scale);
 
         /// <summary>Opens or closes the collapsible sections (the automated in-game tests screenshot them).</summary>
         internal void ShowSections(bool observationLog, bool howItWorks)
@@ -464,6 +473,10 @@ namespace Skywatch.Observatory
                     _windowRect.y *= _rectScale / s;
                     _rectScale = s;
                 }
+                // Fixed height for the current content, within the screen; set before clamping so a taller window moves up.
+                var desired = !_discoveryOff && (_showLog || _showHow) ? ExpandedHeight : WindowHeight;
+                var height = Mathf.Min(desired, Screen.height / s - ScreenMargin);
+                _windowRect.height = height;
                 // Keep the window on screen (in scaled space: the screen is Screen.width / s wide).
                 _windowRect.x = Mathf.Clamp(_windowRect.x, 0f, Mathf.Max(0f, Screen.width / s - _windowRect.width));
                 _windowRect.y = Mathf.Clamp(_windowRect.y, 0f, Mathf.Max(0f, Screen.height / s - _windowRect.height));
@@ -474,7 +487,7 @@ namespace Skywatch.Observatory
                 EnsureStyles();
                 GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(s, s, 1f));
                 _windowRect = GUILayout.Window(WindowId, _windowRect, DrawWindow, ObservatoryText.WindowTitle,
-                    GUILayout.Width(WindowWidth), GUILayout.Height(WindowHeight));
+                    GUILayout.Width(WindowWidth), GUILayout.Height(height));
                 GUI.matrix = previousMatrix;
                 GUI.skin = previousSkin;
             }
@@ -492,11 +505,14 @@ namespace Skywatch.Observatory
             _stateStyle = new GUIStyle(skin.button) { wordWrap = false, alignment = TextAnchor.MiddleRight };
             _titleStyle = new GUIStyle(skin.box) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
             _textStyle = new GUIStyle(skin.label) { wordWrap = false };
-            _noteStyle = new GUIStyle(skin.label) { wordWrap = true };
+            // The skin does not stretch labels, which made wrapped text break long before the window edge.
+            _noteStyle = new GUIStyle(skin.label) { wordWrap = true, stretchWidth = true };
         }
 
         private void DrawWindow(int id)
         {
+            // Everything but Close scrolls, so Close stays reachable at any UI scale or screen size.
+            _bodyScroll = GUILayout.BeginScrollView(_bodyScroll);
             if (_discoveryOff) GUILayout.Label(ObservatoryText.DiscoveryOff, _noteStyle);
             else DrawPanel();
 
@@ -561,7 +577,7 @@ namespace Skywatch.Observatory
                 }
             }
 
-            GUILayout.FlexibleSpace();
+            GUILayout.EndScrollView();
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(ObservatoryText.Close, GUILayout.Width(CloseButtonWidth))) Close();
