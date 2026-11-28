@@ -8,9 +8,9 @@
         - celestial bodies go through these stages of discovery:
             - **Unknown** → hidden from player entirely (before being picked up by wide scan)
             - **Resolved** → name revealed, orbit (only orbit) shown in tracking station
-            - **Surveyed** → body appears on tracking station. Observation profile: classification code (type, size relative to the home world, atmosphere/ocean) + prominent biome (see `docs/specs/v0.1-body-profile.md`). At this point, telescopes can be commited to it to gather science, (single experiment without multipliers - if done on a planet, increases chances of wide-field scan detecting its moons)
-            - **Characterized** → body appears on flight mode, meaning player can send vessels there, science multipliers switch on, etc
-        - farther planets (beyond Duna) need extra infrastructure (space telescopes, ground observatories)
+            - **Surveyed** → body appears on tracking station. Observation profile: classification code (type, size relative to the home world, atmosphere/ocean) + prominent biome (see `docs/specs/v0.1-body-profile.md`). At this point, telescopes can be committed to a **Study** of it: a single science result (not repeatable per situation or biome) that also characterizes it. A Characterized planet makes its moons easier to detect.
+            - **Characterized** → body appears on flight mode, meaning player can send vessels there, science multipliers switch on, etc. Reached by a Study, or by a vessel entering the body's sphere of influence
+        - faint bodies (small, far from the observer or far from their star) need extra infrastructure (space telescopes, telescopes sent to other planets, ground observatories). See "Discovery loop".
     - *Deep Sky Observation*
         - core loop involves charting and observing “regions” (angled slices) of the sky from Kerbin, and identifying/analyzing anomalous readings, following this sequence:
             - **Focused Observation (Narrow-Field Study):** Commit telescope(s) to classify the reading and figure out what the anomaly actually is.
@@ -52,6 +52,65 @@ What each discovery state shows the player:
     - *Why:* it gives the level-1 Observatory an immediate target close to home, and that first discovery works as the tutorial of the whole discovery loop, before any interplanetary trip.
 - **No grey "blob" placeholders** for Resolved bodies in Phase 1: Resolved shows orbit + name only.
 
+# Discovery loop (decided for v0.1)
+
+**Principle: realistic underneath, simple on top.** Physics decides what is possible; the player sees actions,
+costs, durations, one-sentence reasons and a short report after every activity. One pair of numbers is shown:
+the **magnitude** of a known body (now, and at its next closest approach) against the **reach** of the instrument.
+
+- **One attribute.** A body's apparent magnitude comes from its size, its distance to the observer and its
+  distance to the star that lights it, at that moment. Higher magnitude = fainter, as in astronomy. Each
+  instrument *reaches* a magnitude; the reach is a hard maximum for every action. Stars are always visible.
+  Not modelled in v0.1: albedo, phase, star luminosity.
+- **Three activities, one per stage:**
+
+| Step | Activity | Possible when | Effect of the margin (reach − magnitude) |
+|---|---|---|---|
+| Unknown → Resolved | **Survey** the surroundings or a sky sector | parent visible Surveyed or above; body in the surveyed region; within reach | chance: 50% at the limit, 95% from 2 below; +1.5 for a moon of a Characterized planet |
+| Resolved → Surveyed | **Observe** the body | within reach now | duration: longer near the limit |
+| Surveyed → Characterized | **Study** the body (science) | within reach now | duration: longer near the limit; grows with the orbital period |
+
+- **Fiction:** Resolved means "orbit determined", not "first seen". Bright planets were wandering lights the
+  kerbals always saw; the Observatory is what turns them into places.
+- **Surveys:** each eligible body rolls on its own (seeded when the activity starts, evaluated at its end). An
+  instrument confirms at most its **confirmation capacity** per survey (KSC: its level, 1–3), brightest first.
+  The report adds a **hint** for bodies detected beyond the capacity and for faint signals just beyond reach.
+- **Sky:** one sky, the home world's, in 8 sectors of 45° of ecliptic longitude. Every instrument can also
+  survey the **surroundings** of the planetary system it is in (KSC: the home system). Level 1 surveys only the
+  surroundings; sectors unlock at level 2.
+- **Instruments** (KSC Observatory, v0.2 telescopes, v0.8 CactEye optics) declare reach, speed and confirmation
+  capacity and report where they are; magnitudes are computed from that position. Each instrument runs one
+  activity at a time (one *thread*). An activity can use a **group** of free instruments able to do it: speeds add
+  up; reach and capacity are the best member's, never summed. An instrument inside another planet's sphere of
+  influence surveys that planet's surroundings, not the home sky.
+- **Time is free, attempts are not.** KSP has free time warp, so the real cost is funds per attempt: informed play
+  spends less per discovery, guessing spends more. Pressure in time comes from transfer windows and, in v0.3,
+  contract deadlines.
+- **Rewards are reputation and science, never funds,** as in stock: funds buy attempts, discoveries pay in prestige
+  and data, and reputation turns into funds through better contracts. Each body's reward scales with the science
+  value the game (and planet packs, through Kopernicus) already gives it, so it follows the game's own progression,
+  and is paid in parts as the body advances: on Resolved, reputation (the announcement) and a small part of the
+  science; on Surveyed, a larger part; on Characterized, the largest (by default 10% / 30% / 60%). Stages skipped by
+  the vessel rule pay nothing from Skywatch (the vessel already earns stock science there).
+- **Levels** (own levels, bought in the Observatory window: funds in Career, science in Science mode):
+
+| Level | Reaches magnitude | Surveys | Confirms per survey | Speed |
+|---|---|---|---|---|
+| 1 | 1 | surroundings only | 1 | 1× |
+| 2 | 5 | surroundings and sectors | 2 | 1.5× |
+| 3 | 9 | surroundings and sectors | 3 | 2× |
+
+  In stock: level 1 finds the hidden home moon, level 2 the inner planets, Duna, Ike and Jool, level 3 Dres and
+  the large moons of Jool. Eeloo, Gilly, Bop and Pol are beyond the KSC: v0.2 telescopes.
+- **Game modes:** Career pays funds and earns reputation and science; Science mode pays only time, earns science and buys
+  levels with science; Sandbox and other modes have no discovery activities.
+- **Contracts:** offered stock contracts that reference a body below Characterized are withdrawn; accepted ones
+  are never touched.
+- **Documentation:** the game must be playable without reading anything (test: a new player finds the hidden home
+  moon in ten minutes). Depth lives in the KSPedia (if mods can add pages), a player guide (`docs/guide.md`) and a
+  settings reference (`docs/settings.md`), updated with each v0.1 slice.
+- Default numbers (costs, rewards, durations) live in `GameData/Skywatch/Settings.cfg`; details in the specs.
+
 # Rough roadmap
 
 ## Phase 1 — ResearchBodies parity
@@ -63,8 +122,14 @@ What each discovery state shows the player:
 - **v0.1 - Galileo:** core loop for Celestial Body Discovery from the KSC Observatory (wide-field survey → Unknown/Resolved/Surveyed/Characterized). Observatory upgrade levels with *meaningful* effects (range, survey speed) — not just contract gating.
     - *Design requirement:* discovering the hidden home moon (see "Initial states") must be cheap and quick with the level-1 Observatory — close to guaranteed on the first survey. In stock that moon is Minmus, the classic early-career science farm; early progression must never stall on it.
     - Stock contracts that name hidden bodies (exploration, world firsts) must be filtered. Since a home moon is hidden from the first day of a new game, this applies from the start of the game, not only to far-away bodies.
-- **v0.2 - Hubble:** discovery telescope parts (orbital), needed for bodies beyond Duna. Range/capability scaling, tech tree placement.
-- **v0.3 - Pioneer:** contracts & career progression for discovery, difficulty settings. Contracts should be worth doing (a known weak spot of ResearchBodies).
+    - Built in three playable slices, each with its own spec, plus the contract filter in parallel (it also fixes a leak of the hidden home moon that exists in v0.01):
+        1. **Surroundings** — `docs/specs/v0.1-survey-surroundings.md`: the observation model in Core, the KSC Observatory as an instrument (level 1), surveying the home system, reports, saves. The hidden home moon can be found.
+        2. **Observe and study** — `v0.1-observe-study.md` and `v0.1-body-profile.md`: Observe, Study, the observation profile, the closest-approach prediction, rewards.
+        3. **The sky** — `v0.1-sky-sectors.md`: sky sectors, levels 2–3 and buying them, the confirmation capacity and hints, sector history, balancing.
+        - In parallel: `v0.1-contract-filter.md`.
+    - The clickable KSC Observatory building moved to v0.3: in v0.1 everything lives in the Observatory window.
+- **v0.2 - Hubble:** discovery telescope parts (orbital), needed for faint bodies (in stock: Eeloo and the small moons). Each telescope is an instrument with its own reach (from its aperture, above the atmosphere), its own thread and its position: a telescope sent to another planet surveys that planet's surroundings. Groups of instruments, tech tree placement. To decide then: pointing and power, a member lost during an activity, whether results need a connection home.
+- **v0.3 - Pioneer:** contracts & career progression for discovery, difficulty settings. Contracts should be worth doing (a known weak spot of ResearchBodies). KSC Observatory building (model at the KSC, click to open the Observatory; moved from v0.1).
 
 **Milestone: ResearchBodies replacement.** A player can drop ResearchBodies for Skywatch and keep the same core experience.
 
@@ -106,3 +171,10 @@ What each discovery state shows the player:
 - Comets/asteroids as Sky Survey anomalies (would need careful integration with stock spawning and CactEye).
 - Progressive visual reveal of bodies (ResearchBodies showed undiscovered bodies as grey blobs) — decided: not in Phase 1 (see Visibility rules). Revisit later as polish.
 - Hint of undiscovered moons on a Surveyed planet (e.g. "possible satellites detected") as a nudge toward observing it.
+- Magnitude refinements: albedo, phase, solar elongation limit for ground instruments, star luminosity (matters in multi-star planet packs; revisit in v0.8).
+- Pausing and resuming a long Study.
+- Crediting a discovery to a kerbal ("discovered by …").
+- Discovery by prediction (a planet's orbit perturbed by an unseen one points to a sector), like Neptune.
+- Stacking images from several instruments to reach fainter magnitudes.
+- Named sectors (Kerbal constellations); the sky map arrives in v0.6.
+- Full biome list of a body as an observation result: revisit with v0.7 (intel, SCANsat synergy).

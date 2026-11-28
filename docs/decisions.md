@@ -245,3 +245,121 @@ in stock UI and ResearchBodies.
   `Kopernicus.Components.StorageComponent` on the body's GameObject, readable by reflection (`Has`/`Get`; never the
   `CelestialBody` extension methods, which add the component). Without Kopernicus the component does not exist.
   Barycenters also have an inactive `scaledBody`.
+
+## 2026-11-28 — Discovery is realistic underneath and simple on top (v0.1)
+Physics decides what is possible; the player sees three actions (Survey, Observe, Study), their cost and duration,
+a one-sentence reason when one is not possible, and a short report after every activity. One pair of numbers is
+visible: a known body's magnitude (now, and at its next closest approach) against the instrument's reach. Chances,
+formulas, bonuses and distances stay hidden (the player guide may explain them). No number is ever shown for a
+body that is still Unknown. Design and numbers: `docs/roadmap.md`, "Discovery loop".
+**Why:** a dense realistic model shown as-is reaches only part of the player base; hidden, it still makes the sky
+behave consistently (oppositions, faint bodies needing telescopes) while a casual player can play by reading the
+buttons. Showing nothing at all would make outcomes feel random, like ResearchBodies' blind draws.
+
+## 2026-11-28 — One attribute: apparent magnitude against the instrument's reach
+`m = −2.5·log10((θ/10″)² · (a / d)²)`, θ = radius / distance to the observer, d = the body's distance to its star,
+a = the home planet's orbit radius (so rescaled planet packs behave like stock). Stars are always visible. The reach
+is a hard maximum for every action. Survey chance inside the reach: `0.5 + 0.225·margin`, capped at 0.95
+(margin = reach − magnitude); +1.5 margin for a moon of a Characterized planet, which never lifts a body above the
+reach. Observe and Study have no roll; the margin scales their duration (1× from 2 below the reach, 2.5× at it).
+**Why:** magnitude already includes apparent size, so a second attribute (apparent diameter against resolution)
+changed almost no outcome in stock and doubled what the player must learn; it was dropped. A hard maximum makes the
+displayed reach mean exactly what it says, like an RPG stat; the earlier curve (50% at the limit, chances above it)
+contradicted it. Higher magnitude = fainter is the real convention and reads naturally next to "reaches magnitude N".
+Albedo, phase and star luminosity are not modelled in v0.1 (parking lot).
+
+## 2026-11-28 — Three stages, three activities; Resolved means "orbit determined"
+Survey (Unknown → Resolved; candidates: parent visible Surveyed or above, in the surveyed region, within reach),
+Observe (Resolved → Surveyed) and Study (Surveyed → Characterized, one science result, not repeatable per situation
+or biome).
+Durations: Survey 4 days; Observe 6 days × margin factor; Study 30 days × √(orbital period / home planet's year),
+at least 10 days, × margin factor (an optional safety cap in settings, off by default); all ÷ speed. The vessel rule
+of v0.01 stays a shortcut to Characterized. A known body's next closest approach is predicted analytically from
+orbital periods. Bright planets stay hidden at the start: in the fiction they are wandering lights whose orbits are
+unknown, and reports say so.
+**Why:** each stage has one action and the hidden home moon walks the player through all three. Durations grow
+with depth (find < observe < study) and with distance without a hard ceiling that would flatten outer planets in
+packs; the square root keeps them playable. The analytic prediction is cheap and pack-safe, unlike propagating
+orbits over hundreds of days. By our own magnitudes Moho, Eve, Duna and Jool would be naked-eye objects; the
+"orbit determined" fiction keeps the premise without changing a rule.
+
+## 2026-11-28 — Surveys confirm up to the instrument's capacity, brightest first, with a hint
+Each eligible body rolls independently (seed saved at the start, stable hash of the body name, never
+`string.GetHashCode`; evaluated with positions at the end). An instrument confirms at most its confirmation capacity
+per survey (KSC: its level), brightest first; the report says how many more were detected without time to confirm,
+and mentions faint signals when an eligible body failed its roll or was up to 2 magnitudes beyond the reach. The hint
+never names a body or gives a number.
+**Why:** detecting six to eight moons at once (planet packs) flattens every discovery into a list; a capacity tied to
+the level is easy to explain ("confirms up to N objects per survey") and is a real level effect. Brightest first is
+predictable and matches the fiction (follow-up time goes to what is easiest to confirm). The hint is true in game
+terms and nudges the player to retry, wait or upgrade.
+
+## 2026-11-28 — One sky with sectors, plus the surroundings of the instrument's system
+The only sky in the UI is the home world's: 8 sectors of 45° of ecliptic longitude (plane of the home planet's
+orbit, fixed in space). Every instrument can survey the surroundings of the planetary system whose sphere of
+influence it is in (the KSC: the home planet and its moons). Instruments inside another planet's sphere of influence
+survey only that planet's surroundings. Level 1 surveys only the surroundings; sectors unlock at level 2.
+**Why:** a sky per instrument would mean a sky strip per telescope and sectors whose meaning changes; positions
+still matter, but only in the hidden magnitude. The home "near field" becomes the KSC case of a general rule. At
+level 1 nothing outside the home system is within reach, so a sector choice there would be a false choice.
+
+## 2026-11-28 — Instruments: one thread each, groups, the observer's position as input
+`IObservationProvider` / `ObservationCapability` describe an instrument by reach (limiting magnitude), speed,
+confirmation capacity and the activity types it can run; the range in metres is dropped (aperture may stay as
+information; v0.2 telescopes derive their reach from it). Each instrument runs one activity at a time. An activity
+holds a list of instruments, able to do that activity in the same region: speeds add up, reach and capacity are the
+best member's (computed from each member's position), never summed. Core rules take the observer's position as an
+input. In v0.1 the only instrument is the KSC Observatory and the list has one entry, but the save format and the
+Core rules already have this shape.
+**Why:** constraint 1 (telescope is an abstraction): Skywatch parts, CactEye optics and ground bases only declare
+numbers. Summing capacity or reach would let groups bring back the flood of discoveries or let weak instruments
+imitate a large one; telescopes help through speed, parallel threads and position instead. Shaping the save and the
+rules now avoids a migration in v0.2.
+
+## 2026-11-28 — Time is free, attempts are paid
+In Career every activity costs funds when it starts (Survey 1,000 / 1,500 / 2,000 by level, Observe 1,000, Study
+2,000). Science mode: activities cost only time and levels cost science (100 / 400). Defaults in `Settings.cfg`.
+**Why:** KSP has free time warp, so durations are not a cost and "wait for the opposition" would mean nothing; paid
+attempts turn knowledge of the sky into savings (rotating through all sectors works, but costs eight surveys).
+A free first survey was considered and dropped: rewards make the first discovery worth its cost, and the flag would
+add save state and old-save cases for a gesture.
+
+## 2026-11-28 — Discovery rewards are reputation and science, scaled by the body's science value, paid per stage
+No funds reward. Each body has a total science reward and a reputation reward, both proportional to the science
+value the game already gives that body (the per-body science multipliers that stock defines and planet packs set
+through Kopernicus; which value exactly is research). Paid as the body advances: Resolved, the reputation and 10% of
+the science; Surveyed, 30%; Characterized, 60% (defaults in `Settings.cfg`). Career gets both; Science mode gets the
+science. Stages reached through the vessel rule pay nothing from Skywatch. If a body has no science value (odd
+configs), a default factor is used. This replaces "one science result without multipliers" in the roadmap's Surveyed
+line: the result is single (not repeatable per situation or biome), but scaled by the body.
+**Why:** discovering is prestige and data, not money, and stock already works this way (funds buy missions; science
+and reputation come back, and reputation brings better contracts). Scaling by the game's own science values puts
+discovery on the progression the game and planet-pack authors already balanced, with no new table to tune. Paying per
+stage rewards every action, not only the last one. Withholding the stage rewards on the vessel shortcut keeps it a
+choice (faster, but without the observation science) instead of a way to earn twice.
+
+## 2026-11-28 — Observatory levels are Skywatch's own; the KSC building moves to v0.3
+Levels 1–3 are bought from the Observatory window (Career: 75,000 / 300,000 funds; Science mode: science). Not tied
+to the Tracking Station. The window keeps opening from the stock toolbar in v0.1; the clickable building
+(`SpaceCenterBuilding.OnClicked`, researched earlier) is v0.3 work. This replaces "the KSC building comes in v0.1"
+in the 2026-11-27 entry on the v0.01 toolbar button; that entry is left as written.
+**Why:** levels carry the gameplay and need no art; injecting a building into the KSC scene is the riskiest piece of
+v0.1 and adds nothing to the loop. Stock Science mode has no facility upgrades, so a stock facility level could not
+gate anything there.
+
+## 2026-11-28 — Offered contracts that reference a body below Characterized are withdrawn
+Valid from the first day of a new game (the hidden home moon is already hidden in v0.01). Accepted contracts are
+never touched. The rule lives in Core; how the KSP layer finds the bodies a contract references and withdraws it
+without a penalty is research for `v0.1-contract-filter.md`. (ResearchBodies matched body names in parameter
+titles; ideas only.)
+**Why:** Characterized is the only state where a vessel can target the body, so a contract about anything less is
+unplayable or a spoiler.
+
+## 2026-11-28 — v0.1 ships in three playable slices; documentation grows with them
+1 Surroundings (`v0.1-survey-surroundings.md`), 2 Observe and study (`v0.1-observe-study.md`,
+`v0.1-body-profile.md`), 3 The sky (`v0.1-sky-sectors.md`); the contract filter in parallel. Each slice adds its part
+of the player guide (`docs/guide.md`) and settings reference (`docs/settings.md`). The profile spec keeps its rules:
+Surveyed is reached by Observe, and the full biome list is not in v0.1.
+**Why:** the design grew past what one early-alpha step can carry; each slice can be built, tested in game and
+judged on its own. Writing the guide alongside the rules is a check: a rule that needs more than two sentences to
+explain is too complex for the game.

@@ -9,7 +9,8 @@ Converse comigo (Alex) em **português**. Código, comentários, nomes, logs e m
 ## Fase atual
 **Phase 1 → v0.1 "Galileo"**: loop de descoberta de corpos celestes a partir do Observatório da KSC
 (varredura de campo amplo → Unknown/Resolved/Surveyed/Characterized), níveis do Observatório com efeitos
-reais (alcance, velocidade de varredura), perfil de observação em Surveyed (`docs/specs/v0.1-body-profile.md`).
+reais, perfil de observação em Surveyed. Design em `docs/roadmap.md` ("Discovery loop"). A v0.1 é feita
+em três fatias com spec próprio, na ordem do roadmap; a primeira é `docs/specs/v0.1-survey-surroundings.md`.
 A v0.01 "First Light" está concluída e validada no jogo.
 Não implemente nada de fases posteriores sem eu pedir. Atualize esta linha quando a fase mudar.
 
