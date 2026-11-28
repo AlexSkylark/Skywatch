@@ -38,12 +38,13 @@ namespace Skywatch.Observatory
             return "magnitude " + Math.Round(magnitude.Value).ToString("0", CultureInfo.InvariantCulture).Replace("-", "−");
         }
 
-        public static string Header(SurveyReport report, double durationSeconds)
+        public static string Header(SurveyReport report)
         {
             var head = $"Surroundings of {Name(report.Region)}, {KSPUtil.PrintDate(report.UT, false)}. ";
-            if (durationSeconds <= 0) return head + "Two exposures, KSC Observatory.";
-            var days = Math.Max(1, Math.Round(durationSeconds / Math.Max(1, KSPUtil.dateTimeFormatter.Day)));
-            return head + $"Two exposures {days.ToString("0", CultureInfo.InvariantCulture)} days apart, KSC Observatory.";
+            if (report.DurationSeconds <= 0) return head + "Two exposures, KSC Observatory.";
+            var days = Math.Max(1, Math.Round(report.DurationSeconds / Math.Max(1, KSPUtil.dateTimeFormatter.Day)));
+            var unit = days == 1 ? "day" : "days";
+            return head + $"Two exposures {days.ToString("0", CultureInfo.InvariantCulture)} {unit} apart, KSC Observatory.";
         }
 
         public static IList<string> Lines(SurveyReport report)

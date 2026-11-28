@@ -371,7 +371,7 @@ namespace Skywatch.Observatory
             {
                 foreach (var report in scenario.Observatory.Log)
                 {
-                    _logLines.Add(ReportText.Header(report, 0));
+                    _logLines.Add(ReportText.Header(report));
                     foreach (var line in ReportText.Lines(report)) _logLines.Add("   " + line);
                 }
             }

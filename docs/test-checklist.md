@@ -207,6 +207,8 @@ bodies, so it exists only in Debug). Settings: `docs/settings.md`.
 - [x] Window layout: on first open it is centred on screen and wider; survey button with cost beside it; **Observation
       log** and **How it works** side by side; **Close** centred. Both sections open: nothing is cut off. Also at a
       larger UI scale.
+- [x] Report header: a new survey reads "Two exposures N days apart" (N = the survey's duration, also after **Finish
+      activity now**; "1 day" when it is one). Reports saved before this change keep "Two exposures" without a number.
 - [x] Startup log: no `[Skywatch] Settings:` warnings with the shipped `Settings.cfg`.
 - [x] **New Career game**, Space Center, Observatory window: panel shows "Observatory level 1", "Reaches magnitude 1 ·
       Speed 1×", "Confirms up to 1 object per survey", and the button **Survey the surroundings of Kerbin** with

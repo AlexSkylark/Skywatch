@@ -88,7 +88,8 @@ namespace Skywatch.Core.Survey
     public sealed class SurveyReport
     {
         public SurveyReport(double ut, string kind, string region, IList<string> instrumentIds, IList<ReportLine> lines,
-            int moreDetected, bool faintSignals, double reach, ReportOutcome outcome, double science, double reputation)
+            int moreDetected, bool faintSignals, double reach, ReportOutcome outcome, double science, double reputation,
+            double durationSeconds = 0)
         {
             UT = ut;
             Kind = kind;
@@ -101,9 +102,14 @@ namespace Skywatch.Core.Survey
             Outcome = outcome;
             Science = science;
             Reputation = reputation;
+            DurationSeconds = durationSeconds;
         }
 
         public double UT { get; }
+
+        /// <summary>Time between the start and the end of the activity; 0 if unknown (older saves).</summary>
+        public double DurationSeconds { get; }
+
         public string Kind { get; }
         public string Region { get; }
         public IList<string> InstrumentIds { get; }
@@ -231,7 +237,8 @@ namespace Skywatch.Core.Survey
                     .Add("reach", D(r.Reach))
                     .Add("outcome", r.Outcome.ToString())
                     .Add("science", D(r.Science))
-                    .Add("reputation", D(r.Reputation));
+                    .Add("reputation", D(r.Reputation))
+                    .Add("duration", D(r.DurationSeconds));
                 foreach (var l in r.Lines)
                 {
                     rn.AddNode(new DataNode("LINE")
@@ -358,10 +365,11 @@ namespace Skywatch.Core.Survey
             TryD(rn.Get("reach"), out var reach);
             TryD(rn.Get("science"), out var science);
             TryD(rn.Get("reputation"), out var reputation);
+            TryD(rn.Get("duration"), out var duration);
             Enum.TryParse(rn.Get("outcome"), out ReportOutcome outcome);
             var ids = (rn.Get("instruments") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             return new SurveyReport(ut, rn.Get("kind"), rn.Get("region"), ids, lines, Math.Max(0, more),
-                rn.Get("faint") == "True", reach, outcome, science, reputation);
+                rn.Get("faint") == "True", reach, outcome, science, reputation, Math.Max(0, duration));
         }
 
         private static string D(double value) => value.ToString("R", CultureInfo.InvariantCulture);

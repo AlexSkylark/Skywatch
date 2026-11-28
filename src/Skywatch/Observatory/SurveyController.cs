@@ -147,7 +147,7 @@ namespace Skywatch.Observatory
             if (ObservatoryWindow.Instance != null) ObservatoryWindow.Instance.MarkDirty();
         }
 
-        /// <summary>DevWindow: moves the end of every activity to now (it completes on the next frame).</summary>
+        /// <summary>DevWindow: moves every activity so it ends now, keeping its duration (it completes on the next frame).</summary>
         internal void FinishNow()
         {
             var scenario = SkywatchScenario.Instance;
@@ -156,7 +156,7 @@ namespace Skywatch.Observatory
             var replaced = new List<Activity>();
             foreach (var a in scenario.Observatory.Activities)
             {
-                var copy = new Activity(a.Number, a.Kind, a.Region, a.Instruments, Math.Min(a.StartUT, now), now, a.Seed)
+                var copy = new Activity(a.Number, a.Kind, a.Region, a.Instruments, now - (a.EndUT - a.StartUT), now, a.Seed)
                 {
                     AlarmId = a.AlarmId,
                     FailedAttempts = a.FailedAttempts,
@@ -213,7 +213,8 @@ namespace Skywatch.Observatory
             var ids = new List<string>();
             foreach (var i in activity.Instruments) ids.Add(i.Id);
             var report = new SurveyReport(activity.EndUT, activity.Kind, activity.Region, ids, lines,
-                outcome.MoreDetected, outcome.FaintSignals, outcome.Reach, result, science, reputation);
+                outcome.MoreDetected, outcome.FaintSignals, outcome.Reach, result, science, reputation,
+                activity.EndUT - activity.StartUT);
             scenario.Observatory.AddReport(report);
             Log.Info($"Survey {activity.Number} complete: {lines.Count} confirmed, {outcome.MoreDetected} more, faint={outcome.FaintSignals}.");
             Announce(report);

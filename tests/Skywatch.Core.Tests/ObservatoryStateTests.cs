@@ -48,7 +48,7 @@ namespace Skywatch.Core.Tests
             a.AlarmId = 77;
             a.FailedAttempts = 1;
             state.AddReport(new SurveyReport(50, ActivityKinds.SurveySurroundings, "Rhode", new[] { Ksc },
-                new[] { new ReportLine("Luma", "Rhode", -7.25) }, 1, true, 1, ReportOutcome.FirstDiscovery, 3.0, 7.5));
+                new[] { new ReportLine("Luma", "Rhode", -7.25) }, 1, true, 1, ReportOutcome.FirstDiscovery, 3.0, 7.5, 86400));
 
             var warnings = new List<string>();
             var loaded = ObservatoryState.Load(state.Export(), 5, Known, warnings);
@@ -70,6 +70,7 @@ namespace Skywatch.Core.Tests
             Assert.Equal(ReportOutcome.FirstDiscovery, report.Outcome);
             Assert.True(report.FaintSignals);
             Assert.Equal(1, report.MoreDetected);
+            Assert.Equal(86400, report.DurationSeconds);
             Assert.Equal(2, loaded.NextActivityNumber);
         }
 
@@ -126,6 +127,7 @@ namespace Skywatch.Core.Tests
             var empty = new SurveyReport(0, ActivityKinds.SurveySurroundings, "Rhode", null, null, 0, false, 1, ReportOutcome.NothingNew, 0, 0);
             Assert.Empty(empty.Lines);
             Assert.Equal(1, empty.Reach);
+            Assert.Equal(0, empty.DurationSeconds); // unknown, as in saves written before it was stored
         }
 
         [Fact]
