@@ -61,16 +61,24 @@ namespace Skywatch.Core.Survey
     /// <summary>One confirmed body in a report: only what Resolved reveals (name, what it orbits, magnitude).</summary>
     public sealed class ReportLine
     {
-        public ReportLine(string bodyName, string parentName, double? magnitude)
+        public ReportLine(string bodyName, string parentName, double? magnitude, double? margin = null,
+            bool parentIsStar = false)
         {
             BodyName = bodyName;
             ParentName = parentName;
             Magnitude = magnitude;
+            Margin = margin;
+            ParentIsStar = parentIsStar;
         }
 
         public string BodyName { get; }
         public string ParentName { get; }
         public double? Magnitude { get; }
+
+        /// <summary>Reach − magnitude at discovery; null for stars and in older saves.</summary>
+        public double? Margin { get; }
+
+        public bool ParentIsStar { get; }
     }
 
     public enum ReportOutcome
@@ -89,7 +97,7 @@ namespace Skywatch.Core.Survey
     {
         public SurveyReport(double ut, string kind, string region, IList<string> instrumentIds, IList<ReportLine> lines,
             int moreDetected, bool faintSignals, double reach, ReportOutcome outcome, double science, double reputation,
-            double durationSeconds = 0)
+            double durationSeconds = 0, ulong? seed = null)
         {
             UT = ut;
             Kind = kind;
@@ -103,12 +111,16 @@ namespace Skywatch.Core.Survey
             Science = science;
             Reputation = reputation;
             DurationSeconds = durationSeconds;
+            Seed = seed;
         }
 
         public double UT { get; }
 
         /// <summary>Time between the start and the end of the activity; 0 if unknown (older saves).</summary>
         public double DurationSeconds { get; }
+
+        /// <summary>The activity seed (chooses the text variants); null in older saves.</summary>
+        public ulong? Seed { get; }
 
         public string Kind { get; }
         public string Region { get; }
@@ -238,13 +250,16 @@ namespace Skywatch.Core.Survey
                     .Add("outcome", r.Outcome.ToString())
                     .Add("science", D(r.Science))
                     .Add("reputation", D(r.Reputation))
-                    .Add("duration", D(r.DurationSeconds));
+                    .Add("duration", D(r.DurationSeconds))
+                    .Add("seed", r.Seed.HasValue ? r.Seed.Value.ToString(CultureInfo.InvariantCulture) : "");
                 foreach (var l in r.Lines)
                 {
                     rn.AddNode(new DataNode("LINE")
                         .Add("body", l.BodyName)
                         .Add("parent", l.ParentName)
-                        .Add("magnitude", l.Magnitude.HasValue ? D(l.Magnitude.Value) : ""));
+                        .Add("magnitude", l.Magnitude.HasValue ? D(l.Magnitude.Value) : "")
+                        .Add("margin", l.Margin.HasValue ? D(l.Margin.Value) : "")
+                        .Add("parentIsStar", l.ParentIsStar ? "True" : "False"));
                 }
                 node.AddNode(rn);
             }
@@ -359,17 +374,20 @@ namespace Skywatch.Core.Survey
                 var body = ln.Get("body");
                 if (string.IsNullOrEmpty(body)) continue;
                 double? magnitude = TryD(ln.Get("magnitude"), out var m) ? m : (double?)null;
-                lines.Add(new ReportLine(body, ln.Get("parent"), magnitude));
+                double? margin = TryD(ln.Get("margin"), out var mg) ? mg : (double?)null;
+                lines.Add(new ReportLine(body, ln.Get("parent"), magnitude, margin, ln.Get("parentIsStar") == "True"));
             }
             int.TryParse(rn.Get("more"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var more);
             TryD(rn.Get("reach"), out var reach);
             TryD(rn.Get("science"), out var science);
             TryD(rn.Get("reputation"), out var reputation);
             TryD(rn.Get("duration"), out var duration);
+            var seed = ulong.TryParse(rn.Get("seed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var s)
+                ? s : (ulong?)null;
             Enum.TryParse(rn.Get("outcome"), out ReportOutcome outcome);
             var ids = (rn.Get("instruments") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             return new SurveyReport(ut, rn.Get("kind"), rn.Get("region"), ids, lines, Math.Max(0, more),
-                rn.Get("faint") == "True", reach, outcome, science, reputation, Math.Max(0, duration));
+                rn.Get("faint") == "True", reach, outcome, science, reputation, Math.Max(0, duration), seed);
         }
 
         private static string D(double value) => value.ToString("R", CultureInfo.InvariantCulture);

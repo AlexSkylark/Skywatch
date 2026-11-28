@@ -40,6 +40,7 @@ DevWindow → **Run self-tests** (any scene with a save loaded).
 | `observatory-button-registered` | Tracking Station (auto), Space Center (button) | exactly one Skywatch toolbar button in this scene |
 | `observatory-activity-valid` | Tracking Station and Flight (auto), Space Center (button) | at most one activity per instrument; end not before start; every instrument exists; none past its end |
 | `observation-log-no-unknown` | Tracking Station (auto), Space Center (button) | every body named in the observation log (and what it orbits) is visible as Resolved or above; skipped when the log is empty |
+| `report-variants-complete` | Tracking Station (auto), Space Center (button) | every report sentence set and closing set is complete; every orbit sentence names what is orbited |
 
 The four state checks log nothing when no body has that visible state. Orbit line and name are only
 observed while the map is shown (Tracking Station, map view in flight), targeting only in Flight. Targetability
@@ -207,8 +208,9 @@ bodies, so it exists only in Debug). Settings: `docs/settings.md`.
 - [x] Window layout: on first open it is centred on screen and wider; survey button with cost beside it; **Observation
       log** and **How it works** side by side; **Close** centred. Both sections open: nothing is cut off. Also at a
       larger UI scale.
-- [x] Report header: a new survey reads "Two exposures N days apart" (N = the survey's duration, also after **Finish
-      activity now**; "1 day" when it is one). Reports saved before this change keep "Two exposures" without a number.
+- [x] Report header: "KSC Observatory, <date>. Two exposures of the surroundings of Kerbin, N days apart, compared for
+      anything moving against the background stars." (N = the survey's duration, also after **Finish activity now**;
+      "1 day apart" when it is one). A report saved without a duration drops ", N days apart".
 - [x] Startup log: no `[Skywatch] Settings:` warnings with the shipped `Settings.cfg`.
 - [x] **New Career game**, Space Center, Observatory window: panel shows "Observatory level 1", "Reaches magnitude 1 ·
       Speed 1×", "Confirms up to 1 object per survey", and the button **Survey the surroundings of Kerbin** with
@@ -216,14 +218,24 @@ bodies, so it exists only in Debug). Settings: `docs/settings.md`.
       **Log survey odds**: Minmus `chance=0.950 candidate=True`; note its `inSpaceHigh` value.
 - [x] Click the survey: funds drop by 1,000; the log has `Survey 1 started: surroundings of Kerbin…`; the stock Alarm
       Clock app lists "Skywatch: survey ends". The panel shows the running survey with progress, time left and **Cancel**.
-- [x] Warp in the Space Center: warp stops by itself at the end (alarm, no stock alarm dialog). A screen message and a
-      blue message-app entry "Survey complete" appear. Minmus (stock) is Resolved: in the catalog with its magnitude,
-      on the Tracking Station map as orbit line + name. The Observation log shows the report: header, "Orbit
-      determined: Minmus, magnitude …, orbiting Kerbin.", the first-discovery closing line, and "+N science, +N
-      reputation". Science and reputation went up accordingly. Log: `orbit determined for Minmus`, `Survey 1 complete`.
-- [ ] If the 95% roll failed: the report says nothing new brighter than magnitude 1, mentions faint signals, and a new
-      survey can be started for 1,000 funds again.
-- [ ] A second survey right after: nothing new (no candidate left in the surroundings at level 1). No planet is ever
+- [x] Warp in the Space Center: warp stops by itself at the end (alarm, no stock alarm dialog). A screen message (10 s)
+      "Survey of the surroundings of Kerbin: orbit determined for Minmus." and a blue message-app entry "Survey
+      complete" (same text + "Full report in the Observatory.") appear. Minmus (stock) is Resolved: in the catalog with
+      its magnitude, on the Tracking Station map as orbit line + name. The Observation log shows the report: header;
+      "Minmus, very bright: <how it was seen> <how the orbit was fixed>" (stock Minmus is about −7, below −5, so the
+      very bright set applies; the orbit sentence comes from the moon set and names Kerbin); a first-discovery closing; "+N
+      science, +N reputation." Science and reputation went up accordingly. Log: `orbit determined for Minmus`,
+      `Survey 1 complete`.
+- [x] Report variants: no line names a size, atmosphere, surface or appearance; at most one body line per report has a
+      humorous part, and never both parts; two bodies in one report do not share a sentence.
+- [x] Report text is stable: close and reopen the window, change scene, quicksave and quickload: the same sentences.
+      Reports saved before this change still show, with the header without a day count.
+- [x] If the 95% roll failed: the report reads "Nothing new brighter than magnitude 1 in the surroundings of Kerbin:
+      only known objects and background stars.", then "Faint traces near the limit of the instrument, too weak to tell
+      from noise. Another try, or a better instrument, may settle it.", then a nothing-new closing; no rewards line. The
+      short form is "Survey of the surroundings of Kerbin: nothing new. Faint traces near the limit." A new survey can
+      be started for 1,000 funds again.
+- [x] A second survey right after: nothing new (no candidate left in the surroundings at level 1). No planet is ever
       confirmed at level 1.
 - [x] **Cancel** a running survey: "Survey cancelled." on screen, no refund, no report, the alarm is gone.
 - [x] **Quicksave before the end**, let it complete, quickload, let it complete again (or **Finish activity now**):
@@ -232,13 +244,16 @@ bodies, so it exists only in Debug). Settings: `docs/settings.md`.
       now** in the Editor, where game time does not run): it completes once, in the first scene that notices it.
 - [ ] Capacity and hint: set the level to **3** (capacity 3) in the DevWindow and make several moons of the home
       planet candidates (planet pack, or set the home moons to **U**); a survey confirms the brightest, and the report
-      says "N more objects were detected…" when more were found than the capacity.
-      Partly verified: level 3 confirmed both home moons, and the hint appeared at level 1. Overflow at level 3 needs
-      four or more candidates, which neither dev install has.
+      says "N more moving objects show up on the exposures, but there was no time to follow them up." ("1 more moving
+      object shows up … follow it up." for one) when more were found than the capacity; the short form adds "More moving
+      objects await follow-up."
+      Partly verified (before the new report text): level 3 confirmed both home moons, and the hint appeared at level 1.
+      Overflow at level 3 needs four or more candidates, which neither dev install has.
 - [x] **Science mode** new game: no cost on the button, the report shows only science. **Sandbox**: no survey controls,
       only the "discovery is off" note.
 - [ ] **v0.01 save** (e.g. `skywatch-career-early`): loads with level 1, no activity, bodies keep their states.
-- [x] Self-tests after each step: `observatory-activity-valid` and `observation-log-no-unknown` PASS.
+- [x] Self-tests after each step: `observatory-activity-valid`, `observation-log-no-unknown` and
+      `report-variants-complete` PASS.
       Expected failure: setting an already reported body back to **U** in the DevWindow makes
       `observation-log-no-unknown` fail until a survey confirms that body again.
 - [x] Planet pack (`KSP-Dev-Planets`), new Career game: the surroundings follow the home planet; **Log survey odds**

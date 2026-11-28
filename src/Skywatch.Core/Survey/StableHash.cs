@@ -27,6 +27,16 @@ namespace Skywatch.Core.Survey
             return (hash >> 11) * (1.0 / (1UL << 53));
         }
 
+        /// <summary>
+        /// A choice in [0, count) for one part of a report. Hashed apart from <see cref="Roll"/>, so a sentence never
+        /// depends on how the detection roll came out.
+        /// </summary>
+        public static int Index(ulong activitySeed, string targetId, string part, int count)
+        {
+            var hash = Mix(MixUInt64(OffsetBasis, activitySeed), (targetId ?? "") + "|" + part);
+            return (int)(hash % (ulong)count);
+        }
+
         private static ulong Mix(ulong hash, string text)
         {
             if (string.IsNullOrEmpty(text)) return hash;

@@ -48,7 +48,8 @@ namespace Skywatch.Core.Tests
             a.AlarmId = 77;
             a.FailedAttempts = 1;
             state.AddReport(new SurveyReport(50, ActivityKinds.SurveySurroundings, "Rhode", new[] { Ksc },
-                new[] { new ReportLine("Luma", "Rhode", -7.25) }, 1, true, 1, ReportOutcome.FirstDiscovery, 3.0, 7.5, 86400));
+                new[] { new ReportLine("Luma", "Rhode", -7.25, 8.25, true) }, 1, true, 1, ReportOutcome.FirstDiscovery, 3.0, 7.5, 86400,
+                ulong.MaxValue));
 
             var warnings = new List<string>();
             var loaded = ObservatoryState.Load(state.Export(), 5, Known, warnings);
@@ -71,6 +72,9 @@ namespace Skywatch.Core.Tests
             Assert.True(report.FaintSignals);
             Assert.Equal(1, report.MoreDetected);
             Assert.Equal(86400, report.DurationSeconds);
+            Assert.Equal(ulong.MaxValue, report.Seed);
+            Assert.Equal(8.25, report.Lines[0].Margin);
+            Assert.True(report.Lines[0].ParentIsStar);
             Assert.Equal(2, loaded.NextActivityNumber);
         }
 
@@ -119,15 +123,32 @@ namespace Skywatch.Core.Tests
         }
 
         [Fact]
+        public void A_report_saved_without_seed_and_margins_loads_with_none()
+        {
+            var node = new DataNode(ObservatoryState.NodeName);
+            var report = new DataNode("REPORT").Add("ut", "50").Add("region", "Rhode").Add("reach", "1");
+            report.AddNode(new DataNode("LINE").Add("body", "Luma").Add("parent", "Rhode").Add("magnitude", "0.5"));
+            node.AddNode(report);
+
+            var loaded = Assert.Single(ObservatoryState.Load(node, 5, Known, new List<string>()).Log);
+
+            Assert.Null(loaded.Seed);
+            Assert.Null(loaded.Lines[0].Margin);
+            Assert.False(loaded.Lines[0].ParentIsStar);
+            Assert.Equal(VariantSet.SeenNearLimit, ReportRules.Choose(loaded).Lines[0].Seen); // 1 − 0.5
+        }
+
+        [Fact]
         public void Report_model_has_no_profile_fields_and_carries_the_reach()
         {
             var lineProperties = typeof(ReportLine).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray();
-            Assert.Equal(new[] { "BodyName", "Magnitude", "ParentName" }, lineProperties);
+            Assert.Equal(new[] { "BodyName", "Magnitude", "Margin", "ParentIsStar", "ParentName" }, lineProperties);
 
             var empty = new SurveyReport(0, ActivityKinds.SurveySurroundings, "Rhode", null, null, 0, false, 1, ReportOutcome.NothingNew, 0, 0);
             Assert.Empty(empty.Lines);
             Assert.Equal(1, empty.Reach);
             Assert.Equal(0, empty.DurationSeconds); // unknown, as in saves written before it was stored
+            Assert.Null(empty.Seed);
         }
 
         [Fact]

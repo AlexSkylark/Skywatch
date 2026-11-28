@@ -198,10 +198,12 @@ namespace Skywatch.Observatory
 
             var lines = new List<ReportLine>();
             double science = 0, reputation = 0;
-            foreach (var confirmed in ParentFirst(scenario, outcome.Confirmed))
+            var system = new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies());
+            foreach (var confirmed in ReportRules.Order(outcome.Confirmed, scenario.Hierarchy))
             {
                 if (!scenario.Ledger.TryAdvance(confirmed.Id, DiscoveryState.Resolved)) continue;
-                lines.Add(new ReportLine(confirmed.Id, scenario.Hierarchy.GetParent(confirmed.Id), confirmed.Magnitude));
+                var parent = scenario.Hierarchy.GetParent(confirmed.Id);
+                lines.Add(new ReportLine(confirmed.Id, parent, confirmed.Magnitude, confirmed.Margin, system.IsStar(parent)));
                 var paid = Pay(scenario, confirmed.Id);
                 science += paid.Science;
                 reputation += paid.Reputation;
@@ -214,18 +216,11 @@ namespace Skywatch.Observatory
             foreach (var i in activity.Instruments) ids.Add(i.Id);
             var report = new SurveyReport(activity.EndUT, activity.Kind, activity.Region, ids, lines,
                 outcome.MoreDetected, outcome.FaintSignals, outcome.Reach, result, science, reputation,
-                activity.EndUT - activity.StartUT);
+                activity.EndUT - activity.StartUT, activity.Seed);
             scenario.Observatory.AddReport(report);
             Log.Info($"Survey {activity.Number} complete: {lines.Count} confirmed, {outcome.MoreDetected} more, faint={outcome.FaintSignals}.");
             Announce(report);
             RefreshWindow();
-        }
-
-        private static IEnumerable<ConfirmedTarget> ParentFirst(SkywatchScenario scenario, IList<ConfirmedTarget> confirmed)
-        {
-            var list = new List<ConfirmedTarget>(confirmed);
-            list.Sort((a, b) => scenario.Hierarchy.GetAncestors(a.Id).Count.CompareTo(scenario.Hierarchy.GetAncestors(b.Id).Count));
-            return list;
         }
 
         /// <summary>

@@ -405,3 +405,16 @@ keeps all positions in one frame. A survey may end while the player is in flight
 and the message app keeps a notice until it is read, where a screen message alone would be missed. The KSC's surface
 position at a future time would need the planet's rotation for a difference that only matters for its own moons.
 KSPedia pages are possible only as a Unity-built asset bundle (no config format); recorded for the documentation plan.
+
+## 2026-11-28 — Report text uses seeded variants with a light Kerbal touch
+Survey reports pick each body line and closing from small variant sets (3 plain, 2 Kerbal), chosen by a stable hash of
+the activity seed. Core decides the indices and the Kerbal caps; the strings stay in the layer.
+**Why:** variety without randomness on reload; immersion based on how real surveys find moving objects (a point that
+shifts between exposures, then follow-up positions); humour is capped so the log stays readable.
+
+## 2026-11-28 — Report order and variant inputs live in Core and in the save
+`ReportRules` decides the line order (brightest first; a parent only moves ahead of its own moon) and the variants.
+Each report saves the activity seed, and each line its margin and whether the parent is a star. Sentences restricted
+to plain variants are hashed among the plain ones only.
+**Why:** the text must not change on reload, and sorting by depth would have put faint bodies ahead of unrelated
+brighter ones. Advancing through all five variants would have favoured the first plain one.

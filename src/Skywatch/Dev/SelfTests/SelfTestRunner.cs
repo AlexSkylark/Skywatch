@@ -33,6 +33,7 @@ namespace Skywatch.Dev.SelfTests
             new ObservatoryButtonRegisteredTest(),
             new ObservatoryActivityValidTest(),
             new ObservationLogNoUnknownTest(),
+            new ReportVariantsCompleteTest(),
         };
 
         public static SelfTestRunner Instance { get; private set; }

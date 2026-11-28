@@ -113,14 +113,18 @@ namespace Skywatch.Core.Survey
     /// <summary>A confirmed target with the magnitude at discovery (null for stars).</summary>
     public sealed class ConfirmedTarget
     {
-        public ConfirmedTarget(string id, double? magnitude)
+        public ConfirmedTarget(string id, double? magnitude, double? margin = null)
         {
             Id = id;
             Magnitude = magnitude;
+            Margin = margin;
         }
 
         public string Id { get; }
         public double? Magnitude { get; }
+
+        /// <summary>Reach − magnitude of the best instrument of the group; null for stars.</summary>
+        public double? Margin { get; }
     }
 
     /// <summary>What one survey found. The hint never names a target: only a count and a flag.</summary>
@@ -157,6 +161,7 @@ namespace Skywatch.Core.Survey
         {
             public SurveyTarget Target;
             public double? Magnitude;
+            public double? Margin;
             public double SortKey;
         }
 
@@ -213,6 +218,7 @@ namespace Skywatch.Core.Survey
                         {
                             Target = target,
                             Magnitude = magnitude,
+                            Margin = double.IsPositiveInfinity(margin) ? (double?)null : margin,
                             SortKey = magnitude ?? double.NegativeInfinity,
                         });
                     }
@@ -232,7 +238,7 @@ namespace Skywatch.Core.Survey
             var capacity = InstrumentGroup.BestCapacity(instruments);
             var confirmed = new List<ConfirmedTarget>();
             for (var i = 0; i < detected.Count && i < capacity; i++)
-                confirmed.Add(new ConfirmedTarget(detected[i].Target.Id, detected[i].Magnitude));
+                confirmed.Add(new ConfirmedTarget(detected[i].Target.Id, detected[i].Magnitude, detected[i].Margin));
 
             return new SurveyOutcome(confirmed, detected.Count - confirmed.Count, faint, InstrumentGroup.BestReach(instruments));
         }
