@@ -207,42 +207,6 @@ bodies, so it exists only in Debug). Settings: `docs/settings.md`.
 - [ ] Startup log: no `[Skywatch] Settings:` warnings with the shipped `Settings.cfg`.
 - [ ] **New Career game**, Space Center, Observatory window: panel shows "Observatory level 1", "Reaches magnitude 1 ·
       Speed 1×", "Confirms up to 1 object per survey", and the button **Survey the surroundings of Kerbin** with
-      "1,000 funds" and the duration (4 game days). Mun's catalog row shows "magnitude … now" (Sun and Kerbin show
-      none). **Log survey odds**: Minmus `chance=0.950 candidate=True`; note its `inSpaceHigh` value.
-- [ ] Click the survey: funds drop by 1,000; the log has `Survey 1 started: surroundings of Kerbin…`; the stock Alarm
-      Clock app lists "Skywatch: survey ends". The panel shows the running survey with progress, time left and **Cancel**.
-- [ ] Warp in the Space Center: warp stops by itself at the end (no stock alarm dialog). A screen message and a blue
-      message-app entry "Survey complete" appear. Minmus (stock) is Resolved: in the catalog with its magnitude, on the
-      Tracking Station map as orbit line + name. The Observation log shows the report: header, "Orbit determined:
-      Minmus, magnitude …, orbiting Kerbin.", the first-discovery closing line and "+N science, +N reputation".
-      Science and reputation went up. Log: `orbit determined for Minmus`, `Survey 1 complete`.
-- [ ] If the 95% roll failed: the report says nothing new brighter than magnitude 1, mentions faint signals, and a new
-      survey can be started for 1,000 funds again.
-- [ ] A second survey right after: nothing new. No planet is ever confirmed at level 1.
-- [ ] **Cancel** a running survey: "Survey cancelled." on screen, no refund, no report, the alarm is gone.
-- [ ] **Quicksave before the end**, let it complete, quickload, let it complete again: same result; funds charged once.
-- [ ] Start a survey, change scene (Tracking Station, Flight, Editor) and complete it there (**Finish activity now** in
-      the Editor, where game time does not run): it completes once, in the first scene that notices it.
-- [ ] Capacity and hint: DevWindow level **3** (capacity 3) with several moons in reach (planet pack, or Kerbin's moons
-      set to **U**): the brightest are confirmed and the report says "N more objects were detected…" if there were more.
-- [ ] **Science mode** new game: no cost on the button, the report shows only science. **Sandbox**: no survey controls,
-      only the "discovery is off" note.
-- [ ] **v0.01 save** (e.g. `skywatch-career-early`): loads with level 1, no activity, bodies keep their states.
-- [ ] Self-tests after each step: `observatory-activity-valid` and `observation-log-no-unknown` PASS.
-- [ ] Planet pack (`KSP-Dev-Planets`), new Career game: the surroundings follow the home planet; **Log survey odds**
-      lists only bodies of the home system.
-- [ ] Release build: the survey works the same; no `[DEV]` lines; `bash tools/check-release.sh` → every line `ok`.
-
-## v0.1 — Galileo
-
-### Survey of the surroundings (slice 1)
-Spec: `docs/specs/v0.1-survey-surroundings.md`. DevWindow helpers (Debug): **Observatory level 1/2/3**, **Finish
-activity now** (the activity completes on the next frame) and **Log survey odds** (one `[DEV] Odds: <body> mag=…
-margin=… chance=… candidate=… inSpaceHigh=… recovery=…` line per Unknown body of the surroundings; it names hidden
-bodies, so it exists only in Debug). Settings: `docs/settings.md`.
-- [ ] Startup log: no `[Skywatch] Settings:` warnings with the shipped `Settings.cfg`.
-- [ ] **New Career game**, Space Center, Observatory window: panel shows "Observatory level 1", "Reaches magnitude 1 ·
-      Speed 1×", "Confirms up to 1 object per survey", and the button **Survey the surroundings of Kerbin** with
       "1,000 funds" and a 4-day duration. The catalog row of Mun shows "magnitude … now" (Sun and Kerbin show none).
       **Log survey odds**: Minmus `chance=0.950 candidate=True`; note its `inSpaceHigh` value.
 - [ ] Click the survey: funds drop by 1,000; the log has `Survey 1 started: surroundings of Kerbin…`; the stock Alarm
@@ -268,6 +232,8 @@ bodies, so it exists only in Debug). Settings: `docs/settings.md`.
       only the "discovery is off" note.
 - [ ] **v0.01 save** (e.g. `skywatch-career-early`): loads with level 1, no activity, bodies keep their states.
 - [ ] Self-tests after each step: `observatory-activity-valid` and `observation-log-no-unknown` PASS.
+      Expected failure: setting an already reported body back to **U** in the DevWindow makes
+      `observation-log-no-unknown` fail until a survey confirms that body again.
 - [ ] Planet pack (`KSP-Dev-Planets`), new Career game: the surroundings follow the home planet; **Log survey odds**
       lists only bodies of the home system, with magnitudes from the pack's own scale.
 - [ ] Release build: the survey works the same; no `[DEV]` lines; `bash tools/check-release.sh` → every line `ok`.
