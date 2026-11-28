@@ -123,9 +123,9 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
     - *Design requirement:* discovering the hidden home moon (see "Initial states") must be cheap and quick with the level-1 Observatory — close to guaranteed on the first survey. In stock that moon is Minmus, the classic early-career science farm; early progression must never stall on it.
     - Stock contracts that name hidden bodies (exploration, world firsts) must be filtered. Since a home moon is hidden from the first day of a new game, this applies from the start of the game, not only to far-away bodies.
     - Built in three playable slices, each with its own spec, plus the contract filter in parallel (it also fixes a leak of the hidden home moon that exists in v0.01):
-        1. **Surroundings** — `docs/specs/v0.1-survey-surroundings.md`: the observation model in Core, the KSC Observatory as an instrument (level 1), surveying the home system, reports, saves. The hidden home moon can be found.
-        2. **Observe and study** — `v0.1-observe-study.md` and `v0.1-body-profile.md`: Observe, Study, the observation profile, the closest-approach prediction, rewards.
-        3. **The sky** — `v0.1-sky-sectors.md`: sky sectors, levels 2–3 and buying them, the confirmation capacity and hints, sector history, balancing.
+        1. **Surroundings** — `docs/specs/v0.1-survey-surroundings.md`: the observation model in Core, the KSC Observatory as an instrument (level 1), surveying the home system, the confirmation capacity and hints, reports, the Resolved reward share, saves. The hidden home moon can be found.
+        2. **Observe and study** — `v0.1-observe-study.md` and `v0.1-body-profile.md`: Observe, Study, the observation profile, the closest-approach prediction, the Surveyed and Characterized reward shares.
+        3. **The sky** — `v0.1-sky-sectors.md`: sky sectors, levels 2–3 and buying them, sector history, balancing.
         - In parallel: `v0.1-contract-filter.md`.
     - The clickable KSC Observatory building moved to v0.3: in v0.1 everything lives in the Observatory window.
 - **v0.2 - Hubble:** discovery telescope parts (orbital), needed for faint bodies (in stock: Eeloo and the small moons). Each telescope is an instrument with its own reach (from its aperture, above the atmosphere), its own thread and its position: a telescope sent to another planet surveys that planet's surroundings. Groups of instruments, tech tree placement. To decide then: pointing and power, a member lost during an activity, whether results need a connection home.
@@ -135,12 +135,12 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 
 ## Phase 2 — Deep Sky (what no other mod does)
 
-- **v0.4 - Kepler:** core loop for Deep Sky Observation (sky regions, anomalies, Focused Observation, Object Characterization).
-- **v0.5 - VLA:** ground observatory capability (base parts, Kerbal Konstructs interop).
+- **v0.4 - Kepler:** core loop for Deep Sky Observation (sky regions, anomalies, Focused Observation, Object Characterization). Anomalies are a new target kind of the v0.1 survey rules (see `docs/decisions.md`). To decide then: gradual science (a sequence of short activities, or activities with progress milestones).
+- **v0.5 - VLA:** ground observatory capability (base parts, Kerbal Konstructs interop). Ground bases are instruments with a position on a body's surface, like the KSC. Radio instruments may need a reach per observation type instead of the single optical reach.
 
 *Solid Alpha phase - move from core building to work on public feedback and enrichment of existing features*
 
-- **v0.6 - Gaia:** deepen deep sky loop - more observable entities, star diversity, new observatory UI (full screen), sky map.
+- **v0.6 - Gaia:** deepen deep sky loop - more observable entities, star diversity, new observatory UI (full screen), sky map. The sky map needs a two-dimensional region kind; star diversity may need star luminosity in the magnitude.
 
 ## Phase 3 — Interop & expansion
 

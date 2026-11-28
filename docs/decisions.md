@@ -363,3 +363,13 @@ Surveyed is reached by Observe, and the full biome list is not in v0.1.
 **Why:** the design grew past what one early-alpha step can carry; each slice can be built, tested in game and
 judged on its own. Writing the guide alongside the rules is a check: a rule that needs more than two sentences to
 explain is too complex for the game.
+
+## 2026-11-28 — Surveys evaluate observable targets in regions, not bodies in sectors
+Core's survey rules work on observable targets (id, kind, discovery state, eligibility, region at a time, magnitude
+seen from an observer) and on regions (does this target lie in me at this time). In v0.1 the only target kind is the
+celestial body and the region kinds are a planetary system's surroundings and an ecliptic-longitude sector. Spec:
+`docs/specs/v0.1-survey-surroundings.md`, "Shaped for later versions".
+**Why:** checked against the later roadmap. Deep-sky anomalies (v0.4) are not celestial bodies (no orbit, parent or
+sphere of influence, a state of their own), and the sky map (v0.6) needs two-dimensional regions; rules written for
+bodies in longitude bands would have to be rewritten then. Written this way, both are new kinds under the same rules.
+Left for later, recorded in the roadmap: a reach per observation type (radio, v0.5) and gradual science (v0.4).
