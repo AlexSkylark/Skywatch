@@ -194,7 +194,7 @@ after each block.
       sharp, and clicks land on the row under the mouse (the window is scaled with `GUI.matrix`; if text blurs or clicks miss, note it: the
       fallback is scaling fonts and the rect instead).
 - [ ] Clicks that land on stock uGUI *under* the window (Tracking Station vessel list, KSC Quit button) still reach
-      it: a known IMGUI limit. The window opens on the right side to avoid them; note it if it ever covers them.
+      it: a known IMGUI limit. The window opens centred; drag it aside if it covers something you need.
 - [ ] `bash tools/check-release.sh` → every line `ok`.
 
 ## v0.1 — Galileo
@@ -204,6 +204,9 @@ Spec: `docs/specs/v0.1-survey-surroundings.md`. DevWindow helpers (Debug): **Obs
 activity now** (the activity completes on the next frame) and **Log survey odds** (one `[DEV] Odds: <body> mag=…
 margin=… chance=… candidate=… inSpaceHigh=… recovery=…` line per Unknown body of the surroundings; it names hidden
 bodies, so it exists only in Debug). Settings: `docs/settings.md`.
+- [x] Window layout: on first open it is centred on screen and wider; survey button with cost beside it; **Observation
+      log** and **How it works** side by side; **Close** centred. Both sections open: nothing is cut off. Also at a
+      larger UI scale.
 - [x] Startup log: no `[Skywatch] Settings:` warnings with the shipped `Settings.cfg`.
 - [x] **New Career game**, Space Center, Observatory window: panel shows "Observatory level 1", "Reaches magnitude 1 ·
       Speed 1×", "Confirms up to 1 object per survey", and the button **Survey the surroundings of Kerbin** with

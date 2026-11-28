@@ -23,8 +23,12 @@ namespace Skywatch.Observatory
     {
         private const string LockId = "SkywatchObservatoryWindow";
         private const int WindowId = 0x5357_0002; // "SW" + 2
-        private const float WindowWidth = 340f;
+        private const float WindowWidth = 520f;
         private const float WindowHeight = 600f;
+        // Footer toggles share one row; the survey and Close buttons keep a fixed width instead of stretching.
+        private const float ToggleButtonWidth = WindowWidth / 2f - 20f;
+        private const float SurveyButtonWidth = 320f;
+        private const float CloseButtonWidth = 160f;
         private const float RebuildIntervalSeconds = 5f;
         private const float PanelIntervalSeconds = 1f;
 
@@ -441,9 +445,9 @@ namespace Skywatch.Observatory
                 var s = Scale;
                 if (_windowRect.x < 0f)
                 {
-                    // First open: right side, below the toolbar, away from the vessel list and the Quit button.
-                    _windowRect.x = Screen.width / s - WindowWidth - 60f;
-                    _windowRect.y = 90f;
+                    // First open: centre of the screen (the clamp below handles screens smaller than the window).
+                    _windowRect.x = Mathf.Max(0f, (Screen.width / s - WindowWidth) / 2f);
+                    _windowRect.y = Mathf.Max(0f, (Screen.height / s - WindowHeight) / 2f);
                     _rectScale = s;
                 }
                 else if (!Mathf.Approximately(s, _rectScale))
@@ -529,7 +533,13 @@ namespace Skywatch.Observatory
             if (!_discoveryOff)
             {
                 GUILayout.Space(6f);
-                _showLog = GUILayout.Toggle(_showLog, ObservatoryText.ObservationLog, GUI.skin.button);
+                GUILayout.BeginHorizontal();
+                _showLog = GUILayout.Toggle(_showLog, ObservatoryText.ObservationLog, GUI.skin.button,
+                    GUILayout.Width(ToggleButtonWidth));
+                GUILayout.FlexibleSpace();
+                _showHow = GUILayout.Toggle(_showHow, ObservatoryText.HowItWorks, GUI.skin.button,
+                    GUILayout.Width(ToggleButtonWidth));
+                GUILayout.EndHorizontal();
                 if (_showLog)
                 {
                     _logScroll = GUILayout.BeginScrollView(_logScroll, GUILayout.Height(WindowHeight * 0.25f));
@@ -537,7 +547,6 @@ namespace Skywatch.Observatory
                     for (var i = 0; i < _logLines.Count; i++) GUILayout.Label(_logLines[i], _noteStyle);
                     GUILayout.EndScrollView();
                 }
-                _showHow = GUILayout.Toggle(_showHow, ObservatoryText.HowItWorks, GUI.skin.button);
                 if (_showHow)
                 {
                     for (var i = 0; i < ObservatoryText.HowItWorksLines.Length; i++)
@@ -546,7 +555,11 @@ namespace Skywatch.Observatory
             }
 
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(ObservatoryText.Close)) Close();
+            GUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(ObservatoryText.Close, GUILayout.Width(CloseButtonWidth))) Close();
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
             GUI.DragWindow();
         }
 
@@ -567,15 +580,18 @@ namespace Skywatch.Observatory
             }
             else if (_surveyLabel != null)
             {
+                // Button with its cost and duration (or why it is disabled) beside it.
+                GUILayout.BeginHorizontal();
                 var enabled = GUI.enabled;
                 GUI.enabled = _surveyReason == null;
-                if (GUILayout.Button(_surveyLabel) && SurveyController.Instance != null)
+                if (GUILayout.Button(_surveyLabel, GUILayout.Width(SurveyButtonWidth)) && SurveyController.Instance != null)
                 {
                     SurveyController.Instance.StartSurvey();
                     _nextPanel = 0f;
                 }
                 GUI.enabled = enabled;
-                GUILayout.Label(_surveyReason ?? _surveyDetail, _noteStyle);
+                GUILayout.Label(_surveyReason ?? _surveyDetail, _noteStyle, GUILayout.ExpandWidth(true));
+                GUILayout.EndHorizontal();
             }
             else if (_surveyReason != null)
             {
