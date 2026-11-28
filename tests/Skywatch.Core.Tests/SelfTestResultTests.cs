@@ -1,3 +1,4 @@
+#if DEBUG
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Diagnostics;
@@ -75,3 +76,4 @@ namespace Skywatch.Core.Tests
         }
     }
 }
+#endif

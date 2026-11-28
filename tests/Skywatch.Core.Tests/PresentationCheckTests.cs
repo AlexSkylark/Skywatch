@@ -1,3 +1,4 @@
+#if DEBUG
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Discovery;
 using Xunit;
@@ -66,3 +67,4 @@ namespace Skywatch.Core.Tests
         }
     }
 }
+#endif
