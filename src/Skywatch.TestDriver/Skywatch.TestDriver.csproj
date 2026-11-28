@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Development-only plugin that drives KSP for automated in-game tests (tools/autotest.sh).
+    It is not part of the mod: not in the solution, never copied to this repository's GameData.
+    It does nothing unless KSP is started with -skywatch-autotest=<scenario>.
+    Build the solution first: it compiles against the built Skywatch.dll.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>SkywatchTestDriver</AssemblyName>
+    <RootNamespace>Skywatch.TestDriver</RootNamespace>
+    <Version>0.0.1</Version>
+    <KSPBT_CopyDLLsToPluginFolder>false</KSPBT_CopyDLLsToPluginFolder>
+    <KSPBT_ModRoot>$(MSBuildThisFileDirectory)bin/ModRoot</KSPBT_ModRoot>
+    <KSPBT_ModPluginFolder>Plugins</KSPBT_ModPluginFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="KSPBuildTools" Version="1.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Skywatch">
+      <HintPath>../Skywatch/bin/$(Configuration)/net472/Skywatch.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

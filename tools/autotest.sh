@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Run one automated in-game scenario: build, install the test driver, start KSP, wait for it to quit,
+# and collect the screenshots and logs.
+#   bash tools/autotest.sh <scenario>        (smoke, survey)
+# Env: KSP_ROOT (dev install), AUTOTEST_SOURCE_SAVE (save copied for the scenario, default skywatch-career-early),
+#      AUTOTEST_TIMEOUT (seconds, default 720).
+# Only saves named autotest-* are created or overwritten. Refuses to run while KSP is already open.
+
+set -u
+cd "$(dirname "$0")/.."
+REPO="$(pwd)"
+
+SCENARIO="${1:?usage: bash tools/autotest.sh <scenario>}"
+TIMEOUT="${AUTOTEST_TIMEOUT:-720}"
+SOURCE_SAVE="${AUTOTEST_SOURCE_SAVE:-skywatch-career-early}"
+
+[ -n "${KSP_ROOT:-}" ] || { echo "KSP_ROOT is not set." >&2; exit 1; }
+if command -v cygpath >/dev/null 2>&1; then ROOT="$(cygpath -u "$KSP_ROOT")"; else ROOT="$KSP_ROOT"; fi
+[ -f "$ROOT/KSP_x64.exe" ] || { echo "KSP_x64.exe not found in $ROOT" >&2; exit 1; }
+
+ksp_running() { tasklist 2>/dev/null | grep -qi '^KSP_x64\.exe'; }
+if ksp_running; then
+  echo "KSP is already running. Close it first; nothing was changed." >&2
+  exit 1
+fi
+
+echo "== Building"
+dotnet build Skywatch.sln -v quiet -nologo || exit 1
+dotnet build src/Skywatch.TestDriver -v quiet -nologo || exit 1
+DRIVER="$(find src/Skywatch.TestDriver/bin -name SkywatchTestDriver.dll | head -n 1)"
+[ -n "$DRIVER" ] || { echo "Test driver DLL not found." >&2; exit 1; }
+
+echo "== Installing the test driver and the save"
+mkdir -p "$ROOT/GameData/SkywatchTestDriver"
+cp "$DRIVER" "$ROOT/GameData/SkywatchTestDriver/"
+
+rm -rf "$ROOT/saves/autotest-$SCENARIO" "$ROOT/saves/autotest-$SCENARIO"-*
+if [ "$SCENARIO" = "smoke" ]; then
+  SOURCE="$ROOT/saves/$SOURCE_SAVE"
+  [ -f "$SOURCE/persistent.sfs" ] || { echo "Source save not found: $SOURCE" >&2; exit 1; }
+  mkdir -p "$ROOT/saves/autotest-smoke"
+  cp "$SOURCE/persistent.sfs" "$ROOT/saves/autotest-smoke/persistent.sfs"
+fi
+
+OUT="$REPO/.autotest/$SCENARIO"
+rm -rf "$OUT"
+mkdir -p "$OUT"
+if command -v cygpath >/dev/null 2>&1; then OUT_NATIVE="$(cygpath -w "$OUT")"; else OUT_NATIVE="$OUT"; fi
+
+echo "== Starting KSP ($SCENARIO, timeout ${TIMEOUT}s)"
+START=$(date +%s)
+( cd "$ROOT" && exec ./KSP_x64.exe "-skywatch-autotest=$SCENARIO" "-skywatch-out=$OUT_NATIVE" ) &
+PID=$!
+
+while kill -0 "$PID" 2>/dev/null; do
+  if [ $(( $(date +%s) - START )) -ge "$TIMEOUT" ]; then
+    echo "Timeout: stopping the game started by this script."
+    kill "$PID" 2>/dev/null
+    break
+  fi
+  sleep 5
+done
+wait "$PID" 2>/dev/null
+
+echo "== Finished after $(( $(date +%s) - START ))s"
+cp "$ROOT/KSP.log" "$OUT/KSP.log" 2>/dev/null
+
+echo "== Result"
+cat "$OUT/result.txt" 2>/dev/null || echo "FAIL: no result.txt (the driver did not finish)"
+echo "== Self-tests"
+grep -E "SELFTEST" "$OUT/KSP.log" 2>/dev/null | sed "s/.*SELFTEST. //" | sort | uniq -c
+echo "== Files"
+ls "$OUT"
+
+# Failed self-tests, Skywatch errors and exceptions fail the run even when every driver check passed.
+PLAYERLOG="$(cygpath -u "$USERPROFILE")/AppData/LocalLow/Squad/Kerbal Space Program/Player.log"
+cp "$PLAYERLOG" "$OUT/Player.log" 2>/dev/null
+echo "== Problems"
+PROBLEMS="$( { grep -E "\[SELFTEST\] FAIL|\[(ERR|EXC|WRN) [^]]*\] \[Skywatch\]|\[Skywatch\].*Exception" "$OUT/KSP.log"
+               grep -A15 -E "Exception(:|$)" "$OUT/Player.log" | grep -E "^ *(at )?Skywatch[.]"; } 2>/dev/null )"
+[ -n "$PROBLEMS" ] && echo "$PROBLEMS" || echo "none"
+grep -q '^PASS' "$OUT/result.txt" 2>/dev/null && [ -z "$PROBLEMS" ]

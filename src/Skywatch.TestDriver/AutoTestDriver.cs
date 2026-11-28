@@ -1,0 +1,105 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+[assembly: KSPAssemblyDependency("Skywatch", 0, 0)]
+
+namespace Skywatch.TestDriver
+{
+    /// <summary>
+    /// Runs one test scenario from the main menu and quits the game. Active only when KSP is started with
+    /// -skywatch-autotest=&lt;scenario&gt; -skywatch-out=&lt;directory&gt;. Only save folders named autotest-* are touched.
+    /// Writes screenshots and result.txt ("PASS" or "FAIL: reason", then one line per check) to the output directory.
+    /// </summary>
+    [KSPAddon(KSPAddon.Startup.MainMenu, true)]
+    public sealed class AutoTestDriver : MonoBehaviour
+    {
+        private const float WatchdogSeconds = 600f;
+
+        private string _scenario;
+        private float _deadline;
+        private bool _finished;
+        private TestContext _context;
+
+        private void Start()
+        {
+            _scenario = Argument("-skywatch-autotest=");
+            var output = Argument("-skywatch-out=");
+            if (_scenario == null || output == null)
+            {
+                _scenario = null;
+                Destroy(gameObject);
+                return;
+            }
+
+            DontDestroyOnLoad(gameObject);
+            _deadline = Time.realtimeSinceStartup + WatchdogSeconds;
+            _context = new TestContext(output);
+            TestContext.Info($"Scenario '{_scenario}', output in {output}.");
+
+            IEnumerator steps = null;
+            if (_scenario == "smoke") steps = Scenarios.Smoke(_context);
+            else if (_scenario == "survey") steps = Scenarios.Survey(_context);
+
+            if (steps == null) Finish("unknown scenario " + _scenario);
+            else StartCoroutine(Run(steps));
+        }
+
+        private void Update()
+        {
+            // A step that never completes (a dialog, a failed load) must not leave the game running.
+            if (!_finished && _scenario != null && Time.realtimeSinceStartup > _deadline) Finish("timed out");
+        }
+
+        /// <summary>Runs nested steps one frame at a time, so an exception ends the run with its message.</summary>
+        private IEnumerator Run(IEnumerator root)
+        {
+            var stack = new Stack<IEnumerator>();
+            stack.Push(root);
+            while (stack.Count > 0 && !_finished)
+            {
+                object current = null;
+                try
+                {
+                    var top = stack.Peek();
+                    if (!top.MoveNext())
+                    {
+                        stack.Pop();
+                        continue;
+                    }
+                    current = top.Current;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    Finish($"exception in step '{_context.Step}': {e.Message}");
+                    yield break;
+                }
+
+                if (current is IEnumerator nested) stack.Push(nested);
+                else yield return current;
+            }
+            Finish(_context.Failures == 0 ? null : _context.Failures + " check(s) failed");
+        }
+
+        private void Finish(string failure)
+        {
+            if (_finished) return;
+            _finished = true;
+            var result = failure == null ? "PASS" : "FAIL: " + failure;
+            TestContext.Info("Result: " + result);
+            _context?.WriteResult(result);
+            Application.Quit();
+        }
+
+        private static string Argument(string prefix)
+        {
+            foreach (var argument in Environment.GetCommandLineArgs())
+            {
+                if (argument.StartsWith(prefix, StringComparison.Ordinal)) return argument.Substring(prefix.Length);
+            }
+            return null;
+        }
+    }
+}

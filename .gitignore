@@ -57,3 +57,6 @@ project.lock.json
 *.pidb.meta
 *.pdb.meta
 *.mdb.meta
+
+# Automated in-game test output
+.autotest/

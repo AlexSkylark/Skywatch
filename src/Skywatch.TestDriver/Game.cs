@@ -1,0 +1,116 @@
+using System;
+using System.Collections;
+using System.Globalization;
+using System.IO;
+using UnityEngine;
+
+namespace Skywatch.TestDriver
+{
+    /// <summary>Creating, saving, loading and moving between scenes, the way the stock menus do it.</summary>
+    internal static class KspGame
+    {
+        private const string SavePrefix = "autotest-";
+        private const float SettleSeconds = 4f;
+
+        private static int _scenesReady;
+        private static Listener _listener;
+
+        // KSP events take instance methods only: they read the delegate target when subscribing.
+        private sealed class Listener
+        {
+            public void OnSceneReady(GameScenes scene) => _scenesReady++;
+        }
+
+        private static void Listen()
+        {
+            if (_listener != null) return;
+            _listener = new Listener();
+            GameEvents.onLevelWasLoadedGUIReady.Add(_listener.OnSceneReady);
+        }
+
+        private static string PathOf(string folder, string file)
+        {
+            // Every file access goes through here: nothing outside the autotest saves is ever written.
+            if (!folder.StartsWith(SavePrefix, StringComparison.Ordinal))
+                throw new InvalidOperationException("Not an autotest save: " + folder);
+            return Path.Combine(KSPUtil.ApplicationRootPath, "saves/" + folder + "/" + file + ".sfs");
+        }
+
+        public static IEnumerator NewGame(string folder, Game.Modes mode)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(PathOf(folder, "persistent")));
+            HighLogic.SaveFolder = folder;
+            var parameters = GameParameters.GetDefaultParameters(mode, GameParameters.Preset.Normal);
+            var game = GamePersistence.CreateNewGame(folder, mode, parameters, "Squad/Flags/default",
+                GameScenes.SPACECENTER, EditorFacility.VAB);
+            HighLogic.CurrentGame = game;
+            GamePersistence.UpdateScenarioModules(game);
+            GameEvents.onGameNewStart.Fire();
+            yield return Await(GameScenes.SPACECENTER, game.Start);
+        }
+
+        public static void Save(string file = "persistent")
+        {
+            PathOf(HighLogic.SaveFolder, file);
+            GamePersistence.SaveGame(file, HighLogic.SaveFolder, SaveMode.OVERWRITE);
+        }
+
+        /// <summary>The same sequence the main menu's load dialog runs.</summary>
+        public static IEnumerator Load(string folder, string file = "persistent")
+        {
+            PathOf(folder, file);
+            var node = GamePersistence.LoadSFSFile(file, folder);
+            var game = node != null ? GamePersistence.LoadGameCfg(node, folder, true, false) : null;
+            if (game == null) throw new InvalidOperationException($"Could not load {folder}/{file}");
+            HighLogic.CurrentGame = game;
+            HighLogic.SaveFolder = folder;
+            GamePersistence.UpdateScenarioModules(game);
+            GamePersistence.SaveGame(game, "persistent", folder, SaveMode.OVERWRITE);
+            GameEvents.onGameStatePostLoad.Fire(node);
+            yield return Await(GameScenes.SPACECENTER, game.Start);
+        }
+
+        /// <summary>Saves, as leaving a scene does in stock, and loads another scene.</summary>
+        public static IEnumerator GoTo(GameScenes scene)
+        {
+            Save();
+            Action load;
+            if (scene == GameScenes.EDITOR) load = () => EditorDriver.StartEditor(EditorFacility.VAB);
+            else load = () => HighLogic.LoadScene(scene);
+            yield return Await(scene, load);
+        }
+
+        private static IEnumerator Await(GameScenes scene, Action load)
+        {
+            Listen();
+            var before = _scenesReady;
+            load();
+            while (_scenesReady == before || HighLogic.LoadedScene != scene) yield return null;
+            yield return new WaitForSecondsRealtime(SettleSeconds);
+        }
+
+        /// <summary>
+        /// Edits the saved Skywatch data of the current autotest game and reloads it. <paramref name="edit"/> gets the
+        /// SkywatchScenario node of persistent.sfs.
+        /// </summary>
+        public static IEnumerator RewriteSkywatchData(Action<ConfigNode> edit)
+        {
+            var folder = HighLogic.SaveFolder;
+            Save();
+            var path = PathOf(folder, "persistent");
+            var root = ConfigNode.Load(path);
+            ConfigNode scenario = null;
+            foreach (var node in root.GetNode("GAME").GetNodes("SCENARIO"))
+            {
+                if (node.GetValue("name") == "SkywatchScenario") scenario = node;
+            }
+            if (scenario == null) throw new InvalidOperationException("The save has no Skywatch data.");
+            edit(scenario);
+            root.Save(path);
+            yield return Load(folder);
+        }
+
+        public static IEnumerator SetGameSeed(ulong seed) => RewriteSkywatchData(scenario =>
+            scenario.GetNode("OBSERVATORY").SetValue("gameSeed", seed.ToString(CultureInfo.InvariantCulture), true));
+    }
+}

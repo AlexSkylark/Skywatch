@@ -1,0 +1,283 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Skywatch.Core.Discovery;
+using Skywatch.Core.Survey;
+using Skywatch.Dev.SelfTests;
+using Skywatch.Observatory;
+using UnityEngine;
+
+namespace Skywatch.TestDriver
+{
+    /// <summary>
+    /// The scenarios. They act through the same methods the mod's buttons call and check the resulting game state.
+    /// Written for the stock system (they are tests, so stock names are fine here).
+    /// </summary>
+    internal static class Scenarios
+    {
+        private static SkywatchScenario Mod => SkywatchScenario.Instance;
+        private static ObservatoryState Observatory => SkywatchScenario.Instance.Observatory;
+        private static double Now => Planetarium.GetUniversalTime();
+        private static double Funds => Funding.Instance != null ? Funding.Instance.Funds : 0;
+        private static double Science => ResearchAndDevelopment.Instance != null ? ResearchAndDevelopment.Instance.Science : 0;
+        private static double Reputation_ => Reputation.Instance != null ? Reputation.Instance.reputation : 0;
+
+        /// <summary>Main menu, a copy of an existing save, one screenshot.</summary>
+        public static IEnumerator Smoke(TestContext test)
+        {
+            test.Begin("load a save");
+            yield return new WaitForSecondsRealtime(3f);
+            yield return KspGame.Load("autotest-smoke");
+            test.Check(Mod != null, "the Skywatch scenario is loaded");
+            yield return test.Screenshot("space-center");
+        }
+
+        /// <summary>Slice 1 of v0.1: the survey of the surroundings.</summary>
+        public static IEnumerator Survey(TestContext test)
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            yield return Career(test);
+            yield return OtherScenes(test);
+            yield return ScienceMode(test);
+            yield return Sandbox(test);
+            yield return OldSave(test);
+        }
+
+        private static IEnumerator Career(TestContext test)
+        {
+            test.Begin("career: new game");
+            yield return KspGame.NewGame("autotest-survey-career", Game.Modes.CAREER);
+            // Activity 1 is cancelled, 2 must fail its roll (empty report), 3 must succeed.
+            var candidates = Candidates();
+            test.Check(candidates.SequenceEqual(new[] { "Minmus" }), "the only candidate is the hidden home moon: " + string.Join(", ", candidates.ToArray()));
+            yield return KspGame.SetGameSeed(FindSeed(s => !Passes(s, 2, candidates) && Passes(s, 3, candidates)));
+
+            test.Check(Observatory.Level == 1 && Observatory.Activities.Count == 0 && Observatory.Log.Count == 0, "level 1, nothing running, empty log");
+            test.Check(SurveyController.SurveyCost(Mod) == 1000, "survey costs 1000 funds");
+            Funding.Instance.AddFunds(50000, TransactionReasons.Cheating);
+            yield return OpenWindow(test, false, false);
+            yield return test.Screenshot("career-window");
+
+            test.Begin("career: cancel");
+            var funds = Funds;
+            SurveyController.Instance.StartSurvey();
+            var activity = Observatory.Activities.FirstOrDefault();
+            if (!test.Check(activity != null, "survey started")) yield break;
+            test.Check(Near(funds - Funds, 1000), "1000 funds charged");
+            test.Check(activity.AlarmId != 0 && AlarmClockScenario.AlarmExists(activity.AlarmId), "alarm created");
+            yield return new WaitForSecondsRealtime(2f);
+            yield return test.Screenshot("career-running");
+            var alarm = activity.AlarmId;
+            SurveyController.Instance.Cancel(activity);
+            yield return new WaitForSecondsRealtime(1f);
+            test.Check(Observatory.Activities.Count == 0 && Observatory.Log.Count == 0, "cancelled: nothing running, no report");
+            test.Check(Near(funds - Funds, 1000), "no refund");
+            test.Check(!AlarmClockScenario.AlarmExists(alarm), "alarm removed");
+            yield return test.Screenshot("career-cancelled");
+
+            test.Begin("career: failed roll");
+            var science = Science;
+            SurveyController.Instance.StartSurvey();
+            yield return FinishNow(test, 1);
+            var report = Observatory.Log[0];
+            test.Check(report.Lines.Count == 0 && report.FaintSignals, "empty report with faint signals");
+            test.Check(Near(Science, science), "no science");
+            CheckText(test, report, "Nothing new brighter than magnitude 1", "Faint traces near the limit");
+            test.Check(ReportText.ClosingsOf(ReportOutcome.NothingNew).Any(c => ReportText.Lines(report).Contains(c)), "nothing-new closing");
+
+            test.Begin("career: discovery by warping, quickload gives the same report");
+            SurveyController.Instance.StartSurvey();
+            yield return new WaitForSecondsRealtime(1f);
+            KspGame.Save("quicksave");
+            science = Science;
+            var reputation = Reputation_;
+            yield return WarpToEnd(test);
+            report = Observatory.Log[0];
+            test.Check(report.Lines.Count == 1 && report.Lines[0].BodyName == "Minmus", "Minmus confirmed");
+            test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Resolved, "Minmus is Resolved");
+            test.Check(report.Science > 0 && Near(Science - science, report.Science), "science added as reported: " + report.Science);
+            test.Check(report.Reputation > 0 && Reputation_ > reputation, "reputation added: " + report.Reputation);
+            CheckText(test, report, "4 days apart", "Minmus, very bright: ", "Kerbin", " reputation.");
+            test.Check(ReportText.ClosingsOf(ReportOutcome.FirstDiscovery).Any(c => ReportText.Lines(report).Contains(c)), "first-discovery closing");
+            yield return OpenWindow(test, true, false);
+            yield return test.Screenshot("career-report");
+
+            var text = Text(report);
+            var fundsAfter = Funds;
+            yield return KspGame.Load("autotest-survey-career", "quicksave");
+            test.Check(Observatory.Activities.Count == 1 && Mod.Ledger.Get("Minmus") == DiscoveryState.Unknown, "quickload: running again, Minmus hidden");
+            yield return WarpToEnd(test);
+            test.Check(Text(Observatory.Log[0]) == text, "same report text after quickload");
+            test.Check(Near(Funds, fundsAfter), "funds charged once");
+
+            test.Begin("career: reload keeps the log, second survey finds nothing");
+            KspGame.Save();
+            yield return KspGame.Load("autotest-survey-career");
+            test.Check(Text(Observatory.Log[0]) == text, "same report text after reload");
+            SurveyController.Instance.StartSurvey();
+            yield return FinishNow(test, 1);
+            test.Check(Observatory.Log[0].Lines.Count == 0, "second survey confirms nothing");
+
+            test.Begin("career: window sections and larger UI scale");
+            yield return OpenWindow(test, true, true);
+            yield return test.Screenshot("window-all-sections");
+            var scale = GameSettings.UI_SCALE;
+            GameSettings.UI_SCALE = 1.4f;
+            yield return new WaitForSecondsRealtime(1f);
+            yield return test.Screenshot("window-ui-scale-140");
+            GameSettings.UI_SCALE = scale;
+            CloseWindow();
+        }
+
+        private static IEnumerator OtherScenes(TestContext test)
+        {
+            foreach (var scene in new[] { GameScenes.TRACKSTATION, GameScenes.EDITOR })
+            {
+                test.Begin("completion in " + scene);
+                SurveyController.Instance.StartSurvey();
+                var reports = Observatory.Log.Count;
+                yield return KspGame.GoTo(scene);
+                test.Check(Observatory.Activities.Count == 1, "still running after the scene change");
+                yield return FinishNow(test, 0);
+                yield return new WaitForSecondsRealtime(3f);
+                test.Check(Observatory.Activities.Count == 0, "completed");
+                test.Check(Observatory.Log.Count == Math.Min(reports + 1, ObservatoryState.LogCapacity), "exactly one new report");
+                if (scene == GameScenes.TRACKSTATION)
+                {
+                    SelfTestRunner.Instance.RunAll();
+                    yield return test.Screenshot("tracking-station");
+                    yield return OpenWindow(test, true, false);
+                    yield return test.Screenshot("tracking-station-window");
+                    CloseWindow();
+                }
+                yield return KspGame.GoTo(GameScenes.SPACECENTER);
+            }
+            SelfTestRunner.Instance.RunAll();
+        }
+
+        private static IEnumerator ScienceMode(TestContext test)
+        {
+            test.Begin("science mode");
+            yield return KspGame.NewGame("autotest-survey-science", Game.Modes.SCIENCE_SANDBOX);
+            var candidates = Candidates();
+            yield return KspGame.SetGameSeed(FindSeed(s => Passes(s, 1, candidates)));
+            test.Check(SurveyController.SurveyCost(Mod) == 0, "survey is free");
+            yield return OpenWindow(test, false, false);
+            yield return test.Screenshot("science-window");
+            var science = Science;
+            SurveyController.Instance.StartSurvey();
+            yield return FinishNow(test, 1);
+            var report = Observatory.Log[0];
+            test.Check(report.Lines.Count == 1 && Science > science && report.Reputation == 0, "discovery pays science only");
+            CheckText(test, report, " science.");
+            CloseWindow();
+        }
+
+        private static IEnumerator Sandbox(TestContext test)
+        {
+            test.Begin("sandbox");
+            yield return KspGame.NewGame("autotest-survey-sandbox", Game.Modes.SANDBOX);
+            test.Check(SurveyController.WhyNotSurvey(Mod) == ObservatoryText.DiscoveryOff, "no survey: discovery is off");
+            yield return OpenWindow(test, false, false);
+            yield return test.Screenshot("sandbox-window");
+            CloseWindow();
+        }
+
+        private static IEnumerator OldSave(TestContext test)
+        {
+            test.Begin("a v0.01 save (no Observatory data)");
+            yield return KspGame.NewGame("autotest-survey-old", Game.Modes.CAREER);
+            yield return KspGame.RewriteSkywatchData(scenario =>
+            {
+                scenario.RemoveNode("OBSERVATORY");
+                scenario.GetNode("BODIES").SetValue("Duna", "Surveyed", true);
+            });
+            test.Check(Observatory.Level == 1 && Observatory.Activities.Count == 0 && Observatory.Log.Count == 0, "level 1, nothing running, empty log");
+            test.Check(Mod.Ledger.Get("Duna") == DiscoveryState.Surveyed, "the saved body state is kept");
+            test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Unknown, "Minmus still hidden");
+        }
+
+        // ---------------- Helpers ----------------
+
+        private static IList<string> Candidates()
+        {
+            var system = new HomeSystem(Mod.Hierarchy, SkywatchScenario.DescribeBodies());
+            return system.Surroundings(SurveyController.HomePlanet(Mod))
+                .Where(name => Mod.Ledger.Get(name) == DiscoveryState.Unknown).ToList();
+        }
+
+        /// <summary>Whether every candidate would pass a 95% roll in the given activity.</summary>
+        private static bool Passes(ulong gameSeed, long activity, IList<string> candidates) =>
+            candidates.All(name => StableHash.Roll(StableHash.ActivitySeed(gameSeed, activity), name) < 0.95);
+
+        private static ulong FindSeed(Func<ulong, bool> wanted)
+        {
+            for (ulong seed = 1; seed < 100000; seed++)
+            {
+                if (wanted(seed)) return seed;
+            }
+            throw new InvalidOperationException("No game seed gives the wanted rolls.");
+        }
+
+        private static IEnumerator FinishNow(TestContext test, int expectedNewReports)
+        {
+            var activity = Observatory.Activities.FirstOrDefault();
+            if (!test.Check(activity != null, "a survey is running")) yield break;
+            SurveyController.Instance.FinishNow();
+            yield return Until(() => Observatory.Activities.Count == 0, 15f);
+            if (expectedNewReports > 0) test.Check(Observatory.Activities.Count == 0, "survey completed");
+            yield return new WaitForSecondsRealtime(1f);
+        }
+
+        /// <summary>Warps past the end of the survey: its alarm must stop the warp there.</summary>
+        private static IEnumerator WarpToEnd(TestContext test)
+        {
+            var activity = Observatory.Activities.FirstOrDefault();
+            if (!test.Check(activity != null, "a survey is running")) yield break;
+            var end = activity.EndUT;
+            var day = KSPUtil.dateTimeFormatter.Day;
+            TimeWarp.fetch.WarpTo(end + 3 * day);
+            yield return Until(() => Observatory.Activities.Count == 0, 90f);
+            test.Check(Observatory.Activities.Count == 0, "completed by warping");
+            yield return test.Screenshot("warp-completed");
+            yield return new WaitForSecondsRealtime(5f);
+            test.Check(TimeWarp.CurrentRate <= 1.01f, "warp stopped, rate " + TimeWarp.CurrentRate);
+            test.Check(Now - end < 0.5 * day, $"stopped near the end: {(Now - end) / day:0.00} days after");
+            TimeWarp.SetRate(0, true, false);
+        }
+
+        private static IEnumerator Until(Func<bool> condition, float seconds)
+        {
+            var until = Time.realtimeSinceStartup + seconds;
+            while (!condition() && Time.realtimeSinceStartup < until) yield return null;
+        }
+
+        private static IEnumerator OpenWindow(TestContext test, bool log, bool how)
+        {
+            var window = ObservatoryWindow.Instance;
+            if (!test.Check(window != null && window.Button != null, "Observatory button present")) yield break;
+            window.ShowSections(log, how);
+            if (!window.IsOpen) window.Button.SetTrue();
+            yield return new WaitForSecondsRealtime(1.5f);
+        }
+
+        private static void CloseWindow()
+        {
+            var window = ObservatoryWindow.Instance;
+            if (window != null && window.IsOpen && window.Button != null) window.Button.SetFalse();
+        }
+
+        private static string Text(SurveyReport report) =>
+            ReportText.Header(report) + "\n" + string.Join("\n", ReportText.Lines(report).ToArray());
+
+        private static void CheckText(TestContext test, SurveyReport report, params string[] expected)
+        {
+            var text = Text(report);
+            foreach (var line in text.Split('\n')) test.Note("| " + line);
+            foreach (var part in expected) test.Check(text.Contains(part), "report contains \"" + part + "\"");
+        }
+
+        private static bool Near(double a, double b) => Math.Abs(a - b) < 0.05;
+    }
+}

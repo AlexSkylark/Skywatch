@@ -105,6 +105,13 @@ namespace Skywatch.Observatory
 
         internal bool IsOpen => _open;
 
+        /// <summary>Opens or closes the collapsible sections (the automated in-game tests screenshot them).</summary>
+        internal void ShowSections(bool observationLog, bool howItWorks)
+        {
+            _showLog = observationLog;
+            _showHow = howItWorks;
+        }
+
         private void Awake()
         {
             Instance = this;
