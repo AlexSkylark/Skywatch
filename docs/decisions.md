@@ -425,3 +425,55 @@ its own `autotest-*` saves, calls the same methods the mod's buttons call, check
 quits. The mod only grants it `InternalsVisibleTo`.
 **Why:** manual runs cost too much development time. Driving from inside the game is deterministic (fixed game seeds)
 and does not depend on screen coordinates; a separate assembly also tests the Release build unchanged.
+
+## 2026-11-28 — Observe and Study: reach checked at the start, no roll, duration fixed then
+Observe and Study start only when the body is within reach now; the margin at the start fixes the duration and nothing
+is re-checked at the end. Margin factor: 2.5× at the limit, falling linearly to 1× at 2 magnitudes below the reach.
+Costs are flat (1,000 / 2,000 funds in Career at every level); levels make them faster, not cheaper. Spec:
+`docs/specs/v0.1-observe-study.md`.
+**Why:** a started activity that can still fail at the end would be a hidden roll, which the roadmap rules out for these
+two steps. The player already pays for the risk in time near the limit; the closest-approach line tells when to wait.
+
+## 2026-11-28 — A moon advances only when its parent is visible at the stage it would reach
+A moon can be Observed only when its planet is visible Surveyed or above, and Studied only when it is Characterized;
+the reason names the planet's step. Stars and roots always pass.
+**Why:** visibility is capped by the parent, so advancing a moon ahead of its planet would charge the player for a
+result that does not show. It also keeps the order of the fiction (the planet's orbit is charted before its moons').
+
+## 2026-11-28 — Study duration uses the body's own orbital period
+`max(30 days × √(P / Y), 10 days) × margin factor ÷ speed`, with `P` the body's own period around its parent (a moon's
+around its planet), `Y` the home planet's year; an invalid `P` uses `Y`. Most moons take the 10-day minimum.
+**Why:** studying a moon means following it around its planet, which is quick; using the planet's period would make
+every moon of an outer planet as slow as the planet without a physical reason, and moons are already gated by the
+planet's own Study.
+
+## 2026-11-28 — The Study's science is a stock science subject; Observe uses AddScience
+The Characterized share is recorded as one `ScienceSubject` per body (experiment `skywatchStudy`, no part), titled
+"Observatory study of <body>", with its cap equal to the amount Core computes from the settings; a body pays at most
+what its subject has left. The Surveyed share is added with `AddScience`, like the Resolved share. If no clean way to
+credit a subject without a vessel exists, the Study falls back to `AddScience` and that is recorded here.
+**Why:** the Study is described as "one science result"; putting it in the R&D archive makes it one, and the subject's
+cap enforces "not repeatable" with the game's own bookkeeping. The amount stays Skywatch's (one source of truth in
+`Settings.cfg`), and a later CactEye integration can check the same subject to avoid double science (v0.8).
+
+## 2026-11-28 — One activity per instrument across kinds; activities whose target moves on are stopped
+Survey, Observe and Study share the instrument's single thread: a running Study blocks surveys. A body is the target of
+at most one activity. If the target's state changes by other means during Observe or Study (vessel rule, DevWindow,
+another mod), the activity is stopped at once: no refund, no reward, a short log entry.
+**Why:** the thread rule is the instrument model of 2026-11-28; telescopes (v0.2) add threads instead of queues.
+Letting a stopped activity run to its end would hold the instrument for nothing and pay for a stage already reached.
+
+## 2026-11-28 — The next closest approach: alignment around the lowest common ancestor, magnitude from real positions
+Core picks the two bodies whose motion dominates the distance (the children of the lowest common ancestor of the
+observer and the target) and predicts their next alignment from periods and current longitudes, or the next periapsis
+when one body orbits the other. The KSP layer computes the magnitude at that time with `getTruePositionAtUT`. Shown as
+"best: magnitude M in N days" or "near its brightest"; never for Unknown bodies.
+**Why:** analytic and pack-safe, as decided; computing the magnitude from real positions keeps the displayed number
+true for that date even when eccentricity shifts the real minimum by a few days. Moons of other planets follow their
+planet's alignment, which is what makes them brighter in reality too.
+
+## 2026-11-28 — Observe reports store the profile they showed
+An Observe report saves the profile values it displayed (code inputs, prominent terrain and share, flags); the body
+details always derive the current profile.
+**Why:** a report is a record and must read the same on reload; the profile itself stays derived and unsaved, as
+decided on 2026-11-27, so the scale can still change without breaking saves.

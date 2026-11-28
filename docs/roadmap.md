@@ -8,7 +8,7 @@
         - celestial bodies go through these stages of discovery:
             - **Unknown** → hidden from player entirely (before being picked up by wide scan)
             - **Resolved** → name revealed, orbit (only orbit) shown in tracking station
-            - **Surveyed** → body appears on tracking station. Observation profile: classification code (type, size relative to the home world, atmosphere/ocean) + prominent biome (see `docs/specs/v0.1-body-profile.md`). At this point, telescopes can be committed to a **Study** of it: a single science result (not repeatable per situation or biome) that also characterizes it. A Characterized planet makes its moons easier to detect.
+            - **Surveyed** → body appears on tracking station. Observation profile: classification code (type, size relative to the home world, atmosphere/ocean) + prominent biome (see `docs/specs/v0.1-body-profile.md`). At this point, telescopes can be committed to a **Study** of it: a single science result (not repeatable per situation or biome, recorded in the game's science archive) that also characterizes it. A Characterized planet makes its moons easier to detect.
             - **Characterized** → body appears on flight mode, meaning player can send vessels there, science multipliers switch on, etc. Reached by a Study, or by a vessel entering the body's sphere of influence
         - faint bodies (small, far from the observer or far from their star) need extra infrastructure (space telescopes, telescopes sent to other planets, ground observatories). See "Discovery loop".
     - *Deep Sky Observation*
@@ -67,8 +67,8 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 | Step | Activity | Possible when | Effect of the margin (reach − magnitude) |
 |---|---|---|---|
 | Unknown → Resolved | **Survey** the surroundings or a sky sector | parent visible Surveyed or above; body in the surveyed region; within reach | chance: 50% at the limit, 95% from 2 below; +1.5 for a moon of a Characterized planet |
-| Resolved → Surveyed | **Observe** the body | within reach now | duration: longer near the limit |
-| Surveyed → Characterized | **Study** the body (science) | within reach now | duration: longer near the limit; grows with the orbital period |
+| Resolved → Surveyed | **Observe** the body | within reach at the start; parent visible Surveyed or above | duration: longer near the limit |
+| Surveyed → Characterized | **Study** the body (science) | within reach at the start; parent visible Characterized | duration: longer near the limit; grows with the body's own orbital period |
 
 - **Fiction:** Resolved means "orbit determined", not "first seen". Bright planets were wandering lights the
   kerbals always saw; the Observatory is what turns them into places.
