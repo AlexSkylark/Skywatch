@@ -24,8 +24,9 @@ namespace Skywatch.Dev.SelfTests
             {
                 var sentences = ReportText.SentencesOf(set);
                 Check(set.ToString(), sentences, offenders);
-                if (set != VariantSet.OrbitMoon && set != VariantSet.OrbitPlanet) continue;
-                var placeholder = set == VariantSet.OrbitMoon ? "{parent}" : "{star}";
+                var moon = set == VariantSet.OrbitMoon || set == VariantSet.StudyMoon;
+                if (!moon && set != VariantSet.OrbitPlanet && set != VariantSet.StudyPlanet) continue;
+                var placeholder = moon ? "{parent}" : "{star}";
                 for (var i = 0; i < sentences.Length; i++)
                 {
                     if (sentences[i] != null && !sentences[i].Contains(placeholder))
@@ -35,6 +36,8 @@ namespace Skywatch.Dev.SelfTests
             Check("first discovery closing", ReportText.ClosingsOf(ReportOutcome.FirstDiscovery), offenders);
             Check("discovery closing", ReportText.ClosingsOf(ReportOutcome.Discovery), offenders);
             Check("nothing new closing", ReportText.ClosingsOf(ReportOutcome.NothingNew), offenders);
+            Check("observe closing", ReportText.ClosingsOfKind(ActivityKinds.Observe), offenders);
+            Check("study closing", ReportText.ClosingsOfKind(ActivityKinds.Study), offenders);
             return SelfTestResult.FailIfAny(Id, "incomplete report text", offenders);
         }
 

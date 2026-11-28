@@ -1,0 +1,591 @@
+using System;
+using System.Collections.Generic;
+using KSP.UI.Screens;
+using Skywatch.Core.Activities;
+using Skywatch.Core.Discovery;
+using Skywatch.Core.Observation;
+using Skywatch.Core.Survey;
+using Skywatch.Visibility;
+using UnityEngine;
+
+namespace Skywatch.Observatory
+{
+    /// <summary>
+    /// Runs Observatory activities: surveys of the surroundings, observations and studies. Added by
+    /// SkywatchScenario.OnAwake in every scene, so Start() runs after OnLoad and an activity completes wherever the
+    /// player is.
+    ///
+    /// Start: charges funds (Career) and creates a stock alarm that stops warp at the end. Completion: a cheap time
+    /// comparison every frame; when due, Core decides, then the activity is removed and its results applied in the same
+    /// step (exactly once). A survey takes every distance at its END time from orbits
+    /// (CelestialBody.getTruePositionAtUT, one pass). A failed evaluation is retried once in a later scene, then
+    /// dropped. An observation or study whose target leaves its source stage by other means is stopped at once.
+    /// </summary>
+    internal sealed class ActivityController : MonoBehaviour
+    {
+        public static ActivityController Instance { get; private set; }
+
+        private static readonly HashSet<string> LoggedPeriodFallback = new HashSet<string>(StringComparer.Ordinal);
+        private static bool _loggedUnavailable;
+
+        private readonly HashSet<long> _failedThisScene = new HashSet<long>();
+        private DiscoveryLedger _ledger;
+
+        /// <summary>Profiles of this scene (biome sampling is cached here).</summary>
+        public BodyProfiles Profiles { get; } = new BodyProfiles();
+
+        private void Awake() => Instance = this;
+
+        private void Start()
+        {
+            try
+            {
+                var scenario = SkywatchScenario.Instance;
+                if (scenario == null) return;
+                _ledger = scenario.Ledger;
+                _ledger.StateChanged += OnStateChanged;
+                // The vessel rule runs while loading, before the activities are read.
+                StopMovedTargets(scenario);
+                StudySubjects.RestoreTitles();
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "ActivityController.Start");
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_ledger != null) _ledger.StateChanged -= OnStateChanged;
+            if (Instance == this) Instance = null;
+        }
+
+        private void OnStateChanged(string bodyName, DiscoveryState oldState, DiscoveryState newState)
+        {
+            try
+            {
+                var scenario = SkywatchScenario.Instance;
+                if (scenario != null) StopMovedTargets(scenario);
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "ActivityController.OnStateChanged");
+            }
+        }
+
+        private void Update()
+        {
+            var scenario = SkywatchScenario.Instance;
+            if (scenario == null || scenario.Observatory == null) return;
+            var activities = scenario.Observatory.Activities;
+            if (activities.Count == 0) return;
+
+            var now = Planetarium.GetUniversalTime();
+            for (var i = 0; i < activities.Count; i++)
+            {
+                var activity = activities[i];
+                if (!activity.IsDue(now) || _failedThisScene.Contains(activity.Number)) continue;
+                if (ActivityKinds.TryGetAction(activity.Kind, out var action)) CompleteOnBody(scenario, activity, action);
+                else CompleteSurvey(scenario, activity);
+                return; // at most one per frame
+            }
+        }
+
+        // ---------------- Queries for the window ----------------
+
+        /// <summary>The planet heading the surroundings the KSC observes; null if the system has none.</summary>
+        public static string HomePlanet(SkywatchScenario scenario)
+        {
+            if (scenario == null || FlightGlobals.fetch == null) return null;
+            var home = FlightGlobals.GetHomeBody();
+            if (home == null) return null;
+            var system = new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies());
+            return system.PlanetOf(home.bodyName);
+        }
+
+        /// <summary>The home planet's orbit radius around its star; 0 if missing (surveys unavailable).</summary>
+        public static double HomeOrbitRadius(SkywatchScenario scenario)
+        {
+            if (scenario == null || FlightGlobals.fetch == null) return 0;
+            return new Sky(scenario).HomeOrbitRadius;
+        }
+
+        public static double SurveyCost(SkywatchScenario scenario)
+        {
+            if (scenario == null || scenario.Mode != GameModeKind.Career) return 0;
+            return SettingsLoader.Current.Level(scenario.Observatory.Level).SurveyCost;
+        }
+
+        public static double SurveyDurationSeconds(SkywatchScenario scenario)
+        {
+            var instrument = KscObservatory.Current().AsInstrument();
+            return SettingsLoader.Current.SurveyBaseDays * KSPUtil.dateTimeFormatter.Day / instrument.Capability.Speed;
+        }
+
+        private static void WarnUnavailable()
+        {
+            if (_loggedUnavailable) return;
+            _loggedUnavailable = true;
+            Log.Warn("Observatory unavailable: the home planet has no orbit radius around a star.");
+        }
+
+        /// <summary>Why a survey cannot start now (one sentence), or null if it can.</summary>
+        public static string WhyNotSurvey(SkywatchScenario scenario)
+        {
+            if (scenario == null) return ObservatoryText.NoGame;
+            if (!DiscoveryDefaults.HidesBodies(scenario.Mode)) return ObservatoryText.DiscoveryOff;
+            if (HomeOrbitRadius(scenario) <= 0)
+            {
+                WarnUnavailable();
+                return ObservatoryText.Unavailable;
+            }
+            if (scenario.Observatory.ActivityOf(KscObservatory.Id) != null) return ObservatoryText.Busy;
+            var cost = SurveyCost(scenario);
+            if (cost > 0 && (Funding.Instance == null || Funding.Instance.Funds < cost)) return ObservatoryText.NotEnoughFunds;
+            return null;
+        }
+
+        /// <summary>Whether an observation or study of a known body can start now.</summary>
+        public static ActionCheck Check(SkywatchScenario scenario, Sky sky, string bodyName, BodyAction action)
+        {
+            var parent = sky.ParentOf(bodyName);
+            var request = new ActionRequest
+            {
+                Action = action,
+                BodyName = bodyName,
+                Mode = scenario.Mode,
+                ObservatoryAvailable = sky.HomeOrbitRadius > 0,
+                IsHomeWorld = sky.Home != null && sky.Home.bodyName == bodyName,
+                IsStar = sky.IsStar(bodyName),
+                ParentIsStar = parent != null && sky.IsStar(parent),
+                Busy = scenario.Observatory.ActivityOf(KscObservatory.Id) != null ||
+                       scenario.Observatory.ActivityTargeting(bodyName) != null,
+                Magnitude = sky.Magnitude(bodyName, Planetarium.GetUniversalTime()),
+                Reach = KscObservatory.Current().Capability.Reach,
+                Funds = Funding.Instance != null ? Funding.Instance.Funds : 0,
+            };
+            var check = ActivityRules.Check(scenario.Ledger, scenario.Hierarchy, request, SettingsLoader.Current);
+            if (check.Block == ActionBlock.Unavailable) WarnUnavailable();
+            return check;
+        }
+
+        public static double Cost(SkywatchScenario scenario, BodyAction action) =>
+            ActivityRules.Cost(action, scenario.Mode, SettingsLoader.Current);
+
+        /// <summary>How long the action would take, started now with this margin.</summary>
+        public static double DurationSeconds(Sky sky, string bodyName, BodyAction action, double? margin)
+        {
+            var speed = KscObservatory.Current().Capability.Speed;
+            var settings = SettingsLoader.Current;
+            double days;
+            if (action == BodyAction.Observe)
+            {
+                days = ActivityRules.ObserveDays(margin, speed, settings);
+            }
+            else
+            {
+                days = ActivityRules.StudyDays(Sky.Period(sky.Body(bodyName)), Sky.Period(sky.HomePlanet), margin, speed,
+                    settings, out var fallback);
+                if (fallback && LoggedPeriodFallback.Add(bodyName))
+                    Log.Warn($"{bodyName} has no usable orbital period; its study counts it as one home year.");
+            }
+            return days * KSPUtil.dateTimeFormatter.Day;
+        }
+
+        // ---------------- Actions ----------------
+
+        public void StartSurvey()
+        {
+            var scenario = SkywatchScenario.Instance;
+            try
+            {
+                if (WhyNotSurvey(scenario) != null) return;
+                var cost = SurveyCost(scenario);
+                var settings = SettingsLoader.Current;
+                var now = Planetarium.GetUniversalTime();
+                var activity = scenario.Observatory.Start(ActivityKinds.SurveySurroundings, HomePlanet(scenario),
+                    new[] { KscObservatory.Current().AsInstrument() }, now, settings.SurveyBaseDays, KSPUtil.dateTimeFormatter.Day);
+                if (activity == null) return;
+                Charge(cost);
+                activity.AlarmId = CreateAlarm(activity);
+                RefreshWindow();
+                Log.Info($"Survey {activity.Number} started: surroundings of {activity.Region}, ends {KSPUtil.PrintDate(activity.EndUT, true)}" +
+                         (cost > 0 ? $", {cost} funds." : "."));
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "StartSurvey");
+            }
+        }
+
+        /// <summary>Starts an observation or study of a body; does nothing if the rules do not allow it.</summary>
+        public void StartOnBody(string bodyName, BodyAction action)
+        {
+            var scenario = SkywatchScenario.Instance;
+            try
+            {
+                if (scenario == null) return;
+                var sky = new Sky(scenario);
+                var check = Check(scenario, sky, bodyName, action);
+                if (!check.Allowed) return;
+
+                var cost = Cost(scenario, action);
+                var now = Planetarium.GetUniversalTime();
+                var activity = scenario.Observatory.StartOnBody(ActivityRules.Kind(action), bodyName,
+                    new[] { KscObservatory.Current().AsInstrument() }, now,
+                    DurationSeconds(sky, bodyName, action, check.Margin), sky.Magnitude(bodyName, now), check.Margin);
+                if (activity == null) return;
+                Charge(cost);
+                activity.AlarmId = CreateAlarm(activity);
+                RefreshWindow();
+                Log.Info($"{Label(activity)} {activity.Number} started: {bodyName}, ends {KSPUtil.PrintDate(activity.EndUT, true)}" +
+                         (cost > 0 ? $", {cost} funds." : "."));
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "Start " + action);
+            }
+        }
+
+        public void Cancel(Activity activity)
+        {
+            var scenario = SkywatchScenario.Instance;
+            if (scenario == null || activity == null) return;
+            if (!scenario.Observatory.Remove(activity)) return;
+            DeleteAlarm(activity);
+            Log.Info($"{Label(activity)} {activity.Number} cancelled.");
+            ScreenMessages.PostScreenMessage(ReportText.CancelledMessage(activity.Kind), 5f, ScreenMessageStyle.UPPER_CENTER);
+            RefreshWindow();
+        }
+
+        private static void Charge(double cost)
+        {
+            if (cost > 0) Funding.Instance.AddFunds(-cost, TransactionReasons.Progression);
+        }
+
+        private static string Label(Activity activity) =>
+            activity.Kind == ActivityKinds.Observe ? "Observe" : activity.Kind == ActivityKinds.Study ? "Study" : "Survey";
+
+        private static void RefreshWindow()
+        {
+            if (ObservatoryWindow.Instance != null) ObservatoryWindow.Instance.MarkDirty();
+        }
+
+        /// <summary>DevWindow: moves every activity so it ends now, keeping its duration (it completes on the next frame).</summary>
+        internal void FinishNow()
+        {
+            var scenario = SkywatchScenario.Instance;
+            if (scenario == null) return;
+            var now = Planetarium.GetUniversalTime();
+            var activities = scenario.Observatory.Activities;
+            for (var i = 0; i < activities.Count; i++)
+                activities[i] = activities[i].WithTimes(now - (activities[i].EndUT - activities[i].StartUT), now);
+            _failedThisScene.Clear();
+        }
+
+        // ---------------- Stop ----------------
+
+        private void StopMovedTargets(SkywatchScenario scenario)
+        {
+            if (scenario.Observatory == null) return;
+            List<Activity> moved = null;
+            foreach (var activity in scenario.Observatory.Activities)
+            {
+                if (!ActivityRules.IsStopped(activity, scenario.Ledger)) continue;
+                if (moved == null) moved = new List<Activity>();
+                moved.Add(activity);
+            }
+            if (moved == null) return;
+            foreach (var activity in moved) Stop(scenario, activity);
+        }
+
+        private static void Stop(SkywatchScenario scenario, Activity activity)
+        {
+            if (!scenario.Observatory.Remove(activity)) return;
+            DeleteAlarm(activity);
+            var report = ActivityReport.Stopped(activity, Planetarium.GetUniversalTime());
+            scenario.Observatory.AddReport(report);
+            Log.Info($"{Label(activity)} {activity.Number} stopped: {activity.TargetBody} was charted by other means.");
+            Announce(report);
+            RefreshWindow();
+        }
+
+        // ---------------- Completion ----------------
+
+        private void CompleteOnBody(SkywatchScenario scenario, Activity activity, BodyAction action)
+        {
+            if (ActivityRules.IsStopped(activity, scenario.Ledger))
+            {
+                Stop(scenario, activity);
+                return;
+            }
+
+            Sky sky;
+            BodyProfile profile = null;
+            string parent;
+            try
+            {
+                sky = new Sky(scenario);
+                parent = sky.ParentOf(activity.TargetBody);
+                if (action == BodyAction.Observe) profile = Profiles.Get(sky, activity.TargetBody);
+            }
+            catch (Exception e)
+            {
+                Failed(scenario, activity, e);
+                return;
+            }
+
+            // Exactly once: remove first, then apply (nothing below can bring the activity back).
+            if (!scenario.Observatory.Remove(activity)) return;
+            DeleteAlarm(activity);
+            var stage = ActivityRules.TargetStage(action);
+            scenario.Ledger.TryAdvance(activity.TargetBody, stage);
+
+            double science = 0;
+            try
+            {
+                science = PayStage(scenario, sky.Body(activity.TargetBody), stage);
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, $"{Label(activity)} {activity.Number} rewards");
+            }
+
+            var report = ActivityReport.ForBody(activity, sky.IsStar(activity.TargetBody), parent,
+                parent != null && sky.IsStar(parent), science, profile);
+            scenario.Observatory.AddReport(report);
+            Log.Info($"{Label(activity)} {activity.Number} complete: {activity.TargetBody} is {stage}, {science} science.");
+            Announce(report);
+            RefreshWindow();
+        }
+
+        private void Failed(SkywatchScenario scenario, Activity activity, Exception e)
+        {
+            activity.FailedAttempts++;
+            _failedThisScene.Add(activity.Number);
+            Log.Exception(e, $"{Label(activity)} {activity.Number} evaluation (attempt {activity.FailedAttempts})");
+            if (activity.FailedAttempts >= 2 && scenario.Observatory.Remove(activity))
+            {
+                DeleteAlarm(activity);
+                Log.Warn($"{Label(activity)} {activity.Number} dropped after two failed evaluations; no results applied.");
+            }
+        }
+
+        private void CompleteSurvey(SkywatchScenario scenario, Activity activity)
+        {
+            SurveyOutcome outcome;
+            try
+            {
+                var targets = BuildTargets(scenario, activity.Region, activity.Instruments, activity.EndUT, out var regionBodies);
+                outcome = SurveyRules.Evaluate(targets, new TargetSetRegion(activity.Region, regionBodies),
+                    activity.Instruments, activity.Seed, SettingsLoader.Current);
+            }
+            catch (Exception e)
+            {
+                Failed(scenario, activity, e);
+                return;
+            }
+
+            // Exactly once: remove first, then apply (nothing below can bring the activity back).
+            if (!scenario.Observatory.Remove(activity)) return;
+            DeleteAlarm(activity);
+
+            var lines = new List<ReportLine>();
+            double science = 0, reputation = 0;
+            var system = new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies());
+            foreach (var confirmed in ReportRules.Order(outcome.Confirmed, scenario.Hierarchy))
+            {
+                if (!scenario.Ledger.TryAdvance(confirmed.Id, DiscoveryState.Resolved)) continue;
+                var parent = scenario.Hierarchy.GetParent(confirmed.Id);
+                lines.Add(new ReportLine(confirmed.Id, parent, confirmed.Magnitude, confirmed.Margin, system.IsStar(parent)));
+                var paid = PayDiscovery(scenario, confirmed.Id);
+                science += paid.Science;
+                reputation += paid.Reputation;
+                Log.Info($"Survey {activity.Number}: orbit determined for {confirmed.Id}.");
+            }
+
+            var result = lines.Count == 0 ? ReportOutcome.NothingNew
+                : scenario.Observatory.AnyDiscovery ? ReportOutcome.Discovery : ReportOutcome.FirstDiscovery;
+            var ids = new List<string>();
+            foreach (var i in activity.Instruments) ids.Add(i.Id);
+            var report = new ActivityReport(activity.EndUT, activity.Kind, activity.Region, ids, lines,
+                outcome.MoreDetected, outcome.FaintSignals, outcome.Reach, result, science, reputation,
+                activity.EndUT - activity.StartUT, activity.Seed);
+            scenario.Observatory.AddReport(report);
+            Log.Info($"Survey {activity.Number} complete: {lines.Count} confirmed, {outcome.MoreDetected} more, faint={outcome.FaintSignals}.");
+            Announce(report);
+            RefreshWindow();
+        }
+
+        /// <summary>
+        /// Survey targets of a region at time <paramref name="ut"/> (the activity's end, or now for the DevWindow odds).
+        /// Reads data of hidden bodies only to hand it to Core.
+        /// </summary>
+        internal static IList<SurveyTarget> BuildTargets(SkywatchScenario scenario, string region,
+            IList<SurveyInstrument> instruments, double ut, out IList<string> regionBodies)
+        {
+            scenario.EnsureAllBodiesKnown();
+            var system = new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies());
+            regionBodies = system.Surroundings(region);
+            var snapshots = Snapshots(system, regionBodies, instruments, ut);
+            var vessels = new HashSet<string>(VesselBodies.Current());
+            var home = FlightGlobals.GetHomeBody();
+            return BodyTargets.Build(scenario.Ledger, scenario.Hierarchy, system, regionBodies,
+                home != null ? home.bodyName : null, vessels, snapshots, instruments,
+                HomeOrbitRadius(scenario), SettingsLoader.Current);
+        }
+
+        /// <summary>Distances at time <paramref name="ut"/>, from orbits, all in one pass (one frame of reference).</summary>
+        private static Dictionary<string, BodySnapshot> Snapshots(HomeSystem system, IList<string> regionBodies,
+            IList<SurveyInstrument> instruments, double ut)
+        {
+            var bodies = new Dictionary<string, CelestialBody>(StringComparer.Ordinal);
+            foreach (var b in FlightGlobals.Bodies)
+            {
+                if (b != null && !bodies.ContainsKey(b.bodyName)) bodies[b.bodyName] = b;
+            }
+
+            var positions = new Dictionary<string, Vector3d>(StringComparer.Ordinal);
+            Vector3d PositionOf(string name)
+            {
+                if (!positions.TryGetValue(name, out var p))
+                {
+                    p = bodies[name].getTruePositionAtUT(ut);
+                    positions[name] = p;
+                }
+                return p;
+            }
+
+            var observerOf = new Dictionary<string, string>(StringComparer.Ordinal);
+            var home = FlightGlobals.GetHomeBody();
+            foreach (var i in instruments)
+                observerOf[i.Id] = i.Id == KscObservatory.Id && home != null ? home.bodyName : null;
+
+            var result = new Dictionary<string, BodySnapshot>(StringComparer.Ordinal);
+            foreach (var name in regionBodies)
+            {
+                if (!bodies.ContainsKey(name)) continue;
+                var star = system.StarOf(name);
+                if (star == null || !bodies.ContainsKey(star)) continue;
+                var position = PositionOf(name);
+                var distances = new Dictionary<string, double>(StringComparer.Ordinal);
+                foreach (var pair in observerOf)
+                {
+                    if (pair.Value == null || !bodies.ContainsKey(pair.Value)) continue;
+                    distances[pair.Key] = (position - PositionOf(pair.Value)).magnitude;
+                }
+                result[name] = new BodySnapshot(name, (position - PositionOf(star)).magnitude, distances);
+            }
+            return result;
+        }
+
+        // ---------------- Rewards ----------------
+
+        private static double ScienceMultiplier()
+        {
+            var career = Career();
+            return career != null ? career.ScienceGainMultiplier : 1;
+        }
+
+        private static GameParameters.CareerParams Career() =>
+            HighLogic.CurrentGame != null && HighLogic.CurrentGame.Parameters != null
+                ? HighLogic.CurrentGame.Parameters.Career : null;
+
+        private static double? ScienceValue(CelestialBody body) =>
+            body != null && body.scienceValues != null ? body.scienceValues.InSpaceHighDataValue : (double?)null;
+
+        /// <summary>The science of the Surveyed (added directly) or Characterized (archived) stage; returns what was added.</summary>
+        private static double PayStage(SkywatchScenario scenario, CelestialBody body, DiscoveryState stage)
+        {
+            if (stage == DiscoveryState.Characterized)
+            {
+                var amount = Rewards.ForStage(stage, ScienceValue(body), scenario.Mode, 1, 1, SettingsLoader.Current);
+                return StudySubjects.Pay(body, amount.Science, ScienceMultiplier());
+            }
+
+            var reward = Rewards.ForStage(stage, ScienceValue(body), scenario.Mode, ScienceMultiplier(), 1,
+                SettingsLoader.Current);
+            if (!(reward.Science > 0) || ResearchAndDevelopment.Instance == null) return 0;
+            ResearchAndDevelopment.Instance.AddScience((float)reward.Science, TransactionReasons.Progression);
+            return reward.Science;
+        }
+
+        private static Reward PayDiscovery(SkywatchScenario scenario, string bodyName)
+        {
+            CelestialBody body = null;
+            foreach (var b in FlightGlobals.Bodies)
+            {
+                if (b != null && b.bodyName == bodyName) body = b;
+            }
+            var career = Career();
+            var reward = Rewards.ForStage(DiscoveryState.Resolved, ScienceValue(body), scenario.Mode,
+                ScienceMultiplier(), career != null ? career.RepGainMultiplier : 1, SettingsLoader.Current);
+
+            double science = 0, reputation = 0;
+            if (reward.Science > 0 && ResearchAndDevelopment.Instance != null)
+            {
+                ResearchAndDevelopment.Instance.AddScience((float)reward.Science, TransactionReasons.Progression);
+                science = reward.Science;
+            }
+            if (reward.Reputation > 0 && Reputation.Instance != null)
+                reputation = Reputation.Instance.AddReputation((float)reward.Reputation, TransactionReasons.Progression);
+            return new Reward(science, Math.Round(reputation, 1));
+        }
+
+        // ---------------- Announcements and alarms ----------------
+
+        private static void Announce(ActivityReport report)
+        {
+            try
+            {
+                var text = ReportText.Short(report);
+                ScreenMessages.PostScreenMessage(text, 10f, ScreenMessageStyle.UPPER_CENTER);
+                if (report.Outcome == ReportOutcome.Stopped) return;
+                if (MessageSystem.Instance != null && HighLogic.LoadedScene != GameScenes.MAINMENU)
+                {
+                    MessageSystem.Instance.AddMessage(new MessageSystem.Message(ReportText.CompleteTitle(report.Kind),
+                        text + " " + ReportText.FullReportHint,
+                        MessageSystemButton.MessageButtonColor.BLUE, MessageSystemButton.ButtonIcons.MESSAGE));
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "Activity announcement");
+            }
+        }
+
+        private static uint CreateAlarm(Activity activity)
+        {
+            try
+            {
+                if (AlarmClockScenario.Instance == null) return 0;
+                var alarm = new AlarmTypeRaw
+                {
+                    title = ReportText.AlarmTitle(activity.Kind),
+                    description = ReportText.AlarmDescription(activity),
+                    ut = activity.EndUT,
+                    actions = new AlarmActions(AlarmActions.WarpEnum.KillWarp, AlarmActions.MessageEnum.No, false, true),
+                };
+                return AlarmClockScenario.AddAlarm(alarm) ? alarm.Id : 0;
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "Activity alarm");
+                return 0;
+            }
+        }
+
+        private static void DeleteAlarm(Activity activity)
+        {
+            try
+            {
+                if (activity.AlarmId != 0 && AlarmClockScenario.Instance != null && AlarmClockScenario.AlarmExists(activity.AlarmId))
+                    AlarmClockScenario.DeleteAlarm(activity.AlarmId);
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "Activity alarm removal");
+            }
+        }
+    }
+}

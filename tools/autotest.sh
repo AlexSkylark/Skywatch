@@ -4,10 +4,12 @@
 #   bash tools/autotest.sh <scenario> [--release]
 #     smoke    load a copy of a save and take a screenshot
 #     survey   v0.1 slice 1 in the stock install
+#     observe  v0.1 slice 2 (observe and study) in the stock install
+#     layout   Observatory window at several UI scales, listing texts that do not fit on one line
 #     planets  discovery with a planet pack (install: KSP_PLANETS_ROOT, default <KSP_ROOT>-Planets)
 #   --release runs the scenario against the Release build, then puts the Debug build back.
 # Env: KSP_ROOT (dev install), AUTOTEST_SOURCE_SAVE (save copied for the scenario, default skywatch-career-early),
-#      AUTOTEST_TIMEOUT (seconds, default 720).
+#      AUTOTEST_TIMEOUT (seconds, default 960).
 # Only saves named autotest-* are created or overwritten. Refuses to run while KSP is already open.
 
 set -u
@@ -17,7 +19,7 @@ REPO="$(pwd)"
 SCENARIO="${1:?usage: bash tools/autotest.sh <scenario> [--release]}"
 CONFIG=Debug
 [ "${2:-}" = "--release" ] && CONFIG=Release
-TIMEOUT="${AUTOTEST_TIMEOUT:-720}"
+TIMEOUT="${AUTOTEST_TIMEOUT:-960}"
 SOURCE_SAVE="${AUTOTEST_SOURCE_SAVE:-skywatch-career-early}"
 
 [ -n "${KSP_ROOT:-}" ] || { echo "KSP_ROOT is not set." >&2; exit 1; }

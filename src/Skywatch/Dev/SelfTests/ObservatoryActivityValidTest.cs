@@ -1,13 +1,17 @@
 #if DEBUG
 using System.Collections.Generic;
+using Skywatch.Core.Activities;
 using Skywatch.Core.Diagnostics;
+using Skywatch.Core.Survey;
 using Skywatch.Observatory;
 
 namespace Skywatch.Dev.SelfTests
 {
     /// <summary>
-    /// Running activities are consistent: at most one per instrument, end not before start, every instrument exists,
-    /// and none is past its end (the controller completes a due activity on the next frame; the checks run later).
+    /// Running activities are consistent: at most one per instrument and per target body, end not before start, every
+    /// instrument exists, none is past its end (the controller completes a due activity on the next frame; the checks run
+    /// later), and every observation or study targets an existing body still in its source stage (otherwise it should
+    /// have been stopped).
     /// </summary>
     internal sealed class ObservatoryActivityValidTest : ISelfTest
     {
@@ -22,11 +26,18 @@ namespace Skywatch.Dev.SelfTests
             var state = SkywatchScenario.Instance.Observatory;
             var problems = new List<string>();
             var busy = new HashSet<string>();
+            var targets = new HashSet<string>();
             var now = Planetarium.GetUniversalTime();
             foreach (var activity in state.Activities)
             {
                 if (activity.EndUT < activity.StartUT) problems.Add($"activity {activity.Number} ends before it starts");
                 if (activity.IsDue(now)) problems.Add($"activity {activity.Number} is past its end and was not completed");
+                if (ActivityKinds.TryGetAction(activity.Kind, out _))
+                {
+                    if (!targets.Add(activity.TargetBody)) problems.Add($"{activity.TargetBody} is the target of two activities");
+                    if (ActivityRules.IsStopped(activity, SkywatchScenario.Instance.Ledger))
+                        problems.Add($"activity {activity.Number} should have been stopped ({activity.TargetBody})");
+                }
                 foreach (var instrument in activity.Instruments)
                 {
                     if (instrument.Id != KscObservatory.Id) problems.Add($"activity {activity.Number} uses unknown instrument {instrument.Id}");

@@ -1,0 +1,41 @@
+# Player guide
+
+In Career and Science games most of the sky starts unknown. The Observatory (toolbar button in the Space Center and
+the Tracking Station) is how you find it.
+
+## Magnitude and reach
+**Magnitude** says how bright a body looks from the home world: the higher the number, the fainter the body. It changes
+with time, as bodies move closer and farther away. The Observatory **reaches** a magnitude: anything fainter than that
+is out of sight until it comes closer, or for good with this instrument.
+
+## Three steps
+| Step | Action | What you learn |
+|---|---|---|
+| Unknown → Resolved | **Survey the surroundings** | The body's name and orbit. |
+| Resolved → Surveyed | **Observe** | What kind of world it is. The body appears on the map. |
+| Surveyed → Characterized | **Study** | A chart good enough for a flight: the body can be targeted. |
+
+Select a body in the Observatory to Observe or Study it. A moon waits for its planet: observe the planet before its
+moons, and study it before studying them.
+
+The Observatory does one thing at a time. Activities always finish unless you **cancel** them (no refund). The stock
+alarm clock stops time warp when one ends. Faint bodies take longer; long orbits make long studies.
+
+If a vessel reaches a body while you are observing or studying it, the activity stops: the body is already charted.
+
+## When to look
+Each known body shows its **best** moment: how bright it will be at its next closest approach and how many days away
+that is. A body that is too faint today may be within reach then.
+
+## The classification code
+| Part | Meaning |
+|---|---|
+| `R` or `G` | Rocky (has a solid surface) or gaseous. |
+| Digit | Size. The home world is 5; each step doubles or halves the radius. |
+| `a` | An atmosphere was detected. |
+| `o` | An ocean was detected. |
+
+## Costs and rewards
+In Career, surveys, observations and studies cost funds and pay science; surveys also pay reputation. In Science mode
+they cost only time and pay science. A study's result is kept in the science archive of the R&D building, and a body
+pays for it only once.

@@ -13,9 +13,16 @@ namespace Skywatch.Dev
     public sealed class DevWindow : MonoBehaviour
     {
         private const int WindowId = 0x5357_0001; // "SW" + 1, any unique int works
-        private Rect _rect = new Rect(80, 80, 420, 480);
+        private Rect _rect = new Rect(80, 80, 460, 480);
         private Vector2 _scroll;
         private bool _visible;
+
+        internal static DevWindow Instance { get; private set; }
+
+        private void Awake() => Instance = this;
+
+        /// <summary>Opens or closes the window (the automated tests screenshot it).</summary>
+        internal void Show(bool visible) => _visible = visible;
 
         private void Update()
         {
@@ -103,15 +110,17 @@ namespace Skywatch.Dev
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Finish activity now"))
             {
-                if (Observatory.SurveyController.Instance == null) Log.Warn("[DEV] No survey controller in this scene.");
+                if (Observatory.ActivityController.Instance == null) Log.Warn("[DEV] No survey controller in this scene.");
                 else
                 {
-                    Observatory.SurveyController.Instance.FinishNow();
+                    Observatory.ActivityController.Instance.FinishNow();
                     Log.Info($"[DEV] {scenario.Observatory.Activities.Count} activities set to finish now.");
                 }
             }
             if (GUILayout.Button("Log survey odds"))
                 LogSurveyOdds(scenario);
+            if (GUILayout.Button("Log observe/study"))
+                LogObserveStudy(scenario);
             GUILayout.EndHorizontal();
 
             _scroll = GUILayout.BeginScrollView(_scroll);
@@ -157,9 +166,9 @@ namespace Skywatch.Dev
             try
             {
                 var instrument = Observatory.KscObservatory.Current().AsInstrument();
-                var region = Observatory.SurveyController.HomePlanet(scenario);
+                var region = Observatory.ActivityController.HomePlanet(scenario);
                 var settings = Observatory.SettingsLoader.Current;
-                var targets = Observatory.SurveyController.BuildTargets(scenario, region, new[] { instrument },
+                var targets = Observatory.ActivityController.BuildTargets(scenario, region, new[] { instrument },
                     Planetarium.GetUniversalTime(), out _);
                 var count = 0;
                 foreach (var target in targets)
@@ -184,6 +193,41 @@ namespace Skywatch.Dev
             catch (System.Exception e)
             {
                 Log.Exception(e, "[DEV] Log survey odds");
+            }
+        }
+
+        /// <summary>One line per body visible Resolved or Surveyed: magnitude, durations and closest approach.</summary>
+        internal static void LogObserveStudy(SkywatchScenario scenario)
+        {
+            try
+            {
+                var sky = new Observatory.Sky(scenario);
+                var now = Planetarium.GetUniversalTime();
+                var day = KSPUtil.dateTimeFormatter.Day;
+                var reach = Observatory.KscObservatory.Current().Capability.Reach;
+                var count = 0;
+                foreach (var entry in Core.Catalog.ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy,
+                             SkywatchScenario.DescribeBodies()))
+                {
+                    if (entry.VisibleState != DiscoveryState.Resolved && entry.VisibleState != DiscoveryState.Surveyed)
+                        continue;
+                    var magnitude = sky.Magnitude(entry.BodyName, now);
+                    var margin = magnitude.HasValue ? reach - magnitude.Value : (double?)null;
+                    var observe = Observatory.ActivityController.DurationSeconds(sky, entry.BodyName,
+                        Core.Activities.BodyAction.Observe, margin) / day;
+                    var study = Observatory.ActivityController.DurationSeconds(sky, entry.BodyName,
+                        Core.Activities.BodyAction.Study, margin) / day;
+                    var outlook = sky.Outlook(entry.BodyName, now);
+                    Log.Info($"[DEV] Plan: {entry.BodyName} state={entry.VisibleState} mag={magnitude:0.00} " +
+                             $"margin={margin:0.00} observeDays={observe:0.0} studyDays={study:0.0} " +
+                             $"best={outlook?.Magnitude:0.00} bestInDays={outlook?.Delay / day:0.0}");
+                    count++;
+                }
+                Log.Info($"[DEV] Plan: {count} bodies, reach {reach}.");
+            }
+            catch (System.Exception e)
+            {
+                Log.Exception(e, "[DEV] Log observe/study");
             }
         }
 

@@ -17,7 +17,19 @@ namespace Skywatch.Observatory
         public const string StateLabel = "State";
         public const string RoleLabel = "Type";
 
-        // Observatory panel and survey reasons (v0.1 slice 1)
+        // Body details (v0.1 slice 2)
+        public const string Legend = "Legend";
+        public const string Star = "Star";
+
+        public static readonly string[] LegendLines =
+        {
+            "First letter: R is rocky (a solid surface), G is gaseous (no solid surface).",
+            "Digit: size on a scale where the home world is 5; each step doubles or halves the radius.",
+            "a: an atmosphere was detected.",
+            "o: an ocean was detected.",
+        };
+
+        // Observatory panel and action reasons
         public const string NoGame = "No game is loaded.";
         public const string Unavailable = "Observatory unavailable in this system.";
         public const string Busy = "The Observatory is busy.";
@@ -29,11 +41,11 @@ namespace Skywatch.Observatory
 
         public static readonly string[] HowItWorksLines =
         {
-            "Magnitude measures how bright a body looks from here: higher means fainter.",
-            "The Observatory reaches a magnitude: anything fainter stays out of sight.",
-            "A survey looks for moving objects in the surroundings of the home planet and determines their orbits.",
-            "Some bodies are too faint for this instrument: they need a better one.",
-            "Resolved means the orbit is determined: name and orbit are known, nothing more yet.",
+            "Magnitude measures how bright a body looks from here (higher is fainter); the Observatory reaches a magnitude.",
+            "A survey finds moving objects near the home planet and determines their orbits (Resolved).",
+            "Observing a body tells what kind of world it is (Surveyed); studying it charts it for flights (Characterized).",
+            "Faint bodies take longer; each body has a best time to look, when it comes closest.",
+            "Some bodies are beyond this instrument: they need a better one.",
         };
 
         public static string LevelLine(int level) => "Observatory level " + level;
@@ -47,9 +59,49 @@ namespace Skywatch.Observatory
             (cost > 0 ? cost.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " funds, " : "") +
             KSPUtil.PrintDateDelta(seconds, false);
 
-        public static string Running(string homePlanet, double remainingSeconds, double progress) =>
-            $"Surveying the surroundings of {homePlanet}: {(progress * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture)}%, " +
-            $"{KSPUtil.PrintDateDelta(System.Math.Max(0, remainingSeconds), true)} left";
+        /// <summary>The current-activity line; <paramref name="name"/> is the target, or the surveyed planet.</summary>
+        public static string Running(string kind, string name, double remainingSeconds, double progress)
+        {
+            var what = kind == Core.Survey.ActivityKinds.Observe ? "Observing " + name
+                : kind == Core.Survey.ActivityKinds.Study ? "Studying " + name
+                : "Surveying the surroundings of " + name;
+            return $"{what}: {(progress * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture)}%, " +
+                   $"{KSPUtil.PrintDateDelta(System.Math.Max(0, remainingSeconds), true)} left";
+        }
+
+        public static string ActionButton(Core.Activities.BodyAction action, string body) =>
+            (action == Core.Activities.BodyAction.Observe ? "Observe " : "Study ") + body;
+
+        public static string ActionCostAndDuration(double cost, double seconds) =>
+            (cost > 0 ? cost.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " funds, " : "") +
+            ReportText.Days(ReportText.WholeDays(seconds));
+
+        public static string ParentFirst(Core.Activities.BodyAction action, string parent) =>
+            (action == Core.Activities.BodyAction.Observe ? "Observe " : "Study ") + parent + " first.";
+
+        public static string TooFaint(double? magnitude, double reach) =>
+            magnitude.HasValue
+                ? $"Too faint now: magnitude {Number(magnitude.Value)}, the Observatory reaches {Number(reach)}."
+                : "Out of the Observatory's reach.";
+
+        public static string TooFaintAhead(Core.Observation.ApproachOutlook outlook, double reach) =>
+            outlook.WithinReach(reach)
+                ? $"It comes within reach in {ReportText.Days(outlook.Days)} (magnitude {Number(outlook.Magnitude)})."
+                : "Beyond this instrument's reach, even at its brightest.";
+
+        /// <summary>The closest-approach part of a catalog row.</summary>
+        public static string Approach(Core.Observation.ApproachOutlook outlook) =>
+            outlook.ShowsBest
+                ? $"best: {Brightness(outlook.Magnitude)} in {ReportText.Days(outlook.Days)}"
+                : "near its brightest";
+
+        /// <summary>The closest-approach line of the details, with its date.</summary>
+        public static string ApproachWithDate(Core.Observation.ApproachOutlook outlook, double ut) =>
+            outlook.ShowsBest
+                ? $"best: {Brightness(outlook.Magnitude)} on {KSPUtil.PrintDate(ut, false)}, in {ReportText.Days(outlook.Days)}"
+                : "near its brightest";
+
+        private static string Brightness(double magnitude) => ReportText.Magnitude(magnitude);
 
         public static string MagnitudeNow(double? magnitude)
         {

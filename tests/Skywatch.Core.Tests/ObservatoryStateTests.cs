@@ -47,7 +47,7 @@ namespace Skywatch.Core.Tests
             var a = state.Start(ActivityKinds.SurveySurroundings, "Rhode", new[] { Instrument(1.5) }, 100, 4, 21600);
             a.AlarmId = 77;
             a.FailedAttempts = 1;
-            state.AddReport(new SurveyReport(50, ActivityKinds.SurveySurroundings, "Rhode", new[] { Ksc },
+            state.AddReport(new ActivityReport(50, ActivityKinds.SurveySurroundings, "Rhode", new[] { Ksc },
                 new[] { new ReportLine("Luma", "Rhode", -7.25, 8.25, true) }, 1, true, 1, ReportOutcome.FirstDiscovery, 3.0, 7.5, 86400,
                 ulong.MaxValue));
 
@@ -115,7 +115,7 @@ namespace Skywatch.Core.Tests
         {
             var state = new ObservatoryState(1);
             for (var i = 0; i < 12; i++)
-                state.AddReport(new SurveyReport(i, ActivityKinds.SurveySurroundings, "Rhode", null, null, 0, false, 1, ReportOutcome.NothingNew, 0, 0));
+                state.AddReport(new ActivityReport(i, ActivityKinds.SurveySurroundings, "Rhode", null, null, 0, false, 1, ReportOutcome.NothingNew, 0, 0));
 
             Assert.Equal(ObservatoryState.LogCapacity, state.Log.Count);
             Assert.Equal(11, state.Log[0].UT);
@@ -144,7 +144,7 @@ namespace Skywatch.Core.Tests
             var lineProperties = typeof(ReportLine).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray();
             Assert.Equal(new[] { "BodyName", "Magnitude", "Margin", "ParentIsStar", "ParentName" }, lineProperties);
 
-            var empty = new SurveyReport(0, ActivityKinds.SurveySurroundings, "Rhode", null, null, 0, false, 1, ReportOutcome.NothingNew, 0, 0);
+            var empty = new ActivityReport(0, ActivityKinds.SurveySurroundings, "Rhode", null, null, 0, false, 1, ReportOutcome.NothingNew, 0, 0);
             Assert.Empty(empty.Lines);
             Assert.Equal(1, empty.Reach);
             Assert.Equal(0, empty.DurationSeconds); // unknown, as in saves written before it was stored

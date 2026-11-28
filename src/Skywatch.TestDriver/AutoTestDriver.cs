@@ -15,7 +15,7 @@ namespace Skywatch.TestDriver
     [KSPAddon(KSPAddon.Startup.MainMenu, true)]
     public sealed class AutoTestDriver : MonoBehaviour
     {
-        private const float WatchdogSeconds = 600f;
+        private const float WatchdogSeconds = 900f;
 
         private string _scenario;
         private float _deadline;
@@ -41,6 +41,8 @@ namespace Skywatch.TestDriver
             IEnumerator steps = null;
             if (_scenario == "smoke") steps = Scenarios.Smoke(_context);
             else if (_scenario == "survey") steps = Scenarios.Survey(_context);
+            else if (_scenario == "observe") steps = Scenarios.Observe(_context);
+            else if (_scenario == "layout") steps = Scenarios.Layout(_context);
             else if (_scenario == "planets") steps = Scenarios.Planets(_context);
 
             if (steps == null) Finish("unknown scenario " + _scenario);

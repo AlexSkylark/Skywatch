@@ -1,14 +1,27 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Skywatch.Core.Activities;
 using Skywatch.Core.Observation;
 
 namespace Skywatch.Core.Survey
 {
-    /// <summary>Kinds of activity. Slice 1 has only the survey of the surroundings; slices 2-3 add more.</summary>
+    /// <summary>Kinds of activity; saved as these strings. Slice 3 adds the sector surveys.</summary>
     public static class ActivityKinds
     {
         public const string SurveySurroundings = "survey-surroundings";
+        public const string Observe = "observe";
+        public const string Study = "study";
+
+        public static bool IsKnown(string kind) =>
+            kind == SurveySurroundings || kind == Observe || kind == Study;
+
+        /// <summary>True for the kinds aimed at one body.</summary>
+        public static bool TryGetAction(string kind, out BodyAction action)
+        {
+            action = kind == Study ? BodyAction.Study : BodyAction.Observe;
+            return kind == Observe || kind == Study;
+        }
     }
 
     /// <summary>
@@ -36,6 +49,16 @@ namespace Skywatch.Core.Survey
         public string Region { get; }
 
         public IList<SurveyInstrument> Instruments { get; }
+
+        /// <summary>The body observed or studied; null for surveys.</summary>
+        public string TargetBody { get; set; }
+
+        /// <summary>The target's magnitude when the activity started; null for stars and surveys.</summary>
+        public double? Magnitude { get; set; }
+
+        /// <summary>Reach − magnitude when the activity started; null for stars and surveys.</summary>
+        public double? Margin { get; set; }
+
         public double StartUT { get; }
         public double EndUT { get; }
         public ulong Seed { get; }
@@ -56,6 +79,17 @@ namespace Skywatch.Core.Survey
         }
 
         public bool IsDue(double now) => now >= EndUT;
+
+        /// <summary>The same activity over another interval (debug tools finishing it early).</summary>
+        public Activity WithTimes(double startUT, double endUT) =>
+            new Activity(Number, Kind, Region, Instruments, startUT, endUT, Seed)
+            {
+                TargetBody = TargetBody,
+                Magnitude = Magnitude,
+                Margin = Margin,
+                AlarmId = AlarmId,
+                FailedAttempts = FailedAttempts,
+            };
     }
 
     /// <summary>One confirmed body in a report: only what Resolved reveals (name, what it orbits, magnitude).</summary>
@@ -87,15 +121,21 @@ namespace Skywatch.Core.Survey
         Discovery = 1,
         FirstDiscovery = 2,
         Cancelled = 3,
+
+        /// <summary>A completed Observe or Study.</summary>
+        Completed = 4,
+
+        /// <summary>An Observe or Study whose target moved on by other means: no result, no reward.</summary>
+        Stopped = 5,
     }
 
     /// <summary>
-    /// Structured report of a completed activity; the KSP layer turns it into text. It carries no profile field
-    /// (size, atmosphere, surface): "nothing beyond the stage".
+    /// Structured report of an activity; the KSP layer turns it into text. Nothing beyond the stage: only an Observe
+    /// report carries a profile (size, atmosphere, surface), as it was observed.
     /// </summary>
-    public sealed class SurveyReport
+    public sealed class ActivityReport
     {
-        public SurveyReport(double ut, string kind, string region, IList<string> instrumentIds, IList<ReportLine> lines,
+        public ActivityReport(double ut, string kind, string region, IList<string> instrumentIds, IList<ReportLine> lines,
             int moreDetected, bool faintSignals, double reach, ReportOutcome outcome, double science, double reputation,
             double durationSeconds = 0, ulong? seed = null)
         {
@@ -134,6 +174,64 @@ namespace Skywatch.Core.Survey
 
         /// <summary>Reputation actually added (stock applies its own curve).</summary>
         public double Reputation { get; }
+
+        /// <summary>The body of an Observe or Study report; null for surveys.</summary>
+        public string TargetBody { get; private set; }
+
+        public bool TargetIsStar { get; private set; }
+        public string TargetParent { get; private set; }
+        public bool ParentIsStar { get; private set; }
+
+        /// <summary>The target's magnitude when the activity started.</summary>
+        public double? Magnitude { get; private set; }
+
+        /// <summary>Reach − magnitude when the activity started.</summary>
+        public double? Margin { get; private set; }
+
+        /// <summary>Observe reports only: the profile as it was observed.</summary>
+        public BodyProfile Profile { get; private set; }
+
+        /// <summary>Report of a completed Observe or Study. The profile is kept only for Observe.</summary>
+        public static ActivityReport ForBody(Activity activity, bool targetIsStar, string parent, bool parentIsStar,
+            double science, BodyProfile profile)
+        {
+            if (activity == null) throw new ArgumentNullException(nameof(activity));
+            var report = new ActivityReport(activity.EndUT, activity.Kind, activity.Region, Ids(activity), null, 0, false,
+                InstrumentGroup.BestReach(activity.Instruments), ReportOutcome.Completed, science, 0,
+                activity.EndUT - activity.StartUT, activity.Seed);
+            report.SetTarget(activity.TargetBody, targetIsStar, parent, parentIsStar, activity.Magnitude,
+                activity.Margin, activity.Kind == ActivityKinds.Observe ? profile : null);
+            return report;
+        }
+
+        /// <summary>The short log entry of a stopped Observe or Study.</summary>
+        public static ActivityReport Stopped(Activity activity, double ut)
+        {
+            if (activity == null) throw new ArgumentNullException(nameof(activity));
+            var report = new ActivityReport(ut, activity.Kind, activity.Region, Ids(activity), null, 0, false,
+                InstrumentGroup.BestReach(activity.Instruments), ReportOutcome.Stopped, 0, 0, 0, activity.Seed);
+            report.SetTarget(activity.TargetBody, false, null, false, null, null, null);
+            return report;
+        }
+
+        private static IList<string> Ids(Activity activity)
+        {
+            var ids = new List<string>();
+            foreach (var i in activity.Instruments) ids.Add(i.Id);
+            return ids;
+        }
+
+        internal void SetTarget(string target, bool targetIsStar, string parent, bool parentIsStar,
+            double? magnitude, double? margin, BodyProfile profile)
+        {
+            TargetBody = target;
+            TargetIsStar = targetIsStar;
+            TargetParent = parent;
+            ParentIsStar = parentIsStar;
+            Magnitude = magnitude;
+            Margin = margin;
+            Profile = profile;
+        }
     }
 
     /// <summary>
@@ -146,7 +244,7 @@ namespace Skywatch.Core.Survey
         public const int LogCapacity = 10;
 
         private readonly List<Activity> _activities = new List<Activity>();
-        private readonly List<SurveyReport> _log = new List<SurveyReport>();
+        private readonly List<ActivityReport> _log = new List<ActivityReport>();
 
         public ObservatoryState(ulong gameSeed)
         {
@@ -163,7 +261,7 @@ namespace Skywatch.Core.Survey
         public IList<Activity> Activities => _activities;
 
         /// <summary>Newest first.</summary>
-        public IList<SurveyReport> Log => _log;
+        public IList<ActivityReport> Log => _log;
 
         /// <summary>The activity using this instrument, or null: one activity at a time per instrument.</summary>
         public Activity ActivityOf(string instrumentId)
@@ -175,29 +273,70 @@ namespace Skywatch.Core.Survey
             return null;
         }
 
+        /// <summary>The activity aimed at this body, or null: a body is the target of at most one.</summary>
+        public Activity ActivityTargeting(string bodyName)
+        {
+            foreach (var a in _activities)
+            {
+                if (bodyName != null && a.TargetBody == bodyName) return a;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Starts an Observe or Study lasting <paramref name="durationSeconds"/> (already divided by speed). Returns null
+        /// if an instrument is busy or the body is already a target.
+        /// </summary>
+        public Activity StartOnBody(string kind, string targetBody, IList<SurveyInstrument> instruments, double now,
+            double durationSeconds, double? magnitude, double? margin)
+        {
+            if (string.IsNullOrEmpty(targetBody) || ActivityTargeting(targetBody) != null || !AllFree(instruments))
+                return null;
+            var activity = NewActivity(kind, "", instruments, now, now + durationSeconds);
+            activity.TargetBody = targetBody;
+            activity.Magnitude = Finite(magnitude);
+            activity.Margin = Finite(margin);
+            return activity;
+        }
+
+        private bool AllFree(IList<SurveyInstrument> instruments)
+        {
+            if (instruments == null || instruments.Count == 0) return false;
+            foreach (var i in instruments)
+            {
+                if (ActivityOf(i.Id) != null) return false;
+            }
+            return true;
+        }
+
+        private Activity NewActivity(string kind, string region, IList<SurveyInstrument> instruments, double start,
+            double end)
+        {
+            var number = NextActivityNumber++;
+            var activity = new Activity(number, kind, region, instruments, start, end,
+                StableHash.ActivitySeed(GameSeed, number));
+            _activities.Add(activity);
+            return activity;
+        }
+
+        private static double? Finite(double? value) =>
+            value.HasValue && !double.IsNaN(value.Value) && !double.IsInfinity(value.Value) ? value : null;
+
         /// <summary>
         /// Starts an activity: duration = base days × day length ÷ total speed. Returns null if any instrument is busy.
         /// </summary>
         public Activity Start(string kind, string region, IList<SurveyInstrument> instruments, double now,
             double baseDays, double daySeconds)
         {
-            if (instruments == null || instruments.Count == 0) return null;
-            foreach (var i in instruments)
-            {
-                if (ActivityOf(i.Id) != null) return null;
-            }
-            var number = NextActivityNumber++;
+            if (!AllFree(instruments)) return null;
             var duration = baseDays * daySeconds / InstrumentGroup.TotalSpeed(instruments);
-            var activity = new Activity(number, kind, region, instruments, now, now + duration,
-                StableHash.ActivitySeed(GameSeed, number));
-            _activities.Add(activity);
-            return activity;
+            return NewActivity(kind, region, instruments, now, now + duration);
         }
 
         /// <summary>Removes the activity; true only the first time (an activity completes exactly once).</summary>
         public bool Remove(Activity activity) => activity != null && _activities.Remove(activity);
 
-        public void AddReport(SurveyReport report)
+        public void AddReport(ActivityReport report)
         {
             if (report == null) return;
             if (report.Lines.Count > 0) AnyDiscovery = true;
@@ -226,6 +365,12 @@ namespace Skywatch.Core.Survey
                     .Add("seed", a.Seed.ToString(CultureInfo.InvariantCulture))
                     .Add("failedAttempts", a.FailedAttempts.ToString(CultureInfo.InvariantCulture))
                     .Add("alarmId", a.AlarmId.ToString(CultureInfo.InvariantCulture));
+                if (a.TargetBody != null)
+                {
+                    an.Add("target", a.TargetBody)
+                        .Add("magnitude", Optional(a.Magnitude))
+                        .Add("margin", Optional(a.Margin));
+                }
                 foreach (var i in a.Instruments)
                 {
                     an.AddNode(new DataNode("INSTRUMENT")
@@ -252,6 +397,16 @@ namespace Skywatch.Core.Survey
                     .Add("reputation", D(r.Reputation))
                     .Add("duration", D(r.DurationSeconds))
                     .Add("seed", r.Seed.HasValue ? r.Seed.Value.ToString(CultureInfo.InvariantCulture) : "");
+                if (r.TargetBody != null)
+                {
+                    rn.Add("target", r.TargetBody)
+                        .Add("targetIsStar", Flag(r.TargetIsStar))
+                        .Add("parent", r.TargetParent)
+                        .Add("parentIsStar", Flag(r.ParentIsStar))
+                        .Add("magnitude", Optional(r.Magnitude))
+                        .Add("margin", Optional(r.Margin));
+                }
+                if (r.Profile != null) rn.AddNode(ExportProfile(r.Profile));
                 foreach (var l in r.Lines)
                 {
                     rn.AddNode(new DataNode("LINE")
@@ -269,9 +424,10 @@ namespace Skywatch.Core.Survey
         /// <summary>
         /// Loads saved data. <paramref name="node"/> may be null (a v0.01 save): level 1, no activity, the given new seed.
         /// <paramref name="knownInstruments"/> lists instrument ids that exist; an activity naming another is dropped.
+        /// <paramref name="knownBodies"/> does the same for the target of an Observe or Study (null: not checked).
         /// </summary>
         public static ObservatoryState Load(DataNode node, ulong newSeed, ICollection<string> knownInstruments,
-            IList<string> warnings)
+            IList<string> warnings, ICollection<string> knownBodies = null)
         {
             if (warnings == null) throw new ArgumentNullException(nameof(warnings));
             if (node == null) return new ObservatoryState(newSeed);
@@ -295,6 +451,29 @@ namespace Skywatch.Core.Survey
             {
                 var activity = LoadActivity(an, warnings);
                 if (activity == null) continue;
+                if (!ActivityKinds.IsKnown(activity.Kind))
+                {
+                    warnings.Add($"Observatory: activity {activity.Number} has unknown kind '{activity.Kind}'; dropped.");
+                    continue;
+                }
+                if (ActivityKinds.TryGetAction(activity.Kind, out _))
+                {
+                    if (activity.TargetBody == null)
+                    {
+                        warnings.Add($"Observatory: activity {activity.Number} has no target; dropped.");
+                        continue;
+                    }
+                    if (knownBodies != null && !knownBodies.Contains(activity.TargetBody))
+                    {
+                        warnings.Add($"Observatory: activity {activity.Number} targets '{activity.TargetBody}', which does not exist; dropped.");
+                        continue;
+                    }
+                    if (state.ActivityTargeting(activity.TargetBody) != null)
+                    {
+                        warnings.Add($"Observatory: activity {activity.Number} repeats target '{activity.TargetBody}'; dropped.");
+                        continue;
+                    }
+                }
                 var missing = false;
                 foreach (var i in activity.Instruments)
                 {
@@ -345,7 +524,7 @@ namespace Skywatch.Core.Survey
                     warnings.Add($"Observatory: activity {number} has a corrupted instrument; activity skipped.");
                     return null;
                 }
-                instruments.Add(new SurveyInstrument(id, new ObservationCapability(reach, speed, cap, ObservationTypes.WideFieldSurvey)));
+                instruments.Add(new SurveyInstrument(id, new ObservationCapability(reach, speed, cap, ObservationTypes.All)));
             }
             if (instruments.Count == 0)
             {
@@ -358,10 +537,17 @@ namespace Skywatch.Core.Survey
                 activity.FailedAttempts = Math.Max(0, failed);
             if (uint.TryParse(an.Get("alarmId"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var alarm))
                 activity.AlarmId = alarm;
+            if (ActivityKinds.TryGetAction(activity.Kind, out _))
+            {
+                var target = an.Get("target");
+                activity.TargetBody = string.IsNullOrEmpty(target) ? null : target;
+                activity.Magnitude = TryD(an.Get("magnitude"), out var m) ? m : (double?)null;
+                activity.Margin = TryD(an.Get("margin"), out var mg) ? mg : (double?)null;
+            }
             return activity;
         }
 
-        private static SurveyReport LoadReport(DataNode rn, IList<string> warnings)
+        private static ActivityReport LoadReport(DataNode rn, IList<string> warnings)
         {
             if (!TryD(rn.Get("ut"), out var ut))
             {
@@ -386,9 +572,62 @@ namespace Skywatch.Core.Survey
                 ? s : (ulong?)null;
             Enum.TryParse(rn.Get("outcome"), out ReportOutcome outcome);
             var ids = (rn.Get("instruments") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            return new SurveyReport(ut, rn.Get("kind"), rn.Get("region"), ids, lines, Math.Max(0, more),
+            var report = new ActivityReport(ut, rn.Get("kind"), rn.Get("region"), ids, lines, Math.Max(0, more),
                 rn.Get("faint") == "True", reach, outcome, science, reputation, Math.Max(0, duration), seed);
+
+            if (ActivityKinds.TryGetAction(report.Kind, out _))
+            {
+                var target = rn.Get("target");
+                if (string.IsNullOrEmpty(target))
+                {
+                    warnings.Add("Observatory: report without a target skipped.");
+                    return null;
+                }
+                report.SetTarget(target, rn.Get("targetIsStar") == "True", rn.Get("parent"),
+                    rn.Get("parentIsStar") == "True",
+                    TryD(rn.Get("magnitude"), out var magnitudeAtStart) ? magnitudeAtStart : (double?)null,
+                    TryD(rn.Get("margin"), out var marginAtStart) ? marginAtStart : (double?)null,
+                    LoadProfile(rn));
+            }
+            return report;
         }
+
+        private static DataNode ExportProfile(BodyProfile p)
+        {
+            var node = new DataNode("PROFILE")
+                .Add("star", Flag(p.IsStar))
+                .Add("solid", Flag(p.HasSolidSurface))
+                .Add("size", p.SizeDigit.HasValue ? p.SizeDigit.Value.ToString(CultureInfo.InvariantCulture) : "")
+                .Add("atmosphere", Flag(p.Atmosphere))
+                .Add("ocean", Flag(p.Ocean));
+            if (p.Terrain != null)
+            {
+                node.Add("terrain", p.Terrain.Name)
+                    .Add("share", p.Terrain.SharePercent.ToString(CultureInfo.InvariantCulture));
+            }
+            return node;
+        }
+
+        private static BodyProfile LoadProfile(DataNode report)
+        {
+            foreach (var node in report.NodesNamed("PROFILE"))
+            {
+                int? size = int.TryParse(node.Get("size"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var d)
+                    ? d : (int?)null;
+                var name = node.Get("terrain");
+                Terrain terrain = null;
+                if (!string.IsNullOrEmpty(name) &&
+                    int.TryParse(node.Get("share"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var share))
+                    terrain = new Terrain(name, share);
+                return new BodyProfile(node.Get("star") == "True", node.Get("solid") == "True", size,
+                    node.Get("atmosphere") == "True", node.Get("ocean") == "True", terrain);
+            }
+            return null;
+        }
+
+        private static string Flag(bool value) => value ? "True" : "False";
+
+        private static string Optional(double? value) => value.HasValue ? D(value.Value) : "";
 
         private static string D(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 

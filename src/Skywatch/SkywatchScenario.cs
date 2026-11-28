@@ -33,7 +33,7 @@ namespace Skywatch
 
         private VisibilityController _visibility;
         private Observatory_.ObservatoryWindow _observatory;
-        private Observatory_.SurveyController _survey;
+        private Observatory_.ActivityController _activities;
 #if DEBUG
         private Dev.SelfTests.SelfTestRunner _selfTests;
 #endif
@@ -45,7 +45,7 @@ namespace Skywatch
             // Added here (not as KSPAddons) so their Start() is guaranteed to run after OnLoad.
             _visibility = gameObject.AddComponent<VisibilityController>();
             _observatory = gameObject.AddComponent<Observatory_.ObservatoryWindow>();
-            _survey = gameObject.AddComponent<Observatory_.SurveyController>();
+            _activities = gameObject.AddComponent<Observatory_.ActivityController>();
 #if DEBUG
             _selfTests = gameObject.AddComponent<Dev.SelfTests.SelfTestRunner>();
 #endif
@@ -75,9 +75,11 @@ namespace Skywatch
                 Log.Debug($"Loaded discovery state for {Ledger.Count} bodies ({Mode}).");
 
                 var observatoryWarnings = new List<string>();
+                var bodyNames = new List<string>();
+                foreach (var descriptor in descriptors) bodyNames.Add(descriptor.Name);
                 Observatory = ObservatoryState.Load(
                     Observatory_.DataNodeConverter.Read(node.GetNode(ObservatoryState.NodeName)), NewSeed(),
-                    new[] { Observatory_.KscObservatory.Id }, observatoryWarnings);
+                    new[] { Observatory_.KscObservatory.Id }, observatoryWarnings, bodyNames);
                 foreach (var warning in observatoryWarnings)
                     Log.Warn("Save data: " + warning);
                 Log.Debug($"Observatory: level {Observatory.Level}, {Observatory.Activities.Count} activities, " +
@@ -111,7 +113,7 @@ namespace Skywatch
             // Scenario modules share the ScenarioRunner's GameObject, which outlives the scene.
             if (_visibility != null) Destroy(_visibility);
             if (_observatory != null) Destroy(_observatory);
-            if (_survey != null) Destroy(_survey);
+            if (_activities != null) Destroy(_activities);
 #if DEBUG
             if (_selfTests != null) Destroy(_selfTests);
 #endif

@@ -267,3 +267,33 @@ judgement of looks and wording.
 - [x] Planet pack (`KSP-Dev-Planets`), new Career game: the surroundings follow the home planet; **Log survey odds**
       lists only bodies of the home system, with magnitudes from the pack's own scale.
 - [x] Release build: the survey works the same; no `[DEV]` lines; `bash tools/check-release.sh` → every line `ok`.
+
+### Observe and study (slice 2)
+Spec: `docs/specs/v0.1-observe-study.md`. DevWindow helpers (Debug): **Finish activity now** (every kind) and
+**Log observe/study** (one `[DEV] Plan: <body> state=… mag=… margin=… observeDays=… studyDays=… best=… bestInDays=…`
+line per body visible Resolved or Surveyed).
+
+**Automated:** `bash tools/autotest.sh observe [--release]` covers cost, duration, alarm, cancel, busy, the Minmus loop
+with reports and science subject, quickload, study again, moon gating, too faint, the closest-approach error for Duna,
+Dres and Jool, stopped activities, completion in the Tracking Station and Editor, Science, Sandbox and a running survey
+save. `planets` adds observe and study of the home moon and a pack planet's closest approach.
+Results and screenshots: `.autotest/<scenario>/`.
+`bash tools/autotest.sh layout` walks the window through its states at UI scales 80–140% and lists in `result.txt` every
+text that does not fit on one line (only report paragraphs are expected there).
+
+**Self-tests:** `observatory-activity-valid`, `observation-log-no-unknown`, `report-variants-complete` (extended) and
+`study-subjects-characterized` (new; Space Center and Tracking Station, only when a study subject exists). Expected
+failures: lowering an already studied or reported body with the DevWindow.
+
+**Manual:**
+- [ ] Observatory window, new Career game after finding Minmus: click the Minmus row → magnitude, closest approach and
+      **Observe Minmus** "1,000 funds, 6 days"; click it. The panel shows "Observing Minmus: …" with **Cancel**, and the
+      survey button reads "The Observatory is busy."
+- [ ] After it completes: click Minmus → profile and **Legend** (click it, scroll with it open); **Study Minmus**.
+      Window width and the "best: …" part of the rows read well, also at your usual UI scale.
+- [ ] Let an activity complete in **Flight** (screen message, message-app entry, no stock alarm dialog).
+- [ ] After the Study, from a vessel in the map view: set Minmus as target.
+- [ ] R&D building → science archive: "Observatory study of Minmus" with the reported science; click the row (result
+      text). Check the title again after a quickload.
+- [ ] Message app: "Observation complete" and "Study complete".
+- [ ] Judge the wording: profile, report texts, closest-approach phrasing, reasons.

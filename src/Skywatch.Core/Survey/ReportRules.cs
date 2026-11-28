@@ -5,7 +5,7 @@ using Skywatch.Core.Discovery;
 
 namespace Skywatch.Core.Survey
 {
-    /// <summary>The sentence sets of a report's body lines. Each has <see cref="ReportRules.VariantCount"/> variants.</summary>
+    /// <summary>The flavour sentence sets of reports. Each has <see cref="ReportRules.VariantCount"/> variants.</summary>
     public enum VariantSet
     {
         SeenNearLimit = 0,
@@ -13,6 +13,28 @@ namespace Skywatch.Core.Survey
         SeenVeryBright = 2,
         OrbitMoon = 3,
         OrbitPlanet = 4,
+        ObserveNearLimit = 5,
+        ObserveClear = 6,
+        ObserveVeryBright = 7,
+        StudyMoon = 8,
+        StudyPlanet = 9,
+    }
+
+    /// <summary>The choices of an Observe or Study report.</summary>
+    public sealed class BodyReportVariants
+    {
+        public BodyReportVariants(VariantSet? set, int index, int closing)
+        {
+            Set = set;
+            Index = index;
+            Closing = closing;
+        }
+
+        /// <summary>The set of the flavour sentence; null when the sentence is fixed (a studied star).</summary>
+        public VariantSet? Set { get; }
+
+        public int Index { get; }
+        public int Closing { get; }
     }
 
     /// <summary>The two sentences chosen for one body line.</summary>
@@ -106,10 +128,10 @@ namespace Skywatch.Core.Survey
         }
 
         /// <summary>The report's variant seed: the activity's, or one derived from the report time for older reports.</summary>
-        public static ulong Seed(SurveyReport report) =>
+        public static ulong Seed(ActivityReport report) =>
             report.Seed ?? StableHash.Fnv1a(report.UT.ToString("R", CultureInfo.InvariantCulture));
 
-        public static ReportVariants Choose(SurveyReport report)
+        public static ReportVariants Choose(ActivityReport report)
         {
             if (report == null) throw new ArgumentNullException(nameof(report));
             var seed = Seed(report);
@@ -134,6 +156,34 @@ namespace Skywatch.Core.Survey
             }
 
             return new ReportVariants(lines, StableHash.Index(seed, "", "closing", VariantCount));
+        }
+
+        /// <summary>
+        /// The sentences of an Observe or Study report: how it was observed (by band of the margin at the start; stars
+        /// use the clear set) or what the study fixed (moon or planet), and the closing.
+        /// </summary>
+        public static BodyReportVariants ChooseForBody(ActivityReport report)
+        {
+            if (report == null) throw new ArgumentNullException(nameof(report));
+            var seed = Seed(report);
+            var closing = StableHash.Index(seed, "", "closing", VariantCount);
+
+            if (report.Kind == ActivityKinds.Study)
+            {
+                if (report.TargetIsStar) return new BodyReportVariants(null, 0, closing);
+                var role = report.ParentIsStar ? VariantSet.StudyPlanet : VariantSet.StudyMoon;
+                return new BodyReportVariants(role,
+                    StableHash.Index(seed, report.TargetBody, "fixed", VariantCount), closing);
+            }
+
+            VariantSet set;
+            switch (Band(report.Magnitude, report.Margin, report.Reach))
+            {
+                case VariantSet.SeenNearLimit: set = VariantSet.ObserveNearLimit; break;
+                case VariantSet.SeenVeryBright: set = VariantSet.ObserveVeryBright; break;
+                default: set = VariantSet.ObserveClear; break;
+            }
+            return new BodyReportVariants(set, StableHash.Index(seed, report.TargetBody, "how", VariantCount), closing);
         }
 
         /// <summary>

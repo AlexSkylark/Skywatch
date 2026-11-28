@@ -16,9 +16,9 @@ namespace Skywatch.Core.Tests
         private static ReportLine Line(string body, double? magnitude = -2, double? margin = 3, bool parentIsStar = false) =>
             new ReportLine(body, "Rhode", magnitude, margin, parentIsStar);
 
-        private static SurveyReport Report(IList<ReportLine> lines, ulong? seed, double ut = 1000, double reach = 1,
+        private static ActivityReport Report(IList<ReportLine> lines, ulong? seed, double ut = 1000, double reach = 1,
             ReportOutcome outcome = ReportOutcome.Discovery) =>
-            new SurveyReport(ut, ActivityKinds.SurveySurroundings, "Rhode", null, lines, 0, false, reach, outcome, 0, 0,
+            new ActivityReport(ut, ActivityKinds.SurveySurroundings, "Rhode", null, lines, 0, false, reach, outcome, 0, 0,
                 86400, seed);
 
         private static string Key(ReportVariants v) =>

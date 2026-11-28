@@ -8,8 +8,9 @@ using UnityEngine;
 namespace Skywatch.Observatory
 {
     /// <summary>
-    /// The v0.01 Observatory window: a read-only catalog of known bodies (docs/specs/v0.01-observatory-ui.md),
-    /// toggled by a stock toolbar button in the Space Center and Tracking Station.
+    /// The Observatory window: the instrument's panel, the catalog of known bodies (docs/specs/v0.01-observatory-ui.md)
+    /// with the selected body's details (other file) and the observation log, toggled by a stock toolbar button in the
+    /// Space Center and Tracking Station.
     ///
     /// Added by SkywatchScenario.OnAwake, so Start() runs after OnLoad; destroyed explicitly with the scenario. The
     /// toolbar keeps mod buttons across scenes (it only hides them), so the button is removed on
@@ -19,11 +20,12 @@ namespace Skywatch.Observatory
     /// change, never inside OnGUI. While the mouse is over the window an input lock stops clicks reaching KSC
     /// buildings or the Tracking Station map; it is released whenever the window is not under the mouse.
     /// </summary>
-    internal sealed class ObservatoryWindow : MonoBehaviour
+    internal sealed partial class ObservatoryWindow : MonoBehaviour
     {
         private const string LockId = "SkywatchObservatoryWindow";
         private const int WindowId = 0x5357_0002; // "SW" + 2
-        private const float WindowWidth = 520f;
+        // Wide enough for every fixed sentence on one line, with the scroll bar, at any UI scale; report paragraphs wrap.
+        private const float WindowWidth = 840f;
         private const float WindowHeight = 600f;
         // Footer toggles share one row; the survey and Close buttons keep a fixed width instead of stretching.
         // Narrow enough to leave room for the body's vertical scrollbar.
@@ -44,7 +46,10 @@ namespace Skywatch.Observatory
             public string Label;
             public string StateText;
 
-            /// <summary>"magnitude N now" seen from the KSC, or "" (stars, the home world, invalid data).</summary>
+            /// <summary>
+            /// "magnitude N now" seen from the KSC, with the closest approach for Resolved and Surveyed bodies; ""
+            /// for stars, the home world and invalid data.
+            /// </summary>
             public string MagnitudeText = "";
             public string DisplayName;
             public string ParentDisplayName;
@@ -80,6 +85,8 @@ namespace Skywatch.Observatory
         // Observatory panel, rebuilt in Update (once per second and on changes) so OnGUI allocates nothing.
         private readonly List<string> _panelLines = new List<string>();
         private readonly List<string> _logLines = new List<string>();
+        // Which log lines are a report's body, drawn indented (by layout, so wrapped lines stay indented too).
+        private readonly List<bool> _logIndented = new List<bool>();
         private string _activityText;
         private Core.Survey.Activity _runningActivity;
         private string _surveyLabel;
@@ -91,13 +98,21 @@ namespace Skywatch.Observatory
         // names such as "The Sun" over two lines). Created once, on the first OnGUI, from the game's skin.
         private const float IndentPerDepth = 18f;
         private const float StateColumnWidth = 110f;
-        private const float MagnitudeColumnWidth = 130f;
+        private const float MagnitudeColumnWidth = 370f;
 
         private static GUIStyle _rowStyle;
         private static GUIStyle _stateStyle;
         private static GUIStyle _titleStyle;
         private static GUIStyle _textStyle;
         private static GUIStyle _noteStyle;
+
+        /// <summary>The running activity's line, and why the survey button is disabled (the automated tests read these).</summary>
+        internal string ActivityText => _activityText;
+
+        internal string SurveyReason => _surveyReason;
+
+        /// <summary>Scrolls the observation log to its oldest entry (the automated tests screenshot it).</summary>
+        internal void ScrollLogToEnd() => _logScroll.y = 100000f;
 
         /// <summary>The rows the window draws (self-tests read these).</summary>
         internal IList<Row> Rows => _rows;
@@ -175,7 +190,7 @@ namespace Skywatch.Observatory
             if (Instance == this) Instance = null;
         }
 
-        private void OnStateChanged(string bodyName, DiscoveryState oldState, DiscoveryState newState) => _dirty = true;
+        private void OnStateChanged(string bodyName, DiscoveryState oldState, DiscoveryState newState) => MarkDirty();
 
         private void OnLauncherReady() => AddButton();
 
@@ -252,6 +267,7 @@ namespace Skywatch.Observatory
             if (_open && time >= _nextPanel)
             {
                 RefreshPanel();
+                RefreshDetails();
                 _nextPanel = time + PanelIntervalSeconds;
             }
             UpdateInputLock();
@@ -277,27 +293,17 @@ namespace Skywatch.Observatory
                 }
 
                 var descriptors = SkywatchScenario.DescribeBodies();
-                var system = new Core.Survey.HomeSystem(scenario.Hierarchy, descriptors);
-                var homeOrbitRadius = SurveyController.HomeOrbitRadius(scenario);
-                var observer = FlightGlobals.GetHomeBody();
+                var sky = new Sky(scenario);
                 var now = Planetarium.GetUniversalTime();
-                var observerPosition = observer != null ? observer.getTruePositionAtUT(now) : Vector3d.zero;
                 foreach (var entry in ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy, descriptors))
                 {
                     // Magnitude now, seen from the KSC: only for listed bodies (Core returned them), never for hidden ones.
-                    var magnitudeText = "";
-                    if (observer != null && homeOrbitRadius > 0 && entry.BodyName != observer.bodyName &&
-                        !system.IsStar(entry.BodyName) && bodies.TryGetValue(entry.BodyName, out var listed))
+                    var magnitude = sky.Magnitude(entry.BodyName, now);
+                    var magnitudeText = ObservatoryText.MagnitudeNow(magnitude);
+                    if (magnitude.HasValue && !_discoveryOff && entry.VisibleState < DiscoveryState.Characterized)
                     {
-                        var star = system.StarOf(entry.BodyName);
-                        if (star != null && bodies.TryGetValue(star, out var starBody))
-                        {
-                            var position = listed.getTruePositionAtUT(now);
-                            var magnitude = Core.Observation.Magnitude.Apparent(listed.Radius,
-                                (position - observerPosition).magnitude, (position - starBody.getTruePositionAtUT(now)).magnitude,
-                                homeOrbitRadius, SettingsLoader.Current.Theta0Arcseconds);
-                            magnitudeText = ObservatoryText.MagnitudeNow(magnitude);
-                        }
+                        var outlook = ApproachOf(sky, entry.BodyName, now, out _);
+                        if (outlook.HasValue) magnitudeText += "  ·  " + ObservatoryText.Approach(outlook.Value);
                     }
 
                     // Body data is read only for entries Core returned.
@@ -329,7 +335,11 @@ namespace Skywatch.Observatory
         }
 
         /// <summary>Marks the catalog, panel and log for a rebuild on the next frame (state changed, report added).</summary>
-        internal void MarkDirty() => _dirty = true;
+        internal void MarkDirty()
+        {
+            _dirty = true;
+            ForgetApproaches();
+        }
 
         /// <summary>Observatory panel texts: level, capability, running activity or the survey button and its reason.</summary>
         private void RefreshPanel()
@@ -350,7 +360,7 @@ namespace Skywatch.Observatory
                 _panelLines.Add(ObservatoryText.ReachLine(capability.Reach) + "  ·  " + ObservatoryText.SpeedLine(capability.Speed));
                 _panelLines.Add(ObservatoryText.CapacityLine(capability.ConfirmationCapacity));
 
-                var planet = SurveyController.HomePlanet(scenario);
+                var planet = ActivityController.HomePlanet(scenario);
                 var planetName = ReportText.Name(planet);
                 var running = scenario.Observatory.ActivityOf(KscObservatory.Id);
                 if (running != null)
@@ -358,17 +368,19 @@ namespace Skywatch.Observatory
                     var now = Planetarium.GetUniversalTime();
                     var total = Math.Max(1e-6, running.EndUT - running.StartUT);
                     var progress = Math.Max(0, Math.Min(1, (now - running.StartUT) / total));
-                    _activityText = ObservatoryText.Running(ReportText.Name(running.Region), running.EndUT - now, progress);
+                    var name = ReportText.Name(running.TargetBody ?? running.Region);
+                    _activityText = ObservatoryText.Running(running.Kind, name, running.EndUT - now, progress);
                     _runningActivity = running;
                 }
-                else
+                // The survey button stays while another kind of activity runs, to say why it cannot be used.
+                if (running == null || running.Kind != Core.Survey.ActivityKinds.SurveySurroundings)
                 {
-                    _surveyReason = SurveyController.WhyNotSurvey(scenario);
+                    _surveyReason = ActivityController.WhyNotSurvey(scenario);
                     if (planet != null)
                     {
                         _surveyLabel = ObservatoryText.SurveyButton(planetName);
-                        _surveyDetail = ObservatoryText.SurveyCostAndDuration(SurveyController.SurveyCost(scenario),
-                            SurveyController.SurveyDurationSeconds(scenario));
+                        _surveyDetail = ObservatoryText.SurveyCostAndDuration(ActivityController.SurveyCost(scenario),
+                            ActivityController.SurveyDurationSeconds(scenario));
                     }
                 }
             }
@@ -382,19 +394,26 @@ namespace Skywatch.Observatory
         private void RefreshLog(SkywatchScenario scenario)
         {
             _logLines.Clear();
+            _logIndented.Clear();
             if (scenario == null || scenario.Observatory == null) return;
             try
             {
                 foreach (var report in scenario.Observatory.Log)
                 {
                     _logLines.Add(ReportText.Header(report));
-                    foreach (var line in ReportText.Lines(report)) _logLines.Add("   " + line);
+                    _logIndented.Add(false);
+                    foreach (var line in ReportText.Lines(report))
+                    {
+                        _logLines.Add(line);
+                        _logIndented.Add(true);
+                    }
                 }
             }
             catch (Exception e)
             {
                 Log.Exception(e, "ObservatoryWindow.RefreshLog");
                 _logLines.Clear();
+                _logIndented.Clear();
             }
         }
 
@@ -474,7 +493,7 @@ namespace Skywatch.Observatory
                     _rectScale = s;
                 }
                 // Fixed height for the current content, within the screen; set before clamping so a taller window moves up.
-                var desired = !_discoveryOff && (_showLog || _showHow) ? ExpandedHeight : WindowHeight;
+                var desired = _selected != null || !_discoveryOff && (_showLog || _showHow) ? ExpandedHeight : WindowHeight;
                 var height = Mathf.Min(desired, Screen.height / s - ScreenMargin);
                 _windowRect.height = height;
                 // Keep the window on screen (in scaled space: the screen is Screen.width / s wide).
@@ -513,13 +532,18 @@ namespace Skywatch.Observatory
         {
             // Everything but Close scrolls, so Close stays reachable at any UI scale or screen size.
             _bodyScroll = GUILayout.BeginScrollView(_bodyScroll);
-            if (_discoveryOff) GUILayout.Label(ObservatoryText.DiscoveryOff, _noteStyle);
+            if (_discoveryOff)
+            {
+                GUILayout.Label(ObservatoryText.DiscoveryOff, _noteStyle);
+                Measure(ObservatoryText.DiscoveryOff, _noteStyle);
+            }
             else DrawPanel();
 
             _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.Height(WindowHeight * 0.38f));
             if (_rows.Count == 0)
             {
                 GUILayout.Label(ObservatoryText.NoBodiesKnown, _noteStyle);
+                Measure(ObservatoryText.NoBodiesKnown, _noteStyle);
             }
             for (var i = 0; i < _rows.Count; i++)
             {
@@ -530,11 +554,20 @@ namespace Skywatch.Observatory
                 GUILayout.BeginHorizontal();
                 GUILayout.Space(row.Depth * IndentPerDepth);
                 var clicked = GUILayout.Toggle(isSelected, row.Label, _rowStyle, GUILayout.ExpandWidth(true)) != isSelected;
+                Measure(row.Label, _rowStyle);
                 if (row.MagnitudeText.Length > 0)
+                {
                     clicked |= GUILayout.Toggle(isSelected, row.MagnitudeText, _stateStyle, GUILayout.Width(MagnitudeColumnWidth)) != isSelected;
+                    Measure(row.MagnitudeText, _stateStyle);
+                }
                 clicked |= GUILayout.Toggle(isSelected, row.StateText, _stateStyle, GUILayout.Width(StateColumnWidth)) != isSelected;
+                Measure(row.StateText, _stateStyle);
                 GUILayout.EndHorizontal();
-                if (clicked) _selected = isSelected ? null : row.BodyName;
+                if (clicked)
+                {
+                    _selected = isSelected ? null : row.BodyName;
+                    _nextPanel = 0f;
+                }
             }
             GUILayout.EndScrollView();
 
@@ -542,15 +575,15 @@ namespace Skywatch.Observatory
             var selected = _selected != null ? FindRow(_selected) : null;
             if (selected == null)
             {
-                if (_rows.Count > 0) GUILayout.Label(ObservatoryText.SelectHint, _noteStyle);
+                if (_rows.Count > 0)
+                {
+                    GUILayout.Label(ObservatoryText.SelectHint, _noteStyle);
+                    Measure(ObservatoryText.SelectHint, _noteStyle);
+                }
             }
             else
             {
-                GUILayout.Label(selected.DisplayName, _titleStyle, GUILayout.ExpandWidth(true));
-                GUILayout.Label(ObservatoryText.StateLabel + ": " + ObservatoryText.State(selected.VisibleState), _textStyle);
-                GUILayout.Label(ObservatoryText.RoleLabel + ": " + ObservatoryText.Role(selected.Role), _textStyle);
-                if (selected.ParentDisplayName != null)
-                    GUILayout.Label(ObservatoryText.Orbits(selected.ParentDisplayName), _textStyle);
+                DrawDetails(selected);
             }
 
             if (!_discoveryOff)
@@ -566,14 +599,28 @@ namespace Skywatch.Observatory
                 if (_showLog)
                 {
                     _logScroll = GUILayout.BeginScrollView(_logScroll, GUILayout.Height(WindowHeight * 0.25f));
-                    if (_logLines.Count == 0) GUILayout.Label(ObservatoryText.NoReports, _noteStyle);
-                    for (var i = 0; i < _logLines.Count; i++) GUILayout.Label(_logLines[i], _noteStyle);
+                    if (_logLines.Count == 0)
+                    {
+                        GUILayout.Label(ObservatoryText.NoReports, _noteStyle);
+                        Measure(ObservatoryText.NoReports, _noteStyle);
+                    }
+                    for (var i = 0; i < _logLines.Count; i++)
+                    {
+                        GUILayout.BeginHorizontal();
+                        if (_logIndented[i]) GUILayout.Space(IndentPerDepth);
+                        GUILayout.Label(_logLines[i], _noteStyle);
+                        Measure(_logLines[i], _noteStyle);
+                        GUILayout.EndHorizontal();
+                    }
                     GUILayout.EndScrollView();
                 }
                 if (_showHow)
                 {
                     for (var i = 0; i < ObservatoryText.HowItWorksLines.Length; i++)
+                    {
                         GUILayout.Label(ObservatoryText.HowItWorksLines[i], _noteStyle);
+                        Measure(ObservatoryText.HowItWorksLines[i], _noteStyle);
+                    }
                 }
             }
 
@@ -588,37 +635,44 @@ namespace Skywatch.Observatory
 
         private void DrawPanel()
         {
-            for (var i = 0; i < _panelLines.Count; i++) GUILayout.Label(_panelLines[i], _textStyle);
+            for (var i = 0; i < _panelLines.Count; i++)
+            {
+                GUILayout.Label(_panelLines[i], _textStyle);
+                Measure(_panelLines[i], _textStyle);
+            }
 
             if (_activityText != null)
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(_activityText, _noteStyle, GUILayout.ExpandWidth(true));
-                if (GUILayout.Button(ObservatoryText.Cancel, GUILayout.Width(70f)) && SurveyController.Instance != null)
+                Measure(_activityText, _noteStyle);
+                if (GUILayout.Button(ObservatoryText.Cancel, GUILayout.Width(70f)) && ActivityController.Instance != null)
                 {
-                    SurveyController.Instance.Cancel(_runningActivity);
+                    ActivityController.Instance.Cancel(_runningActivity);
                     _nextPanel = 0f;
                 }
                 GUILayout.EndHorizontal();
             }
-            else if (_surveyLabel != null)
+            if (_surveyLabel != null)
             {
                 // Button with its cost and duration (or why it is disabled) beside it.
                 GUILayout.BeginHorizontal();
                 var enabled = GUI.enabled;
                 GUI.enabled = _surveyReason == null;
-                if (GUILayout.Button(_surveyLabel, GUILayout.Width(SurveyButtonWidth)) && SurveyController.Instance != null)
+                if (GUILayout.Button(_surveyLabel, GUILayout.Width(SurveyButtonWidth)) && ActivityController.Instance != null)
                 {
-                    SurveyController.Instance.StartSurvey();
+                    ActivityController.Instance.StartSurvey();
                     _nextPanel = 0f;
                 }
                 GUI.enabled = enabled;
                 GUILayout.Label(_surveyReason ?? _surveyDetail, _noteStyle, GUILayout.ExpandWidth(true));
+                Measure(_surveyReason ?? _surveyDetail, _noteStyle);
                 GUILayout.EndHorizontal();
             }
-            else if (_surveyReason != null)
+            else if (_surveyReason != null && _activityText == null)
             {
                 GUILayout.Label(_surveyReason, _noteStyle);
+                Measure(_surveyReason, _noteStyle);
             }
             GUILayout.Space(4f);
         }

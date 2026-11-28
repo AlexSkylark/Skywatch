@@ -2,19 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Skywatch.Core.Observation;
 using Skywatch.Core.Survey;
 
 namespace Skywatch.Observatory
 {
     /// <summary>
-    /// Turns Core's structured reports into text. Only Resolved data is used (name, what it orbits, magnitude), so a
-    /// report never says more than the stage reveals. Names come from the game's display names; every string here is
-    /// player-facing and kept in one place for later localization. Which sentence is used is decided by ReportRules.
+    /// Turns Core's structured reports into text. A report never says more than the stage it reached reveals: surveys
+    /// use name, what it orbits and magnitude; observations add the stored profile. Names come from the game's display
+    /// names; every string here is player-facing and kept in one place for later localization. Which sentence is used is
+    /// decided by ReportRules.
     /// </summary>
     internal static class ReportText
     {
-        public const string CompleteTitle = "Survey complete";
-        public const string CancelledMessage = "Survey cancelled.";
         public const string FullReportHint = "Full report in the Observatory.";
 
         // Sentence sets, in VariantSet order: three plain sentences, then two lighter ones (ReportRules.PlainVariants
@@ -61,6 +61,64 @@ namespace Skywatch.Observatory
                 "It wanders around {star}, and the flight planners have already started arguing.",
                 "Its orbit around {star} is now known, and so is the next item on everyone's wish list.",
             },
+            new[] // ObserveNearLimit
+            {
+                "At the very edge of the instrument's reach, only hundreds of stacked frames brought out its light.",
+                "Faint and stubborn: every clear night went into it, and the readings slowly added up.",
+                "Barely within reach, it took long exposures and patience to split its light into a spectrum.",
+                "The night crew stacked so many frames that the computer room had to be aired out twice.",
+                "So faint that the night crew started naming the noise, but the signal won in the end.",
+            },
+            new[] // ObserveClear
+            {
+                "Night after night its light was measured, filtered and split into a spectrum.",
+                "A steady target: long exposures through every filter the Observatory has.",
+                "Its brightness was tracked as it turned, and its light split into a spectrum.",
+                "A cooperative target, which the night crew took as a personal favour.",
+                "Clear nights, a steady target and fresh coffee: the readings practically took themselves.",
+            },
+            new[] // ObserveVeryBright
+            {
+                "Bright enough for short exposures: the notebooks filled up quickly.",
+                "So bright that filters had to be stacked to keep it from swamping the camera.",
+                "A bright, easy target: its disc, its light and its spectrum, all on record.",
+                "Bright enough that the night crew wore sunglasses, mostly for effect.",
+                "Easy work: the hardest part was deciding who got to look through the eyepiece.",
+            },
+            new[] // StudyMoon
+            {
+                "Positions taken over many nights pin its orbit around {parent} closely enough to plan an encounter.",
+                "Its path around {parent} is now charted closely enough for navigation.",
+                "Timing its passages in front of and behind {parent} fixed its orbit for flight planning.",
+                "Its orbit around {parent} is charted, and the flight planners have finally stopped guessing.",
+                "Charted around {parent} to the satisfaction of the navigators, which nobody thought possible.",
+            },
+            new[] // StudyPlanet
+            {
+                "Positions taken over many nights pin its orbit around {star} closely enough to plan a transfer.",
+                "Its path around {star} is now charted closely enough for navigation.",
+                "Measured against the background stars night after night, its orbit around {star} is fixed for flight planning.",
+                "Its orbit around {star} is charted; the navigators have moved on to arguing about transfer windows.",
+                "Charted around {star}, and the first transfer plans are already on someone's desk.",
+            },
+        };
+
+        private static readonly string[] ObserveClosingLines =
+        {
+            "From a point of light to a world with a description.",
+            "One more entry in the catalog with something written under it.",
+            "Enough to tell what kind of place it is. Not yet enough to fly there.",
+            "The flight planners have already pinned the classification to the wall.",
+            "Someone at the Astronaut Complex has started a list of things to pack.",
+        };
+
+        private static readonly string[] StudyClosingLines =
+        {
+            "Fully charted. The rest is up to the engineers.",
+            "The Observatory has done its part: the next look will be from much closer.",
+            "From a moving point to a destination.",
+            "The Observatory staff signed the chart and went to bed.",
+            "Somebody at Mission Control has already started picking a landing site.",
         };
 
         private static readonly string[] FirstDiscoveryClosings =
@@ -92,6 +150,26 @@ namespace Skywatch.Observatory
 
         internal static string[] SentencesOf(VariantSet set) => Sentences[(int)set];
 
+        internal static string[] ClosingsOfKind(string activityKind) =>
+            activityKind == ActivityKinds.Study ? StudyClosingLines : ObserveClosingLines;
+
+        public static string CompleteTitle(string kind) =>
+            kind == ActivityKinds.Observe ? "Observation complete"
+            : kind == ActivityKinds.Study ? "Study complete" : "Survey complete";
+
+        public static string CancelledMessage(string kind) =>
+            kind == ActivityKinds.Observe ? "Observation cancelled."
+            : kind == ActivityKinds.Study ? "Study cancelled." : "Survey cancelled.";
+
+        public static string AlarmTitle(string kind) =>
+            kind == ActivityKinds.Observe ? "Skywatch: observation ends"
+            : kind == ActivityKinds.Study ? "Skywatch: study ends" : "Skywatch: survey ends";
+
+        public static string AlarmDescription(Activity activity) =>
+            activity.Kind == ActivityKinds.Observe ? "Observation of " + Name(activity.TargetBody) + "."
+            : activity.Kind == ActivityKinds.Study ? "Study of " + Name(activity.TargetBody) + "."
+            : "Survey of the surroundings of " + Name(activity.Region) + ".";
+
         internal static string[] ClosingsOf(ReportOutcome outcome)
         {
             switch (outcome)
@@ -122,22 +200,47 @@ namespace Skywatch.Observatory
         private static string Whole(double value) =>
             Math.Round(value).ToString("0", CultureInfo.InvariantCulture).Replace("-", "−");
 
-        public static string Header(SurveyReport report)
+        /// <summary>Whole game days, at least 1.</summary>
+        public static int WholeDays(double seconds) =>
+            (int)Math.Max(1, Math.Round(seconds / Math.Max(1, KSPUtil.dateTimeFormatter.Day)));
+
+        public static string Days(int days) =>
+            days.ToString(CultureInfo.InvariantCulture) + (days == 1 ? " day" : " days");
+
+        public static string Header(ActivityReport report)
         {
-            var apart = "";
-            if (report.DurationSeconds > 0)
+            if (report.Outcome == ReportOutcome.Stopped)
             {
-                var days = Math.Max(1, Math.Round(report.DurationSeconds / Math.Max(1, KSPUtil.dateTimeFormatter.Day)));
-                var unit = days == 1 ? "day" : "days";
-                apart = $" {days.ToString("0", CultureInfo.InvariantCulture)} {unit} apart,";
+                var what = report.Kind == ActivityKinds.Study ? "study" : "observation";
+                return $"{KSPUtil.PrintDate(report.UT, false)}: the {what} of {Name(report.TargetBody)} was stopped: " +
+                       "it was already charted by other means.";
             }
+            if (report.Kind == ActivityKinds.Observe)
+            {
+                var seen = report.TargetIsStar ? ", a star"
+                    : report.Magnitude.HasValue ? ", " + Magnitude(report.Magnitude.Value) : "";
+                return $"KSC Observatory, {KSPUtil.PrintDate(report.UT, false)}. " +
+                       $"{Days(WholeDays(report.DurationSeconds))} of observation of {Name(report.TargetBody)}{seen}.";
+            }
+            if (report.Kind == ActivityKinds.Study)
+            {
+                return $"KSC Observatory, {KSPUtil.PrintDate(report.UT, false)}. " +
+                       $"Study of {Name(report.TargetBody)}: {Days(WholeDays(report.DurationSeconds))} of positions and timings.";
+            }
+
+            var apart = "";
+            if (report.DurationSeconds > 0) apart = $" {Days(WholeDays(report.DurationSeconds))} apart,";
             return $"KSC Observatory, {KSPUtil.PrintDate(report.UT, false)}. " +
                    $"Two exposures of the surroundings of {Name(report.Region)},{apart} " +
                    "compared for anything moving against the background stars.";
         }
 
-        public static IList<string> Lines(SurveyReport report)
+        public static IList<string> Lines(ActivityReport report)
         {
+            if (report.Outcome == ReportOutcome.Stopped) return new List<string>();
+            if (report.Kind == ActivityKinds.Observe) return ObserveLines(report);
+            if (report.Kind == ActivityKinds.Study) return StudyLines(report);
+
             var lines = new List<string>();
             var variants = ReportRules.Choose(report);
             for (var i = 0; i < report.Lines.Count; i++)
@@ -160,15 +263,70 @@ namespace Skywatch.Observatory
             }
 
             lines.Add(ClosingsOf(report.Outcome)[variants.Closing]);
-
-            if (report.Science > 0 || report.Reputation > 0)
-            {
-                var parts = new List<string>();
-                if (report.Science > 0) parts.Add("+" + report.Science.ToString("0.#", CultureInfo.InvariantCulture) + " science");
-                if (report.Reputation > 0) parts.Add("+" + report.Reputation.ToString("0.#", CultureInfo.InvariantCulture) + " reputation");
-                lines.Add(string.Join(", ", parts.ToArray()) + ".");
-            }
+            AddRewards(report, lines);
             return lines;
+        }
+
+        private static void AddRewards(ActivityReport report, List<string> lines)
+        {
+            if (!(report.Science > 0 || report.Reputation > 0)) return;
+            var parts = new List<string>();
+            if (report.Science > 0) parts.Add("+" + report.Science.ToString("0.#", CultureInfo.InvariantCulture) + " science");
+            if (report.Reputation > 0) parts.Add("+" + report.Reputation.ToString("0.#", CultureInfo.InvariantCulture) + " reputation");
+            lines.Add(string.Join(", ", parts.ToArray()) + ".");
+        }
+
+        private static IList<string> ObserveLines(ActivityReport report)
+        {
+            var chosen = ReportRules.ChooseForBody(report);
+            var lines = new List<string> { SentencesOf(chosen.Set.Value)[chosen.Index] };
+            if (report.Profile != null) lines.AddRange(ProfileLines(report.Profile, "Classification"));
+            lines.Add("A study would chart it closely enough to plan a flight there.");
+            lines.Add(ObserveClosingLines[chosen.Closing]);
+            AddRewards(report, lines);
+            return lines;
+        }
+
+        private static IList<string> StudyLines(ActivityReport report)
+        {
+            var chosen = ReportRules.ChooseForBody(report);
+            var parent = Name(report.TargetParent);
+            var fixedBy = chosen.Set.HasValue
+                ? SentencesOf(chosen.Set.Value)[chosen.Index].Replace("{parent}", parent).Replace("{star}", parent)
+                : $"Its motion around {parent} is now charted closely enough for navigation.";
+            var lines = new List<string>
+            {
+                fixedBy,
+                $"{Name(report.TargetBody)} can now be targeted, and vessels can be sent there.",
+                StudyClosingLines[chosen.Closing],
+            };
+            AddRewards(report, lines);
+            return lines;
+        }
+
+        /// <summary>The profile as fixed lines; the window uses the same wording as the report.</summary>
+        public static List<string> ProfileLines(BodyProfile profile, string classificationLabel)
+        {
+            var lines = new List<string>();
+            if (profile.IsStar)
+            {
+                lines.Add(classificationLabel + ": a star.");
+                return lines;
+            }
+            lines.Add($"{classificationLabel}: {profile.Code}: {profile.Translation(HomeName())}.");
+            if (!profile.HasSolidSurface) lines.Add("No solid surface observed.");
+            else if (profile.Terrain != null)
+                lines.Add($"Prominent terrain: {profile.Terrain.Name}, about {profile.Terrain.SharePercent}% of the surface.");
+            lines.Add($"Atmosphere: {Detected(profile.Atmosphere)}. Ocean: {Detected(profile.Ocean)}.");
+            return lines;
+        }
+
+        private static string Detected(bool value) => value ? "detected" : "not detected";
+
+        private static string HomeName()
+        {
+            var home = FlightGlobals.fetch != null ? FlightGlobals.GetHomeBody() : null;
+            return home != null ? home.displayName.LocalizeRemoveGender() : "the home world";
         }
 
         private static string BodyLine(ReportLine line, LineVariants chosen)
@@ -182,8 +340,20 @@ namespace Skywatch.Observatory
         }
 
         /// <summary>Short form for the screen message and the message app.</summary>
-        public static string Short(SurveyReport report)
+        public static string Short(ActivityReport report)
         {
+            var target = Name(report.TargetBody);
+            if (report.Outcome == ReportOutcome.Stopped)
+                return (report.Kind == ActivityKinds.Study ? "Study" : "Observation") + $" of {target} stopped.";
+            if (report.Kind == ActivityKinds.Study) return $"Study of {target} complete: it can now be targeted.";
+            if (report.Kind == ActivityKinds.Observe)
+            {
+                var profile = report.Profile;
+                var found = profile == null ? "" : profile.IsStar ? ": a star"
+                    : $": {profile.Code}, {profile.Translation(HomeName())}";
+                return $"Observation of {target} complete{found}.";
+            }
+
             var sb = new StringBuilder();
             sb.Append("Survey of the surroundings of ").Append(Name(report.Region)).Append(": ");
             if (report.Lines.Count == 0)

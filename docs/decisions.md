@@ -477,3 +477,24 @@ An Observe report saves the profile values it displayed (code inputs, prominent 
 details always derive the current profile.
 **Why:** a report is a record and must read the same on reload; the profile itself stays derived and unsaved, as
 decided on 2026-11-27, so the scale can still change without breaking saves.
+
+## 2026-11-28 — The study subject keeps science before the difficulty multiplier
+The subject `skywatchStudy@<body>InSpaceHigh` is registered with `GetExperimentSubject` only when absent; its cap is the
+amount Core computes **without** the science gain multiplier, and Skywatch writes `science` and `scientificValue` itself,
+then adds `paid × multiplier` with `AddScience(Progression)`. The title is set again in every scene. This adjusts the
+2026-11-28 entry on the Study's science ("cap equal to the amount"); that entry is left as written.
+**Why:** the R&D archive applies the multiplier to a subject's science and cap when it shows them, so storing the
+multiplied amount would apply it twice. `SubmitScienceData` was rejected: without a vessel it still raises the event that
+completes "science from space around X" contract parameters, and it cannot use the `Progression` reason. The game
+rebuilds subject titles from their ids on load.
+
+## 2026-11-28 — The alignment prediction is corrected with the real longitudes
+The first estimate uses mean motions; Core then re-reads both longitudes at the estimated time and corrects it a few
+times.
+**Why:** on eccentric orbits the longitude drifts from the mean by up to about twice the eccentricity, enough to miss the
+accepted error of 5% of a synodic period.
+
+## 2026-11-28 — Known: the R&D science archive lists every body
+The archive (`RDArchivesController`) builds its body list from the system prefab, whatever the discovery state, with name
+and icon. Skywatch does not change it in this slice; it belongs to the visibility work.
+**Why recorded:** it is a leak of hidden bodies, including the hidden home moon.

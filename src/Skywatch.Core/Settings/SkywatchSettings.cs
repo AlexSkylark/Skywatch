@@ -56,6 +56,18 @@ namespace Skywatch.Core.Settings
         public double FaintSignalWindow { get; private set; } = 2;
         public double Theta0Arcseconds { get; private set; } = 10;
 
+        public double ObserveBaseDays { get; private set; } = 6;
+        public double StudyBaseDays { get; private set; } = 30;
+        public double StudyMinDays { get; private set; } = 10;
+
+        /// <summary>Safety cap on a study's days, applied before speed; 0 = no cap.</summary>
+        public double StudyMaxDays { get; private set; } = 0;
+
+        public double MarginFactorAtLimit { get; private set; } = 2.5;
+        public double MarginFactorFullFrom { get; private set; } = 2;
+        public double ObserveCost { get; private set; } = 1000;
+        public double StudyCost { get; private set; } = 2000;
+
         /// <summary>Level 1..LevelCount; out-of-range levels are clamped.</summary>
         public LevelSettings Level(int level)
         {
@@ -116,6 +128,15 @@ namespace Skywatch.Core.Settings
             settings.MoonBonus = reader.Number("moonBonus", settings.MoonBonus, 0, 100);
             settings.FaintSignalWindow = reader.Number("faintSignalWindow", settings.FaintSignalWindow, 0, 100);
             settings.Theta0Arcseconds = reader.Number("theta0Arcseconds", settings.Theta0Arcseconds, 1e-9, 1e9);
+
+            settings.ObserveBaseDays = reader.Number("observeBaseDays", settings.ObserveBaseDays, 1e-6, 1e6);
+            settings.StudyBaseDays = reader.Number("studyBaseDays", settings.StudyBaseDays, 1e-6, 1e6);
+            settings.StudyMinDays = reader.Number("studyMinDays", settings.StudyMinDays, 0, 1e6);
+            settings.StudyMaxDays = reader.Number("studyMaxDays", settings.StudyMaxDays, 0, 1e6);
+            settings.MarginFactorAtLimit = reader.Number("marginFactorAtLimit", settings.MarginFactorAtLimit, 1, 1000);
+            settings.MarginFactorFullFrom = reader.Number("marginFactorFullFrom", settings.MarginFactorFullFrom, 1e-6, 1000);
+            settings.ObserveCost = reader.Number("observeCost", settings.ObserveCost, 0, 1e12);
+            settings.StudyCost = reader.Number("studyCost", settings.StudyCost, 0, 1e12);
 
             foreach (var key in map.Keys)
             {

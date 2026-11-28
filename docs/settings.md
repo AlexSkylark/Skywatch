@@ -34,14 +34,26 @@ The node is read through the game database, so ModuleManager patches apply. Exam
 | `faintSignalWindow` | 2 | 0 to 100 | Bodies up to this many magnitudes beyond reach produce the "faint signals" hint. |
 | `theta0Arcseconds` | 10 | above 0 | Apparent size, in arcseconds, that is magnitude 0 at the home planet's distance from its star. |
 
+## Observe and study
+| Key | Default | Valid range | Meaning |
+|---|---|---|---|
+| `observeBaseDays` | 6 | above 0 | Days of an observation, before the margin factor and speed. |
+| `studyBaseDays` | 30 | above 0 | Days of a study of a body whose orbit lasts one home year; other periods scale with the square root. |
+| `studyMinDays` | 10 | 0 or more | Shortest study, before the margin factor. |
+| `studyMaxDays` | 0 | 0 or more | Longest study, before speed; 0 means no limit. |
+| `marginFactorAtLimit` | 2.5 | 1 to 1000 | Duration multiplier for a body exactly at the reach. |
+| `marginFactorFullFrom` | 2 | above 0 | From this many magnitudes below the reach the multiplier is 1; linear in between. |
+| `observeCost` | 1000 | 0 or more | Funds paid when an observation starts (Career only). |
+| `studyCost` | 2000 | 0 or more | Funds paid when a study starts (Career only). |
+
 ## Rewards
 | Key | Default | Valid range | Meaning |
 |---|---|---|---|
 | `scienceBase` | 15 | 0 or more | Total discovery science of a body = `scienceBase` × its in-space-high science multiplier. |
 | `reputationBase` | 3 | 0 or more | Reputation when a body's orbit is determined = `reputationBase` × the same multiplier (Career only). |
 | `shareResolved` | 0.1 | 0 to 1 | Part of the science paid when the orbit is determined. |
-| `shareSurveyed` | 0.3 | 0 to 1 | Part paid when the body is observed (later version). |
-| `shareCharacterized` | 0.6 | 0 to 1 | Part paid when the body is studied (later version). |
+| `shareSurveyed` | 0.3 | 0 to 1 | Part paid when the body is observed. |
+| `shareCharacterized` | 0.6 | 0 to 1 | Part paid when the body is studied (recorded in the science archive). |
 | `defaultScienceValue` | 1 | above 0 | Multiplier used when a body has no science values. |
 
 Both rewards are multiplied by the game's difficulty settings for science and reputation gains. Stock reputation
