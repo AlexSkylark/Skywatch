@@ -88,6 +88,32 @@ namespace Skywatch.Dev
                 LogCatalog(scenario);
             GUILayout.EndHorizontal();
 
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"Observatory level {scenario.Observatory.Level}:", GUILayout.Width(140));
+            for (var level = 1; level <= Core.Settings.SkywatchSettings.LevelCount; level++)
+            {
+                if (GUILayout.Button(level.ToString(), GUILayout.Width(30)))
+                {
+                    scenario.Observatory.Level = level;
+                    Log.Info($"[DEV] Observatory level set to {level}.");
+                }
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Finish activity now"))
+            {
+                if (Observatory.SurveyController.Instance == null) Log.Warn("[DEV] No survey controller in this scene.");
+                else
+                {
+                    Observatory.SurveyController.Instance.FinishNow();
+                    Log.Info($"[DEV] {scenario.Observatory.Activities.Count} activities set to finish now.");
+                }
+            }
+            if (GUILayout.Button("Log survey odds"))
+                LogSurveyOdds(scenario);
+            GUILayout.EndHorizontal();
+
             _scroll = GUILayout.BeginScrollView(_scroll);
             foreach (var name in new System.Collections.Generic.List<string>(ledger.BodyNames))
             {
@@ -122,6 +148,45 @@ namespace Skywatch.Dev
         }
 
         /// <summary>The Observatory catalog as Core builds it, one line per entry in display order.</summary>
+        /// <summary>
+        /// Debug only (names hidden bodies): for every registered Unknown body of the KSC's surroundings, its magnitude
+        /// now, margin, survey chance and whether it is a candidate, plus its science multipliers for balancing.
+        /// </summary>
+        private static void LogSurveyOdds(SkywatchScenario scenario)
+        {
+            try
+            {
+                var instrument = Observatory.KscObservatory.Current().AsInstrument();
+                var region = Observatory.SurveyController.HomePlanet(scenario);
+                var settings = Observatory.SettingsLoader.Current;
+                var targets = Observatory.SurveyController.BuildTargets(scenario, region, new[] { instrument },
+                    Planetarium.GetUniversalTime(), out _);
+                var count = 0;
+                foreach (var target in targets)
+                {
+                    if (!scenario.Ledger.IsRegistered(target.Id) || scenario.Ledger.Get(target.Id) != DiscoveryState.Unknown) continue;
+                    var magnitude = target.MagnitudeFor(instrument.Id);
+                    var margin = target.AlwaysWithinReach ? double.PositiveInfinity
+                        : magnitude.HasValue ? Core.Observation.Magnitude.Margin(instrument.Capability.Reach, magnitude.Value) : double.NaN;
+                    var chance = target.AlwaysWithinReach ? settings.ChanceCap : Core.Observation.Magnitude.SurveyChance(margin, target.Bonus, settings);
+                    var science = "";
+                    foreach (var b in FlightGlobals.Bodies)
+                    {
+                        if (b != null && b.bodyName == target.Id && b.scienceValues != null)
+                            science = $" inSpaceHigh={b.scienceValues.InSpaceHighDataValue} recovery={b.scienceValues.RecoveryValue}";
+                    }
+                    Log.Info($"[DEV] Odds: {target.Id} mag={(magnitude.HasValue ? magnitude.Value.ToString("0.00") : "-")} " +
+                             $"margin={margin:0.00} chance={chance:0.000} candidate={target.Eligible}{science}");
+                    count++;
+                }
+                Log.Info($"[DEV] Odds: {count} Unknown bodies in the surroundings of {region}, reach {instrument.Capability.Reach}.");
+            }
+            catch (System.Exception e)
+            {
+                Log.Exception(e, "[DEV] Log survey odds");
+            }
+        }
+
         private static void LogCatalog(SkywatchScenario scenario)
         {
             var entries = Core.Catalog.ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy,

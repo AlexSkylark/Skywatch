@@ -19,23 +19,38 @@ namespace Skywatch.Core.Observation
     /// </summary>
     public readonly struct ObservationCapability
     {
-        public ObservationCapability(double apertureMeters, double maxRangeMeters, ObservationTypes types)
+        public ObservationCapability(double reach, double speed, int confirmationCapacity, ObservationTypes types,
+            double apertureMeters = 0)
         {
+            if (double.IsNaN(reach) || double.IsInfinity(reach)) throw new ArgumentOutOfRangeException(nameof(reach));
+            if (!(speed > 0) || double.IsInfinity(speed)) throw new ArgumentOutOfRangeException(nameof(speed));
+            if (confirmationCapacity < 1) throw new ArgumentOutOfRangeException(nameof(confirmationCapacity));
             if (apertureMeters < 0) throw new ArgumentOutOfRangeException(nameof(apertureMeters));
-            if (maxRangeMeters < 0) throw new ArgumentOutOfRangeException(nameof(maxRangeMeters));
-            ApertureMeters = apertureMeters;
-            MaxRangeMeters = maxRangeMeters;
+            Reach = reach;
+            Speed = speed;
+            ConfirmationCapacity = confirmationCapacity;
             Types = types;
+            ApertureMeters = apertureMeters;
         }
 
-        public double ApertureMeters { get; }
-        public double MaxRangeMeters { get; }
+        /// <summary>Limiting magnitude: a target fainter than this (higher magnitude) is never confirmed.</summary>
+        public double Reach { get; }
+
+        /// <summary>Multiplier on base durations (&gt; 0).</summary>
+        public double Speed { get; }
+
+        /// <summary>How many targets one survey can confirm (≥ 1).</summary>
+        public int ConfirmationCapacity { get; }
+
         public ObservationTypes Types { get; }
+
+        /// <summary>Information only in v0.1; v0.2 telescopes derive their reach from it.</summary>
+        public double ApertureMeters { get; }
 
         public bool Supports(ObservationTypes type) => type != ObservationTypes.None && (Types & type) == type;
 
         public override string ToString() =>
-            $"aperture={ApertureMeters}m range={MaxRangeMeters}m types={Types}";
+            $"reach={Reach} speed={Speed} capacity={ConfirmationCapacity} types={Types} aperture={ApertureMeters}m";
     }
 
     /// <summary>
@@ -47,5 +62,11 @@ namespace Skywatch.Core.Observation
         string ProviderId { get; }
         bool IsOperational { get; }
         ObservationCapability Capability { get; }
+
+        /// <summary>
+        /// The body the instrument observes from (it observes from that body's centre). The KSP layer turns it into
+        /// distances at a given time; Core only compares names and distances.
+        /// </summary>
+        string ObserverBodyName { get; }
     }
 }

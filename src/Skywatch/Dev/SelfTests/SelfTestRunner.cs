@@ -31,6 +31,8 @@ namespace Skywatch.Dev.SelfTests
             new MoonsCappedByParentTest(),
             new ObservatoryCatalogMatchesTest(),
             new ObservatoryButtonRegisteredTest(),
+            new ObservatoryActivityValidTest(),
+            new ObservationLogNoUnknownTest(),
         };
 
         public static SelfTestRunner Instance { get; private set; }

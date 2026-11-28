@@ -1,0 +1,40 @@
+#if DEBUG
+using System.Collections.Generic;
+using Skywatch.Core.Diagnostics;
+using Skywatch.Observatory;
+
+namespace Skywatch.Dev.SelfTests
+{
+    /// <summary>
+    /// Running activities are consistent: at most one per instrument, end not before start, every instrument exists,
+    /// and none is past its end (the controller completes a due activity on the next frame; the checks run later).
+    /// </summary>
+    internal sealed class ObservatoryActivityValidTest : ISelfTest
+    {
+        public string Id => "observatory-activity-valid";
+
+        public bool CanRun(GameScenes scene) =>
+            (scene == GameScenes.SPACECENTER || scene == GameScenes.TRACKSTATION || scene == GameScenes.FLIGHT) &&
+            SkywatchScenario.Instance != null && SkywatchScenario.Instance.Observatory != null;
+
+        public SelfTestResult Run()
+        {
+            var state = SkywatchScenario.Instance.Observatory;
+            var problems = new List<string>();
+            var busy = new HashSet<string>();
+            var now = Planetarium.GetUniversalTime();
+            foreach (var activity in state.Activities)
+            {
+                if (activity.EndUT < activity.StartUT) problems.Add($"activity {activity.Number} ends before it starts");
+                if (activity.IsDue(now)) problems.Add($"activity {activity.Number} is past its end and was not completed");
+                foreach (var instrument in activity.Instruments)
+                {
+                    if (instrument.Id != KscObservatory.Id) problems.Add($"activity {activity.Number} uses unknown instrument {instrument.Id}");
+                    if (!busy.Add(instrument.Id)) problems.Add($"instrument {instrument.Id} runs two activities");
+                }
+            }
+            return SelfTestResult.FailIfAny(Id, $"{state.Activities.Count} activities", problems);
+        }
+    }
+}
+#endif

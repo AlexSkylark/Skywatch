@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Survey;
 using Skywatch.Visibility;
+using Observatory_ = Skywatch.Observatory;
 
 namespace Skywatch
 {
@@ -26,8 +28,12 @@ namespace Skywatch
         /// <summary>The current game's mode, as Core sees it.</summary>
         public GameModeKind Mode => ToModeKind(HighLogic.CurrentGame);
 
+        /// <summary>Observatory data of this game: seed, level, running activities, observation log.</summary>
+        public ObservatoryState Observatory { get; private set; } = new ObservatoryState(NewSeed());
+
         private VisibilityController _visibility;
-        private Observatory.ObservatoryWindow _observatory;
+        private Observatory_.ObservatoryWindow _observatory;
+        private Observatory_.SurveyController _survey;
 #if DEBUG
         private Dev.SelfTests.SelfTestRunner _selfTests;
 #endif
@@ -38,7 +44,8 @@ namespace Skywatch
             Instance = this;
             // Added here (not as KSPAddons) so their Start() is guaranteed to run after OnLoad.
             _visibility = gameObject.AddComponent<VisibilityController>();
-            _observatory = gameObject.AddComponent<Observatory.ObservatoryWindow>();
+            _observatory = gameObject.AddComponent<Observatory_.ObservatoryWindow>();
+            _survey = gameObject.AddComponent<Observatory_.SurveyController>();
 #if DEBUG
             _selfTests = gameObject.AddComponent<Dev.SelfTests.SelfTestRunner>();
 #endif
@@ -66,6 +73,15 @@ namespace Skywatch
                     overwrite: false, bodiesWithVessels: VesselBodies.FromProtoVessels());
                 LogSetup(result);
                 Log.Debug($"Loaded discovery state for {Ledger.Count} bodies ({Mode}).");
+
+                var observatoryWarnings = new List<string>();
+                Observatory = ObservatoryState.Load(
+                    Observatory_.DataNodeConverter.Read(node.GetNode(ObservatoryState.NodeName)), NewSeed(),
+                    new[] { Observatory_.KscObservatory.Id }, observatoryWarnings);
+                foreach (var warning in observatoryWarnings)
+                    Log.Warn("Save data: " + warning);
+                Log.Debug($"Observatory: level {Observatory.Level}, {Observatory.Activities.Count} activities, " +
+                          $"{Observatory.Log.Count} reports.");
             }
             catch (Exception e)
             {
@@ -81,6 +97,7 @@ namespace Skywatch
                 var bodiesNode = node.AddNode(BodiesNodeName);
                 foreach (var entry in Ledger.Export())
                     bodiesNode.AddValue(entry.Key, entry.Value);
+                Observatory_.DataNodeConverter.WriteInto(node.AddNode(ObservatoryState.NodeName), Observatory.Export());
             }
             catch (Exception e)
             {
@@ -94,6 +111,7 @@ namespace Skywatch
             // Scenario modules share the ScenarioRunner's GameObject, which outlives the scene.
             if (_visibility != null) Destroy(_visibility);
             if (_observatory != null) Destroy(_observatory);
+            if (_survey != null) Destroy(_survey);
 #if DEBUG
             if (_selfTests != null) Destroy(_selfTests);
 #endif
@@ -175,6 +193,9 @@ namespace Skywatch
             foreach (var change in result.Reveals)
                 Log.Info("Revealed " + change);
         }
+
+        /// <summary>A new game seed (created on the first load of a game with this version, then saved).</summary>
+        private static ulong NewSeed() => StableHash.Fnv1a(Guid.NewGuid().ToString());
 
         private static string HomeName()
         {

@@ -373,3 +373,35 @@ celestial body and the region kinds are a planetary system's surroundings and an
 sphere of influence, a state of their own), and the sky map (v0.6) needs two-dimensional regions; rules written for
 bodies in longitude bands would have to be rewritten then. Written this way, both are new kinds under the same rules.
 Left for later, recorded in the roadmap: a reach per observation type (radio, v0.5) and gradual science (v0.4).
+
+## 2026-11-28 — Discovery science is anchored to one remote reading per body
+A body's science value `S` is its in-space-high science multiplier (`InSpaceHighDataValue`, stock and Kopernicus
+`ScienceValues`); the total discovery science of a body over its three stages is `15 × S` (paid 10 / 30 / 60%),
+multiplied by the game's science gain difficulty setting. Reputation stays `3 × S`. Both bases live in `Settings.cfg`.
+**Why:** a new science source must follow the game's own progression instead of speeding it up. 15 is the base value
+of the stock infrared telescope, the only stock experiment that observes from afar, so a body's whole discovery is
+worth one remote reading in high orbit of it, a small part of the science the player collects there anyway. Tech tree
+mods (Community Tech Tree adds 82 nodes and about 158,000 science to the stock tree's 63 nodes and 18,468; QUARTIX
+replaces the tree) change costs, not how science is earned, so anchoring to stock experiments keeps the proportion
+in any tree. The in-space-high multiplier is the one that scales remote observation; `RecoveryValue` was the earlier
+candidate. Stock per-body multipliers live in the solar-system prefab, not in config files: confirm them in game
+(DevWindow **Log survey odds**) before final balancing in slice 3.
+
+## 2026-11-28 — Survey completion: end-time positions, a stock alarm, three places for the report
+- **Positions:** the KSP layer computes every distance at the activity's end time from `CelestialBody.getTruePositionAtUT`
+  in one pass and hands Core plain distances. Not `getPositionAtUT`, which mixes the future time with the parent's
+  current position (wrong for moons; ResearchBodies has this bug). Instruments on a body observe from its centre.
+- **Warp:** starting an activity creates a stock `AlarmTypeRaw` alarm with "kill warp" and its message off; its id is
+  saved and it is deleted on cancel or completion. Completion never depends on it.
+- **Money:** activities are charged at the start with `Funding.AddFunds(-cost, TransactionReasons.Progression)`;
+  rewards use `Progression` too (as stock world firsts and ResearchBodies), so strategies can affect them. Both
+  rewards are multiplied by the difficulty gain settings. Science mode is `Funding.Instance == null` with R&D present.
+- **Report:** a screen message, an entry in the stock message app ("Survey complete", like stock point-of-interest
+  discoveries) and the full text in the Observatory's Observation log.
+- **Settings:** read from `GameDatabase.GetConfigNodes("SKYWATCH_SETTINGS")` (ModuleManager patches apply; never
+  `ConfigNode.Load`), parsed in Core with the invariant culture.
+**Why:** evaluating at the end time makes a late notice (warp, scene change, load) give the same result; one pass
+keeps all positions in one frame. A survey may end while the player is in flight or warping: the alarm stops warp
+and the message app keeps a notice until it is read, where a screen message alone would be missed. The KSC's surface
+position at a future time would need the planet's rotation for a difference that only matters for its own moons.
+KSPedia pages are possible only as a Unity-built asset bundle (no config format); recorded for the documentation plan.
