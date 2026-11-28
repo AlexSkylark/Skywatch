@@ -78,7 +78,8 @@ e `mono-runtime.md` (limites do runtime Mono) para `src/**/*.cs`.
 4. Depois que eu testar, rode `bash tools/lastlog.sh` e analise antes de propor correções.
    Bug sem causa clara → adicione logs primeiro, corrija depois.
 5. Decisão de arquitetura relevante → registre em `docs/decisions.md`.
-6. Não faça commit sem eu pedir. Mensagens de commit: inglês, imperativo, curtas.
+6. Não faça commit sem eu pedir. **Nunca crie branches (nem worktrees): commite sempre direto na `main`.**
+   Mensagens de commit: inglês, imperativo, curtas.
 
 ## Atribuição e conteúdo público
 - **Commits e PRs:** sem trailer `Co-Authored-By`, sem "Generated with…", sem menção a IA na mensagem
