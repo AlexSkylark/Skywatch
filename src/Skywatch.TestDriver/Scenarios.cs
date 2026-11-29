@@ -77,6 +77,9 @@ namespace Skywatch.TestDriver
             RunSelfTests();
             yield return test.Screenshot("planets-tracking-station");
             yield return PlanetsContracts(test);
+#if DEBUG
+            yield return CatalogOrderAndRoles(test);
+#endif
         }
 
         private static IEnumerator PlanetsContracts(TestContext test)

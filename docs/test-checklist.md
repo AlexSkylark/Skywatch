@@ -14,62 +14,55 @@ Skywatch warning, error or exception.
 |---|---|
 | `dotnet test tests/Skywatch.Core.Tests` | game rules |
 | `bash tools/check-release.sh` | no Debug-only code in the Release DLL |
-| `bash tools/autotest.sh checklist` | defaults and Reset to defaults, saved states (scene change, main menu, saves without Skywatch data, old dev saves), each visible state in the Tracking Station, Space Center and Flight, focus rules, moon caps, vessel rule, Observatory button and catalog, UI scale position, window hidden by building screens, contracts after some days. Debug only; works on copies of `skywatch-career-early` and `skywatch-sandbox` |
+| `bash tools/autotest.sh checklist` | defaults and Reset to defaults, saved states (scene change, main menu, saves without Skywatch data, old dev saves), each visible state in the Tracking Station, Space Center and Flight, focus rules, moon caps, vessel rule, Observatory button and catalog, UI scale position, window hidden by building screens, contracts after some days, info panel on focus, no flash while a scene loads, the map context menu per state, target cleared when hidden again. Debug only; works on copies of `skywatch-career-early` and `skywatch-sandbox` |
 | `bash tools/autotest.sh survey` | cost, alarm, cancel, failed roll, discovery, quickload and reload, completion in other scenes, Science, Sandbox |
 | `bash tools/autotest.sh observe` | Observe and Study: cost, duration, reports, observing campaign, gating, too faint, closest approach, stopped activities |
 | `bash tools/autotest.sh flight` | completion in flight, message app, targeting before and after the Study |
 | `bash tools/autotest.sh layout` | window states at UI scales 80–140%; `result.txt` lists texts that do not fit on one line (only report paragraphs expected) |
 | `bash tools/autotest.sh contracts` | contract filter: refusals, removals without trace, accepted contracts, saved offers, Study report line |
-| `bash tools/autotest.sh planets` | discovery and contract filter with a planet pack (setup below) |
+| `bash tools/autotest.sh planets` | discovery and contract filter with a planet pack (setup below), catalog order and roles |
 
 Before a release, also run `survey`, `observe` and `contracts` with `--release`.
+
+**Written but not yet run:** the info panel, scene-load flash, context menu, target clearing (`checklist`) and the
+catalog order and roles (`planets`) checks. Remove this note after their first passing run.
 
 After a run, or after playing: `bash tools/lastlog.sh` shows `Skywatch 0.0.1.0 loaded`, eleven `Patched` lines,
 no `Patch not installed` and no Skywatch errors.
 
 ## 2. Manual
 
-### Tracking Station, with the mouse
-New Career game; the DevWindow (Ctrl+Alt+W) sets Duna's state.
-- [ ] Duna **R**: clicking its orbit line or label does not focus it and shows no "Focus: Duna" message.
-- [ ] Duna **S**: clicking it focuses it and the stock info panel opens.
-- [ ] Leave and enter the Tracking Station: hidden bodies do not flash visible while the scene loads.
-
-### Body context menu in flight
-New Sandbox game (patched conics unlocked), launch, then Alt+F12 → Cheats → Set Orbit; map view.
-- [ ] Duna **R**: clicking Duna opens no menu.
-- [ ] Duna **S**: the menu has only "Focus View", sized for one button, next to Duna, with no flicker.
-- [ ] Duna **C**: "Set as Target" and "Focus View". Target it, then Duna **S**: the target is cleared.
-
-### Observatory window
-- [ ] Over a Space Center building and over a body in the Tracking Station: clicks inside the window do not reach
+### Real clicks
+The scenarios call the code behind these clicks; only a real click proves the game reaches it. About five minutes.
+New Career game for the Tracking Station; new Sandbox game with a vessel in orbit (Alt+F12 → Cheats → Set Orbit) for
+the flight map. The DevWindow (Ctrl+Alt+W) sets Duna's state.
+- [ ] Tracking Station, Duna **R**: clicking its orbit line or label does not focus it and shows no "Focus: Duna".
+- [ ] Tracking Station, Duna **S**: clicking it focuses it.
+- [ ] Flight map, Duna **S**: clicking it opens the one-button menu next to it, with no flicker.
+- [ ] Observatory window over a Space Center building and over a body in the Tracking Station: clicks do not reach
       what is under it; after closing it, buildings open normally. (Stock uGUI under the window still receives
       clicks: a known limit.)
-- [ ] The **Close** button closes it; it can be dragged.
-- [ ] At your usual UI scale and one other: text is sharp and clicks land on the row under the mouse.
-- [x] Layout on first open: centred, sections side by side, long content scrolls.
-- [ ] Planet pack: the order of bodies and their roles look right.
+- [ ] The window's **Close** button closes it; it can be dragged.
+- [ ] At another UI scale, clicks land on the row under the mouse.
 
-### Texts and looks
+### Judgement
+- [ ] Text is sharp at your usual UI scale and one other.
 - [ ] Profile, legend, closest-approach phrasing ("best: …") and the reasons a button is disabled read well.
 - [ ] Observe and Study reports read well.
-- [x] Survey reports read well, with the screen message and message-app entry on completion.
+- [x] Window layout on first open.
+- [x] Survey reports, with the screen message and message-app entry on completion.
 - [x] Study report: the line "Mission Control can now plan missions to <body>."
 - [x] R&D science archive: "Observing campaign of <body>", its bar, result text and experiment filter entry.
 
 ### Mission Control
-`bash tools/autotest.sh contracts-manual` leaves the save `autotest-manual-contracts`: the home moon studied and
-offers about it.
-- [ ] New Career game: the offers read naturally.
-- [x] Select an offer about Minmus, then set Minmus **U** in the DevWindow: the list and text panel clear, other
-      offers can still be selected.
+`bash tools/autotest.sh contracts-manual` leaves the save `autotest-manual-contracts` for these.
+- [x] Select an offer about Minmus with the mouse, then set Minmus **U** in the DevWindow: the list and text panel
+      clear, other offers can still be selected.
 - [x] The Archives tab then has nothing about Minmus.
 
 ### Optional
 - [ ] Contract Configurator with one pack: offers about hidden bodies are removed; `filterContracts = false`
       (ModuleManager patch) keeps them.
-- [ ] Development setup, not a release check: attach Rider at the main menu (Run → Attach to Unity Process), load a
-      save, a breakpoint in `SkywatchScenario.OnLoad` is hit.
 
 ## 3. Not covered yet
 Mechanical, but no scenario does it. Candidates for the driver; where noted, only the rule is tested in Core.

@@ -119,3 +119,8 @@ critérios de aceite, fora de escopo e como testar no jogo. São a entrada do `/
 - **`DotnetToolSettings.xml` não encontrado ao instalar o csharp-ls:** falta o .NET 10 SDK (ver acima).
 - **Plugin `csharp-lsp` sem diagnósticos:** rode `/plugin` e veja a aba **Errors**; `Executable not found`
   significa que falta o `csharp-ls` no PATH.
+
+## Conferir o debugger do Rider
+Na configuração do ambiente (não é teste de release): no menu principal do KSP-Dev, anexe o Rider
+(Run → Attach to Unity Process → WindowsPlayer), carregue um save e confira que um breakpoint em
+`SkywatchScenario.OnLoad` é atingido. `Bootstrap.Awake` roda na tela de carregamento, cedo demais para anexar.

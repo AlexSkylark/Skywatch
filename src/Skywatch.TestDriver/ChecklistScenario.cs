@@ -43,6 +43,7 @@ namespace Skywatch.TestDriver
             yield return OldDevSaves(test);
             yield return SavedStates(test);
             yield return VesselRules(test);
+            yield return ContextMenus(test);
         }
 
         private static DiscoveryState Own(string name) => Mod.Ledger.Get(name);
@@ -134,6 +135,7 @@ namespace Skywatch.TestDriver
             click.Invoke(tracking, new object[] { Body("Duna") });
             yield return Wait(2f);
             test.Check(camera.target == Body("Duna").MapObject, "icon click handler on a Surveyed body: focused");
+            test.Check(InfoPanelShown(), "the info panel buttons are shown for the focused body");
             RunSelfTests();
             yield return test.Screenshot("ts-duna-surveyed");
             Set("Duna", DiscoveryState.Unknown);
@@ -157,7 +159,7 @@ namespace Skywatch.TestDriver
             yield return KspGame.GoTo(GameScenes.SPACECENTER);
             test.Check(!Body("Duna").scaledBody.GetComponentsInChildren<Renderer>().Any(r => r.enabled),
                 "Space Center: Duna's mesh is not drawn");
-            yield return KspGame.GoTo(GameScenes.TRACKSTATION);
+            yield return NoFlashWhileLoading(test);
             duna = Observed("Duna");
             test.Check(Own("Duna") == DiscoveryState.Resolved && duna.ShowOrbit == true && duna.ShowBody != true,
                 "still Resolved after the scene changes");
