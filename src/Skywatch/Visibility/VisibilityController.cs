@@ -232,8 +232,9 @@ namespace Skywatch.Visibility
             {
                 try
                 {
-                    FocusTargets.Apply(bodies);
+                    // First: removing the focused body from the targets would let the game refocus on the nearest one.
                     FixCameraFocus();
+                    FocusTargets.Apply(bodies);
                     TargetGuard.ClearIfBlocked("visibility applied");
                 }
                 catch (Exception e)
