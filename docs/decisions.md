@@ -513,3 +513,29 @@ from where players check their science. One entry per body that fills 10% / 40% 
 discovery and enforces "not repeatable" for every stage. "Observing campaign" is the astronomers' term for a series of
 observations of one object over time, and it stays true when v0.2 telescopes contribute to the same body; a name with
 "Observatory" or a stage name ("study") would not.
+
+## 2026-11-29 — The contract filter reads fields and text, judges by the visible state, and fails open
+An offer is removed when any body it references is visible below Characterized. References come from the celestial-body
+fields of the contract and its parameter tree, and from a whole-word, case-sensitive scan of its visible text for the
+names of hidden bodies (known names masked first). The visible state is used, as in the vessel rule. A contract whose
+references cannot be read is kept. A setting (`filterContracts`) turns the filter off. Spec: `docs/specs/v0.1-contract-filter.md`.
+**Why:** fields are exact for stock contracts but miss mods that keep a body elsewhere, and a hidden name in an offer's
+text is a spoiler by itself; ResearchBodies relied on titles alone. A Characterized moon of a hidden planet is still
+hidden on the map. Failing open keeps Mission Control working when a mod's contract cannot be read; a leaked offer costs
+less than a broken screen.
+
+## 2026-11-29 — Removed offers leave no trace; rejecting before the offer is preferred
+Removal must cost nothing (reputation, funds, science, decline counters), show nothing (messages, Mission Control's
+archive) and leave nothing (spawned vessels, waypoints, save entries). If the generator can refuse a contract before it
+is offered, the filter acts there; removing at the offer is the fallback and the net for other mods' contracts. Instead
+of a message per removal, the Study report (Career) says once: "Mission Control can now plan missions to <body>."
+**Why:** an archived offer shows its title, which names the body; a rescue vessel spawned at a hidden body would trigger
+the vessel rule and characterize it. Refusing at generation also lets stock fill the slot with another contract. One
+line at the Study tells the player why new contracts appear, without pointing at what was hidden.
+
+## 2026-11-29 — The R&D science archive leak is its own v0.1 item
+The archive listing every body (known since 2026-11-28) is not part of the contract filter. It gets its own item in
+v0.1 with the rule written now: the archive lists a body only when it is visible Resolved or above (its name is
+known), which keeps observing campaigns visible from the first payment.
+**Why:** it is a visibility problem in a stock UI, with research and tests of its own (the archive's body list, its
+filters), and nothing in common with contract generation. Keeping it apart keeps the contract filter small.

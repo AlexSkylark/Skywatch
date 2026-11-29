@@ -127,7 +127,8 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
         1. **Surroundings** — `docs/specs/v0.1-survey-surroundings.md`: the observation model in Core, the KSC Observatory as an instrument (level 1), surveying the home system, the confirmation capacity and hints, reports, the Resolved reward share, saves. The hidden home moon can be found.
         2. **Observe and study** — `v0.1-observe-study.md` and `v0.1-body-profile.md`: Observe, Study, the observation profile, the closest-approach prediction, the Surveyed and Characterized reward shares.
         3. **The sky** — `v0.1-sky-sectors.md`: sky sectors, levels 2–3 and buying them, sector history, balancing.
-        - In parallel: `v0.1-contract-filter.md`.
+        - In parallel: `v0.1-contract-filter.md`, and the R&D science archive (`v0.1-archive-visibility.md`): it lists
+          every body today; it should list a body only from visible Resolved (name known).
     - The clickable KSC Observatory building moved to v0.3: in v0.1 everything lives in the Observatory window.
 - **v0.2 - Hubble:** discovery telescope parts (orbital), needed for faint bodies (in stock: Eeloo and the small moons). Each telescope is an instrument with its own reach (from its aperture, above the atmosphere), its own thread and its position: a telescope sent to another planet surveys that planet's surroundings. Groups of instruments, tech tree placement. To decide then: pointing and power, a member lost during an activity, whether results need a connection home.
 - **v0.3 - Pioneer:** contracts & career progression for discovery, difficulty settings. Contracts should be worth doing (a known weak spot of ResearchBodies). KSC Observatory building (model at the KSC, click to open the Observatory; moved from v0.1).
