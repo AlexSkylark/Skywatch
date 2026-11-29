@@ -5,6 +5,7 @@
 #     smoke    load a copy of a save and take a screenshot
 #     survey   v0.1 slice 1 in the stock install
 #     observe  v0.1 slice 2 (observe and study) in the stock install
+#     flight   completion in flight and targeting from a vessel on the launch pad
 #     layout   Observatory window at several UI scales, listing texts that do not fit on one line
 #     planets  discovery with a planet pack (install: KSP_PLANETS_ROOT, default <KSP_ROOT>-Planets)
 #   --release runs the scenario against the Release build, then puts the Debug build back.

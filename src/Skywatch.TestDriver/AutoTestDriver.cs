@@ -42,6 +42,7 @@ namespace Skywatch.TestDriver
             if (_scenario == "smoke") steps = Scenarios.Smoke(_context);
             else if (_scenario == "survey") steps = Scenarios.Survey(_context);
             else if (_scenario == "observe") steps = Scenarios.Observe(_context);
+            else if (_scenario == "flight") steps = Scenarios.Flight(_context);
             else if (_scenario == "layout") steps = Scenarios.Layout(_context);
             else if (_scenario == "planets") steps = Scenarios.Planets(_context);
 

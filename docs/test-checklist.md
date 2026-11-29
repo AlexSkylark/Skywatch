@@ -277,6 +277,11 @@ line per body visible Resolved or Surveyed).
 with reports and science subject, quickload, study again, moon gating, too faint, the closest-approach error for Duna,
 Dres and Jool, stopped activities, completion in the Tracking Station and Editor, Science, Sandbox and a running survey
 save. `planets` adds observe and study of the home moon and a pack planet's closest approach.
+It also covers a quickload during an observation, cancelling a study, a moon blocked while its planet is only
+Surveyed and the study of a body saved as Surveyed. A game saved by slice 1 was checked once in game (the running
+survey completed, the log was kept, the home moon could then be observed); its saved data is a Core test.
+`bash tools/autotest.sh flight` launches a craft and covers completion in flight (warp stopped, no dialog, one report and
+message-app entry) and targeting the home moon: refused until the study completes, then set and shown in the map view.
 Results and screenshots: `.autotest/<scenario>/`.
 `bash tools/autotest.sh layout` walks the window through its states at UI scales 80–140% and lists in `result.txt` every
 text that does not fit on one line (only report paragraphs are expected there).
@@ -291,8 +296,6 @@ failures: lowering an already studied or reported body with the DevWindow.
       survey button reads "The Observatory is busy."
 - [ ] After it completes: click Minmus → profile and **Legend** (click it, scroll with it open); **Study Minmus**.
       Window width and the "best: …" part of the rows read well, also at your usual UI scale.
-- [ ] Let an activity complete in **Flight** (screen message, message-app entry, no stock alarm dialog).
-- [ ] After the Study, from a vessel in the map view: set Minmus as target.
 - [ ] R&D building → science archive: "Observatory study of Minmus" with the reported science; click the row (result
       text). Check the title again after a quickload.
 - [ ] Message app: "Observation complete" and "Study complete".

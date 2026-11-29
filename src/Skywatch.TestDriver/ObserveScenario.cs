@@ -31,6 +31,7 @@ namespace Skywatch.TestDriver
             yield return ObserveScience(test);
             yield return ObserveSandbox(test);
             yield return RunningSurveySave(test);
+            yield return StudyOldSurveyedBody(test);
         }
 
         private static double Day => KSPUtil.dateTimeFormatter.Day;
@@ -92,6 +93,8 @@ namespace Skywatch.TestDriver
             Mod.Ledger.ForceSet("Duna", DiscoveryState.Unknown);
 
             test.Begin("observe: warp to the end");
+            KspGame.Save("quicksave");
+            var fundsWhileObserving = Funds;
             var science = Science;
             var reputation = Reputation_;
             yield return WarpToEnd(test);
@@ -116,12 +119,35 @@ namespace Skywatch.TestDriver
             yield return test.Screenshot("surveyed-details-legend");
             window.ShowLegend(false);
             CloseWindow();
+
+            test.Begin("observe: quickload gives the same report");
+            var text = Text(report);
+            yield return KspGame.Load(ObserveCareer, "quicksave");
+            test.Check(Running != null && Mod.Ledger.Get("Minmus") == DiscoveryState.Resolved, "quickload: observing again");
+            yield return WarpToEnd(test);
+            test.Check(Text(Observatory.Log[0]) == text, "same report text after quickload");
+            test.Check(Near(Funds, fundsWhileObserving), "funds charged once");
         }
 
         private static IEnumerator StudyLoop(TestContext test)
         {
-            test.Begin("study: cost, duration, quickload");
+            test.Begin("study: cancel");
             var funds = Funds;
+            var logged = Observatory.Log.Count;
+            ActivityController.Instance.StartOnBody("Minmus", BodyAction.Study);
+            var cancelled = Running;
+            if (!test.Check(cancelled != null && cancelled.Kind == ActivityKinds.Study, "study started")) yield break;
+            var alarm = cancelled.AlarmId;
+            test.Check(alarm != 0 && AlarmClockScenario.AlarmExists(alarm), "alarm created");
+            ActivityController.Instance.Cancel(cancelled);
+            yield return new WaitForSecondsRealtime(1f);
+            test.Check(Running == null && Observatory.Log.Count == logged, "cancelled: nothing running, no log entry");
+            test.Check(Near(funds - Funds, 2000), "no refund");
+            test.Check(!AlarmClockScenario.AlarmExists(alarm), "alarm removed");
+            test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Surveyed && Subject("Minmus") == null, "nothing gained");
+
+            test.Begin("study: cost, duration, quickload");
+            funds = Funds;
             ActivityController.Instance.StartOnBody("Minmus", BodyAction.Study);
             var activity = Running;
             if (!test.Check(activity != null && activity.Kind == ActivityKinds.Study, "study started")) yield break;
@@ -203,6 +229,13 @@ namespace Skywatch.TestDriver
                        window.ActionReason.EndsWith("Beyond this instrument's reach, even at its brightest.", StringComparison.Ordinal),
                 "Eeloo: " + window.ActionReason);
             yield return test.Screenshot("too-faint");
+            Mod.Ledger.ForceSet("Duna", DiscoveryState.Surveyed);
+            Mod.Ledger.ForceSet("Ike", DiscoveryState.Surveyed);
+            window.Select("Ike");
+            yield return new WaitForSecondsRealtime(1.5f);
+            test.Check(window.ActionLabel == null && window.ActionReason == "Study Duna first.", "Ike: " + window.ActionReason);
+            Mod.Ledger.ForceSet("Duna", DiscoveryState.Resolved);
+            Mod.Ledger.ForceSet("Ike", DiscoveryState.Resolved);
             window.Select("Duna");
             yield return new WaitForSecondsRealtime(1.5f);
             test.Note("| Duna details: " + string.Join(" | ", window.DetailLines.ToArray()) + " / " + window.ActionLabel +
@@ -345,6 +378,25 @@ namespace Skywatch.TestDriver
                 "the survey is running");
             yield return FinishNow(test, 1);
             test.Check(Observatory.Log.Count == 1, "one report");
+        }
+
+        private static IEnumerator StudyOldSurveyedBody(TestContext test)
+        {
+            test.Begin("a v0.01 save with a Surveyed body: it can be studied");
+            yield return KspGame.NewGame("autotest-observe-surveyed", Game.Modes.CAREER);
+            yield return KspGame.RewriteSkywatchData(scenario =>
+            {
+                scenario.RemoveNode("OBSERVATORY");
+                scenario.GetNode("BODIES").SetValue("Minmus", "Surveyed", true);
+            });
+            Funding.Instance.AddFunds(5000, TransactionReasons.Cheating);
+            test.Check(Observatory.Log.Count == 0 && Mod.Ledger.Get("Minmus") == DiscoveryState.Surveyed, "loaded as saved");
+            ActivityController.Instance.StartOnBody("Minmus", BodyAction.Study);
+            yield return FinishNow(test, 1);
+            test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Characterized, "Minmus is Characterized");
+            test.Check(Observatory.Log.Count == 1 && Observatory.Log[0].Science > 0 && Subject("Minmus") != null,
+                "report, science and subject");
+            RunSelfTests();
         }
 
         /// <summary>Observe and study of the home moon, and a closest approach, in a planet pack.</summary>

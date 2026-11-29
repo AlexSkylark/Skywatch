@@ -90,6 +90,18 @@ namespace Skywatch.TestDriver
             yield return new WaitForSecondsRealtime(SettleSeconds);
         }
 
+        /// <summary>Launches a stock craft (uncrewed) on the launch pad, as the launch site does.</summary>
+        public static IEnumerator Launch(string craftFile)
+        {
+            PathOf(HighLogic.SaveFolder, "persistent");
+            var path = Path.Combine(KSPUtil.ApplicationRootPath, craftFile);
+            var craft = ConfigNode.Load(path);
+            if (craft == null) throw new InvalidOperationException("Craft not found: " + craftFile);
+            var manifest = VesselCrewManifest.FromConfigNode(craft);
+            yield return Await(GameScenes.FLIGHT, () => FlightDriver.StartWithNewLaunch(path,
+                HighLogic.CurrentGame.flagURL, "LaunchPad", manifest));
+        }
+
         private static void DismissIntroPopups(ConfigNode game)
         {
             var intro = Scenario(game, "ScenarioNewGameIntro");
