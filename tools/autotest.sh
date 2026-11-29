@@ -9,6 +9,7 @@
 #     layout   Observatory window at several UI scales, listing texts that do not fit on one line
 #     contracts  v0.1 contract filter in the stock install
 #     contracts-manual  leaves the save autotest-manual-contracts ready for the manual contract checks
+#     checklist  mechanical steps of docs/test-checklist.md, on copies of the skywatch-* dev saves
 #     planets  discovery with a planet pack (install: KSP_PLANETS_ROOT, default <KSP_ROOT>-Planets)
 #   --release runs the scenario against the Release build, then puts the Debug build back.
 # Env: KSP_ROOT (dev install), AUTOTEST_SOURCE_SAVE (save copied for the scenario, default skywatch-career-early),
@@ -55,6 +56,15 @@ if [ "$SCENARIO" = "smoke" ]; then
   [ -f "$SOURCE/persistent.sfs" ] || { echo "Source save not found: $SOURCE" >&2; exit 1; }
   mkdir -p "$ROOT/saves/autotest-smoke"
   cp "$SOURCE/persistent.sfs" "$ROOT/saves/autotest-smoke/persistent.sfs"
+fi
+
+if [ "$SCENARIO" = "checklist" ]; then
+  for pair in career-early:early sandbox:sandbox; do
+    SOURCE="$ROOT/saves/skywatch-${pair%:*}"
+    [ -f "$SOURCE/persistent.sfs" ] || { echo "Source save not found: $SOURCE" >&2; exit 1; }
+    mkdir -p "$ROOT/saves/autotest-checklist-${pair#*:}"
+    cp "$SOURCE/persistent.sfs" "$ROOT/saves/autotest-checklist-${pair#*:}/persistent.sfs"
+  done
 fi
 
 OUT="$REPO/.autotest/$SCENARIO"

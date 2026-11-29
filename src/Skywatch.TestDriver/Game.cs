@@ -138,6 +138,13 @@ namespace Skywatch.TestDriver
             edit(scenario);
         });
 
+        /// <summary>Makes the current autotest game look like one made without Skywatch, and reloads it.</summary>
+        public static IEnumerator RemoveSkywatchData() => RewriteSave(game =>
+        {
+            var scenario = Scenario(game, "SkywatchScenario");
+            if (scenario != null) game.RemoveNode(scenario);
+        });
+
         public static IEnumerator SetGameSeed(ulong seed) => RewriteSkywatchData(scenario =>
             scenario.GetNode("OBSERVATORY").SetValue("gameSeed", seed.ToString(CultureInfo.InvariantCulture), true));
     }

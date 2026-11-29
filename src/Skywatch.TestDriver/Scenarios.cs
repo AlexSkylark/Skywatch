@@ -54,6 +54,10 @@ namespace Skywatch.TestDriver
             yield return KspGame.NewGame("autotest-planets-career", Game.Modes.CAREER);
             test.Check(FlightGlobals.Bodies.Count > 17, "the pack adds bodies: " + FlightGlobals.Bodies.Count);
             var candidates = Candidates();
+            var shown = FlightGlobals.Bodies.Select(b => b.bodyName)
+                .Where(name => Mod.Ledger.Get(name) != DiscoveryState.Unknown).OrderBy(name => name).ToList();
+            test.Check(shown.SequenceEqual(new[] { "Kerbin", "Mun", "Sun" }),
+                "only the star, the home world and its most prominent moon are known: " + string.Join(", ", shown.ToArray()));
             test.Check(candidates.SequenceEqual(new[] { "Minmus" }), "candidates are the home system only: " + string.Join(", ", candidates.ToArray()));
             yield return KspGame.SetGameSeed(FindSeed(s => Passes(s, 1, candidates)));
             var hidden = HiddenBodies();

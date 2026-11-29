@@ -291,7 +291,7 @@ namespace Skywatch.Dev
             return system.Contracts.Count - before;
         }
 
-        private static void LogCatalog(SkywatchScenario scenario)
+        internal static void LogCatalog(SkywatchScenario scenario)
         {
             var entries = Core.Catalog.ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy,
                 SkywatchScenario.DescribeBodies());
