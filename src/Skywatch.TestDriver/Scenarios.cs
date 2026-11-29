@@ -72,6 +72,23 @@ namespace Skywatch.TestDriver
             yield return KspGame.GoTo(GameScenes.TRACKSTATION);
             RunSelfTests();
             yield return test.Screenshot("planets-tracking-station");
+            yield return PlanetsContracts(test);
+        }
+
+        private static IEnumerator PlanetsContracts(TestContext test)
+        {
+            test.Begin("planet pack: contracts stay on known bodies");
+            yield return KspGame.NewGame("autotest-planets-contracts", Game.Modes.CAREER);
+            Funding.Instance.AddFunds(500000, TransactionReasons.Cheating);
+            Reputation.Instance.AddReputation(300, TransactionReasons.Cheating);
+            yield return new WaitForSecondsRealtime(3f);
+            ProgressTracking.Instance.CheatProgression();
+            yield return new WaitForSecondsRealtime(1f);
+            var rejected = Filter.Rejected;
+            CheckCandidates(test, "planet pack, everything reached in progress tracking");
+            test.Check(Filter.Rejected > rejected, "candidates about hidden pack bodies were refused");
+            test.Check(Offers().All(PassesRule), $"the {Offers().Count} offers pass the rule");
+            RunSelfTests();
         }
 
         private static List<string> HiddenBodies() => FlightGlobals.Bodies.Select(b => b.bodyName)

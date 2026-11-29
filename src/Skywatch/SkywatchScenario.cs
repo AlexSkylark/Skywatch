@@ -31,7 +31,11 @@ namespace Skywatch
         /// <summary>Observatory data of this game: seed, level, running activities, observation log.</summary>
         public ObservatoryState Observatory { get; private set; } = new ObservatoryState(NewSeed());
 
+        /// <summary>True once this game's discovery state is loaded and complete.</summary>
+        public bool LedgerReady { get; private set; }
+
         private VisibilityController _visibility;
+        private ContractFiltering.ContractFilterController _contracts;
         private Observatory_.ObservatoryWindow _observatory;
         private Observatory_.ActivityController _activities;
 #if DEBUG
@@ -46,6 +50,8 @@ namespace Skywatch
             _visibility = gameObject.AddComponent<VisibilityController>();
             _observatory = gameObject.AddComponent<Observatory_.ObservatoryWindow>();
             _activities = gameObject.AddComponent<Observatory_.ActivityController>();
+            // Before the contract system loads, one frame after the scenarios, to hear its loaded event.
+            _contracts = gameObject.AddComponent<ContractFiltering.ContractFilterController>();
 #if DEBUG
             _selfTests = gameObject.AddComponent<Dev.SelfTests.SelfTestRunner>();
 #endif
@@ -72,6 +78,7 @@ namespace Skywatch
                 var result = DiscoverySetup.Initialize(Ledger, Hierarchy, descriptors, HomeName(), Mode,
                     overwrite: false, bodiesWithVessels: VesselBodies.FromProtoVessels());
                 LogSetup(result);
+                LedgerReady = true;
                 Log.Debug($"Loaded discovery state for {Ledger.Count} bodies ({Mode}).");
 
                 var observatoryWarnings = new List<string>();
@@ -114,6 +121,7 @@ namespace Skywatch
             if (_visibility != null) Destroy(_visibility);
             if (_observatory != null) Destroy(_observatory);
             if (_activities != null) Destroy(_activities);
+            if (_contracts != null) Destroy(_contracts);
 #if DEBUG
             if (_selfTests != null) Destroy(_selfTests);
 #endif

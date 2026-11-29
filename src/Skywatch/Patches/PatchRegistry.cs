@@ -29,6 +29,7 @@ namespace Skywatch.Patches
             FocusObjectCheckAvailablePatch.Target(),
             OrbitTargeterSetMenuModePatch.Target(),
             MapContextMenuConstructorPatch.Target(),
+            ContractGeneratePatch.Target(),
         };
 
         public static void ApplyAll()
@@ -47,11 +48,11 @@ namespace Skywatch.Patches
             foreach (var target in Targets)
             {
                 if (target == null)
-                    Log.Error("Patch target not found in this KSP version; that part of body hiding is off.");
+                    Log.Error("Patch target not found in this KSP version; that part of Skywatch is off.");
                 else if (IsInstalled(target))
                     Log.Info($"Patched {Describe(target)}");
                 else
-                    Log.Error($"Patch not installed: {Describe(target)}; that part of body hiding is off.");
+                    Log.Error($"Patch not installed: {Describe(target)}; that part of Skywatch is off.");
             }
         }
 

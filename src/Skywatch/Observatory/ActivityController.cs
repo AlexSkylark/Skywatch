@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using KSP.UI.Screens;
 using Skywatch.Core.Activities;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Filtering;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Survey;
 using Skywatch.Visibility;
@@ -352,7 +353,8 @@ namespace Skywatch.Observatory
             }
 
             var report = ActivityReport.ForBody(activity, sky.IsStar(activity.TargetBody), parent,
-                parent != null && sky.IsStar(parent), science, profile);
+                parent != null && sky.IsStar(parent), science, profile,
+                ContractFilterRule.ShowsStudyLine(scenario.Mode, SettingsLoader.Current.FilterContracts));
             scenario.Observatory.AddReport(report);
             Log.Info($"{Label(activity)} {activity.Number} complete: {activity.TargetBody} is {stage}, {science} science.");
             Announce(report);

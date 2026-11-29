@@ -123,6 +123,13 @@ namespace Skywatch.Dev
                 LogObserveStudy(scenario);
             GUILayout.EndHorizontal();
 
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Log contracts"))
+                LogContracts(scenario);
+            if (GUILayout.Button("Generate contracts"))
+                Log.Info($"[DEV] Generate contracts: {GenerateContracts(1)} new offers.");
+            GUILayout.EndHorizontal();
+
             _scroll = GUILayout.BeginScrollView(_scroll);
             foreach (var name in new System.Collections.Generic.List<string>(ledger.BodyNames))
             {
@@ -229,6 +236,59 @@ namespace Skywatch.Dev
             {
                 Log.Exception(e, "[DEV] Log observe/study");
             }
+        }
+
+        /// <summary>One line per contract the system holds, with what the filter reads and decides.</summary>
+        internal static void LogContracts(SkywatchScenario scenario)
+        {
+            try
+            {
+                var system = Contracts.ContractSystem.Instance;
+                if (system == null)
+                {
+                    Log.Info("[DEV] Contracts: no contract system in this game.");
+                    return;
+                }
+                var bodies = ContractFiltering.ContractFilterController.Bodies();
+                var names = new System.Collections.Generic.List<string>();
+                foreach (var body in bodies)
+                {
+                    names.Add(body.Name);
+                    if (body.DisplayName != body.Name) names.Add(body.DisplayName);
+                }
+                foreach (var contract in system.Contracts)
+                {
+                    var stage = contract.ContractState == Contracts.Contract.State.Offered
+                        ? Core.Filtering.ContractStage.Offered : Core.Filtering.ContractStage.Other;
+                    var facts = ContractFiltering.ContractReader.Read(contract, stage);
+                    var decision = ContractFiltering.ContractFilterController.Judge(scenario, contract, stage, bodies);
+                    var references = new System.Collections.Generic.HashSet<string>(facts.FieldBodies);
+                    var found = Core.Filtering.NameScan.Find(facts.Texts, names, null);
+                    Log.Info($"[DEV] Contract: {contract.ContractState} {contract.GetType().Name} " +
+                             $"refs={string.Join(",", System.Linq.Enumerable.ToArray(references))} " +
+                             $"text={string.Join(",", System.Linq.Enumerable.ToArray(found))} " +
+                             $"decision={(decision != null && decision.Remove ? "remove" : "keep")}");
+                }
+                Log.Info($"[DEV] Contracts: {system.Contracts.Count} held, {system.ContractsFinished.Count} finished.");
+            }
+            catch (System.Exception e)
+            {
+                Log.Exception(e, "[DEV] Log contracts");
+            }
+        }
+
+        /// <summary>Asks stock for up to <paramref name="perTier"/> more offers of each prestige.</summary>
+        internal static int GenerateContracts(int perTier)
+        {
+            var system = Contracts.ContractSystem.Instance;
+            if (system == null) return 0;
+            var before = system.Contracts.Count;
+            var seed = UnityEngine.Random.Range(0, int.MaxValue / 2);
+            foreach (Contracts.Contract.ContractPrestige prestige in
+                     System.Enum.GetValues(typeof(Contracts.Contract.ContractPrestige)))
+                system.GenerateContracts(ref seed, prestige, perTier);
+            GameEvents.Contract.onContractsListChanged.Fire();
+            return system.Contracts.Count - before;
         }
 
         private static void LogCatalog(SkywatchScenario scenario)

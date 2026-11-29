@@ -58,3 +58,8 @@ The node is read through the game database, so ModuleManager patches apply. Exam
 
 Both rewards are multiplied by the game's difficulty settings for science and reputation gains. Stock reputation
 also slows down as reputation grows.
+
+## Contracts
+| Key | Default | Valid range | Meaning |
+|---|---|---|---|
+| `filterContracts` | true | true or false | Removes offered contracts that name a body not yet Characterized. Accepted contracts are never touched. |

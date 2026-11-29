@@ -298,8 +298,10 @@ namespace Skywatch.Observatory
             {
                 fixedBy,
                 $"{Name(report.TargetBody)} can now be targeted, and vessels can be sent there.",
-                StudyClosingLines[chosen.Closing],
             };
+            if (report.AnnouncesMissions)
+                lines.Add($"Mission Control can now plan missions to {Name(report.TargetBody)}.");
+            lines.Add(StudyClosingLines[chosen.Closing]);
             AddRewards(report, lines);
             return lines;
         }

@@ -7,6 +7,8 @@
 #     observe  v0.1 slice 2 (observe and study) in the stock install
 #     flight   completion in flight and targeting from a vessel on the launch pad
 #     layout   Observatory window at several UI scales, listing texts that do not fit on one line
+#     contracts  v0.1 contract filter in the stock install
+#     contracts-manual  leaves the save autotest-manual-contracts ready for the manual contract checks
 #     planets  discovery with a planet pack (install: KSP_PLANETS_ROOT, default <KSP_ROOT>-Planets)
 #   --release runs the scenario against the Release build, then puts the Debug build back.
 # Env: KSP_ROOT (dev install), AUTOTEST_SOURCE_SAVE (save copied for the scenario, default skywatch-career-early),

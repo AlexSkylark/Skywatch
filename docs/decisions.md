@@ -539,3 +539,26 @@ v0.1 with the rule written now: the archive lists a body only when it is visible
 known), which keeps observing campaigns visible from the first payment.
 **Why:** it is a visibility problem in a stock UI, with research and tests of its own (the archive's body list, its
 filters), and nothing in common with contract generation. Keeping it apart keeps the contract filter small.
+
+## 2026-11-29 — Candidates are refused in a postfix on Contract.Generate; existing offers are withdrawn and removed
+New contracts are refused by a postfix on the static `Contract.Generate` (the end of every stock generation path): the
+candidate is unregistered and told its generation failed, then the result becomes null, so the game tries another.
+Existing offers (loaded saves, ledger changes, other paths) are swept on the next frame: `IgnoresWeight`, `Withdraw()`,
+removal from `ContractSystem.Contracts`, `onContractsListChanged`. Stock has no veto event. Contract systems exist only
+in Career.
+**Why:** a withdrawn contract never reaches the finished list (the only one Mission Control's archive reads), costs
+nothing, and removed at once is not saved. Without `IgnoresWeight` stock would lower saved offer weights for seen offers.
+`Unregister` removes waypoints and `GenerateFailed` the rescue kerbals and tourists created while generating. Removing
+inside `onOffered` is impossible: the contract is added to the list after the event. Filtering at body selection
+(`GetNextUnreached`) was not done: the contract-level rule covers every type and other mods.
+
+## 2026-11-29 — Contract bodies are read from fields only; the Sentinel inner body is ignored
+The reader sweeps fields (CelestialBody, collections, progress milestones) of the contract and its parameters, plus the
+part test parameter's body name; never properties. `SentinelContract.innerBody` is skipped.
+**Why:** third-party getters may do work or throw. The inner body only bounds an orbit and is usually not mentioned, so
+it would remove offers for nothing; if the text names it, the name scan still does. The description getter reseeds
+Unity's global random generator, so the state is saved and restored around it.
+
+## 2026-11-29 — In the name scan, longer names claim their text first
+Replaces "known names are masked first": all names compete, longest first, a known name winning a tie.
+**Why:** masking every known name first would never find a hidden "Gael II" next to a known "Gael".

@@ -8,11 +8,12 @@ Alex runs them in `D:\KSP\KSP-Dev` (or `KSP-Dev-Planets` for planet packs) befor
 ### Smoke test: the pipeline works
 - [ ] `dotnet build Skywatch.sln` succeeds; `GameData/Skywatch/Plugins/` has `Skywatch.dll` and `Skywatch.pdb`.
 - [ ] Start KSP-Dev. `bash tools/lastlog.sh` shows `[Skywatch] Skywatch 0.0.1.0 loaded`, no Skywatch errors.
-- [ ] Same log: ten `[Skywatch] Patched <Type>.<Method>(<params>)` lines (`OrbitRenderer.DrawOrbit(DrawMode)`,
+- [ ] Same log: eleven `[Skywatch] Patched <Type>.<Method>(<params>)` lines (`OrbitRenderer.DrawOrbit(DrawMode)`,
       `OrbitRenderer.CanDrawAnyIcons()`, `PlanetariumCamera.SetTarget(MapObject)`, `PlanetariumCamera.SetTarget(CelestialBody)`,
       `SpaceTracking.onCBIconClicked(CelestialBody)`, `FlightGlobals.SetVesselTarget(ITargetable, Boolean)`,
       `SetAsTarget.CheckAvailable()`, `FocusObject.CheckAvailable()`, `OrbitTargeter.SetMenuMode(MenuDrawMode, OrbitDriver)`,
-      `MapContextMenu..ctor(String, IScreenCaster, Callback, MapContextMenuOption[])`) and no `Patch not installed` error.
+      `MapContextMenu..ctor(String, IScreenCaster, Callback, MapContextMenuOption[])`,
+      `Contract.Generate(Type, ContractPrestige, Int32, State)`) and no `Patch not installed` error.
 - Known stock noise, not a Skywatch error: `Screen position out of view frustum` during scene changes (stack in
   `UnityEngine.SendMouseEvents`, `Mouse.CheckHoveredPart` or `PatchedConics._ScreenCast`; confirmed in a session
   without Skywatch: 6 occurrences), and the KSPCommunityFixes "Terminating stock loader coroutine" exception at startup
@@ -37,6 +38,7 @@ DevWindow → **Run self-tests** (any scene with a save loaded).
 | `characterized-full` | Tracking Station, Flight | Characterized bodies: nothing hidden by Skywatch; focusable and targetable |
 | `moons-capped-by-parent` | Tracking Station, Flight | no body is presented above its parent |
 | `observatory-catalog-matches` | Tracking Station (auto), Space Center (button) | the Observatory rows are exactly the bodies with visible state ≥ Resolved, at that state, each after its parent; nothing from an Unknown body |
+| `offers-reference-known-bodies` | Space Center (button), Tracking Station, Flight | Career: no contract offer references a hidden body (see "Contract filter") |
 | `observatory-button-registered` | Tracking Station (auto), Space Center (button) | exactly one Skywatch toolbar button in this scene |
 | `observatory-activity-valid` | Tracking Station and Flight (auto), Space Center (button) | at most one activity per instrument; end not before start; every instrument exists; none past its end |
 | `observation-log-no-unknown` | Tracking Station (auto), Space Center (button) | every body named in the observation log (and what it orbits) is visible as Resolved or above; skipped when the log is empty |
@@ -301,3 +303,30 @@ failures: lowering an already paid or reported body with the DevWindow.
       a quickload, and the "Observing campaign" entry of the experiment filter.
 - [ ] Message app: "Observation complete" and "Study complete".
 - [ ] Judge the wording: profile, report texts, closest-approach phrasing, reasons.
+
+### Contract filter
+**Automated:** `bash tools/autotest.sh contracts [--release]` covers, in a new Career game: candidates and offers after
+several generations (brand-new, first moon reached, hidden moon in progress tracking), refusals, no change to funds,
+science, reputation, roster, vessels, waypoints or finished contracts; removal of an existing offer with Mission Control
+open, nothing of it in the save; the Study report line and its quickload; accepted contracts kept; saved offers removed
+in the Space Center and the Tracking Station; Science mode and Sandbox. `planets` also generates contracts with the pack.
+
+**Self-test:** `offers-reference-known-bodies`: in Career, no offer references a hidden body, by field or text. Skipped
+without a contract system or with the filter off. It runs on its own in the Tracking Station and Flight; in the Space
+Center use DevWindow -> **Run self-tests**.
+
+**DevWindow:** **Log contracts** (one `[DEV] Contract:` line per contract the game holds), **Generate contracts**.
+
+**Ready-made save:** `bash tools/autotest.sh contracts-manual` leaves `autotest-manual-contracts` in the dev KSP, with
+Minmus studied (its report in the Observatory log) and offers about it in Mission Control. Use it for the last two
+wording and mouse checks below.
+
+**Manual:**
+- [ ] New Career game: open Mission Control. The offers read naturally and none names Minmus. Open it again after a
+      few in-game days.
+- [x] After a few removals, the Mission Control archive tab has nothing about Minmus.
+- [x] Select an offer about Minmus with the mouse (after studying it), then set Minmus to Unknown in the DevWindow:
+      the list and the text panel clear without errors, and the other offers can still be selected and accepted.
+- [x] Judge the line "Mission Control can now plan missions to Minmus." in its place in the Study report.
+- [ ] Optional, with Contract Configurator and one contract pack: offers about hidden bodies are removed;
+      `filterContracts = false` (ModuleManager patch) keeps them.

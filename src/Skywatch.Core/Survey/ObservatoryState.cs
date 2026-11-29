@@ -191,9 +191,15 @@ namespace Skywatch.Core.Survey
         /// <summary>Observe reports only: the profile as it was observed.</summary>
         public BodyProfile Profile { get; private set; }
 
+        /// <summary>
+        /// Study reports only: the report says that missions to the body can now be planned. Decided when the study
+        /// ends and saved, so the report reads the same if the setting changes later.
+        /// </summary>
+        public bool AnnouncesMissions { get; internal set; }
+
         /// <summary>Report of a completed Observe or Study. The profile is kept only for Observe.</summary>
         public static ActivityReport ForBody(Activity activity, bool targetIsStar, string parent, bool parentIsStar,
-            double science, BodyProfile profile)
+            double science, BodyProfile profile, bool announcesMissions = false)
         {
             if (activity == null) throw new ArgumentNullException(nameof(activity));
             var report = new ActivityReport(activity.EndUT, activity.Kind, activity.Region, Ids(activity), null, 0, false,
@@ -201,6 +207,7 @@ namespace Skywatch.Core.Survey
                 activity.EndUT - activity.StartUT, activity.Seed);
             report.SetTarget(activity.TargetBody, targetIsStar, parent, parentIsStar, activity.Magnitude,
                 activity.Margin, activity.Kind == ActivityKinds.Observe ? profile : null);
+            report.AnnouncesMissions = announcesMissions && activity.Kind == ActivityKinds.Study;
             return report;
         }
 
@@ -405,6 +412,7 @@ namespace Skywatch.Core.Survey
                         .Add("parentIsStar", Flag(r.ParentIsStar))
                         .Add("magnitude", Optional(r.Magnitude))
                         .Add("margin", Optional(r.Margin));
+                    if (r.AnnouncesMissions) rn.Add("announcesMissions", Flag(true));
                 }
                 if (r.Profile != null) rn.AddNode(ExportProfile(r.Profile));
                 foreach (var l in r.Lines)
@@ -588,6 +596,7 @@ namespace Skywatch.Core.Survey
                     TryD(rn.Get("magnitude"), out var magnitudeAtStart) ? magnitudeAtStart : (double?)null,
                     TryD(rn.Get("margin"), out var marginAtStart) ? marginAtStart : (double?)null,
                     LoadProfile(rn));
+                report.AnnouncesMissions = report.Kind == ActivityKinds.Study && rn.Get("announcesMissions") == "True";
             }
             return report;
         }

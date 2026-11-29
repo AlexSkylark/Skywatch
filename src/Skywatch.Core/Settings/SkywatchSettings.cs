@@ -68,6 +68,9 @@ namespace Skywatch.Core.Settings
         public double ObserveCost { get; private set; } = 1000;
         public double StudyCost { get; private set; } = 2000;
 
+        /// <summary>Removes contract offers that name a body not yet Characterized.</summary>
+        public bool FilterContracts { get; private set; } = true;
+
         /// <summary>Level 1..LevelCount; out-of-range levels are clamped.</summary>
         public LevelSettings Level(int level)
         {
@@ -137,6 +140,7 @@ namespace Skywatch.Core.Settings
             settings.MarginFactorFullFrom = reader.Number("marginFactorFullFrom", settings.MarginFactorFullFrom, 1e-6, 1000);
             settings.ObserveCost = reader.Number("observeCost", settings.ObserveCost, 0, 1e12);
             settings.StudyCost = reader.Number("studyCost", settings.StudyCost, 0, 1e12);
+            settings.FilterContracts = reader.Flag("filterContracts", settings.FilterContracts);
 
             foreach (var key in map.Keys)
             {
@@ -169,6 +173,15 @@ namespace Skywatch.Core.Settings
                     return fallback;
                 }
                 return value;
+            }
+
+            public bool Flag(string key, bool fallback)
+            {
+                Used.Add(key);
+                if (!_map.TryGetValue(key, out var text)) return fallback;
+                if (bool.TryParse(text, out var value)) return value;
+                _warnings.Add($"Setting '{key}' has an invalid value '{text}'; using the default {(fallback ? "true" : "false")}.");
+                return fallback;
             }
 
             public int Integer(string key, int fallback, int min, int max)

@@ -11,9 +11,9 @@ Converse comigo (Alex) em **português**. Código, comentários, nomes, logs e m
 (varredura de campo amplo → Unknown/Resolved/Surveyed/Characterized), níveis do Observatório com efeitos
 reais, perfil de observação em Surveyed. Design em `docs/roadmap.md` ("Discovery loop"). A v0.1 é feita
 em três fatias com spec próprio, na ordem do roadmap: as fatias 1 (`docs/specs/v0.1-survey-surroundings.md`) e 2
-(`docs/specs/v0.1-observe-study.md`) estão implementadas; faltam a fatia 3 (`v0.1-sky-sectors.md`) e, em paralelo,
-o filtro de contratos (`docs/specs/v0.1-contract-filter.md`, spec pronto) e o arquivo de ciência do R&D
-(`v0.1-archive-visibility.md`); a fatia 3 e o arquivo ainda sem spec.
+(`docs/specs/v0.1-observe-study.md`) e, em paralelo, o filtro de contratos (`docs/specs/v0.1-contract-filter.md`)
+estão implementados; faltam a fatia 3 (`v0.1-sky-sectors.md`) e o arquivo de ciência do R&D
+(`v0.1-archive-visibility.md`), ambos ainda sem spec.
 A v0.01 "First Light" está concluída e validada no jogo.
 Não implemente nada de fases posteriores sem eu pedir. Atualize esta linha quando a fase mudar.
 
