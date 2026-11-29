@@ -498,3 +498,18 @@ accepted error of 5% of a synodic period.
 The archive (`RDArchivesController`) builds its body list from the system prefab, whatever the discovery state, with name
 and icon. Skywatch does not change it in this slice; it belongs to the visibility work.
 **Why recorded:** it is a leak of hidden bodies, including the hidden home moon.
+
+## 2026-11-29 — All discovery science of a body goes into one observing campaign
+The Resolved, Surveyed and Characterized shares are credited to one stock science subject per body, the **observing
+campaign** (experiment `skywatchCampaign`, no part, title "Observing campaign of <body>"). Its cap is the body's whole
+discovery science, `scienceBase × S`, before the difficulty multiplier (as decided on 2026-11-28 for the study subject);
+each share credits at most what the subject has left, and the player receives it times the multiplier with
+`AddScience(Progression)`. The subject is created on the body's first payment, normally when a survey resolves it. The
+survey's Resolved payment (slice 1) moves into it; its report does not change. No backfill for bodies advanced earlier
+(development saves only). This replaces "The Study's science is a stock science subject; Observe uses AddScience"
+(2026-11-28) and the `skywatchStudy` id of the entry that adjusts it; both are left as written.
+**Why:** found while testing: with only the Study in the R&D archive, a third of what the Observatory earned was missing
+from where players check their science. One entry per body that fills 10% / 40% / 100% shows the progress of a body's
+discovery and enforces "not repeatable" for every stage. "Observing campaign" is the astronomers' term for a series of
+observations of one object over time, and it stays true when v0.2 telescopes contribute to the same body; a name with
+"Observatory" or a stage name ("study") would not.
