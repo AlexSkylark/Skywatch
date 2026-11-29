@@ -18,7 +18,8 @@ namespace Skywatch.Core.Survey
     }
 
     /// <summary>
-    /// Discovery rewards: total science <c>scienceBase × S</c> paid 10 / 30 / 60% per stage, reputation
+    /// Discovery rewards: total science <c>scienceBase × S</c> paid 10 / 30 / 60% per stage into one result per body
+    /// (the observing campaign), reputation
     /// <c>reputationBase × S</c> on Resolved, both times the difficulty gain multipliers. Career gets both, Science mode
     /// the science only, other modes nothing. Bodies revealed by the vessel rule are not paid (callers do not call this).
     /// </summary>
@@ -57,8 +58,41 @@ namespace Skywatch.Core.Survey
             return new Reward(science, reputation);
         }
 
+        /// <summary>
+        /// The whole discovery science of a body, <c>scienceBase × S</c>: the cap of its observing campaign, before the
+        /// difficulty multiplier and not rounded.
+        /// </summary>
+        public static double CampaignCap(double? rawScienceValue, SkywatchSettings settings)
+        {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            return settings.ScienceBase * ScienceValue(rawScienceValue, settings);
+        }
+
+        /// <summary>
+        /// What reaching a stage adds to the campaign, before the difficulty multiplier and not rounded, so the shares
+        /// fill the cap exactly. 0 in modes without discovery rewards.
+        /// </summary>
+        public static double CampaignShare(DiscoveryState stage, double? rawScienceValue, GameModeKind mode,
+            SkywatchSettings settings)
+        {
+            if (mode != GameModeKind.Career && mode != GameModeKind.Science) return 0;
+            return CampaignCap(rawScienceValue, settings) * Share(stage, settings);
+        }
+
+        /// <summary>The most a campaign can hold for a body whose own state is <paramref name="reached"/>.</summary>
+        public static double CampaignCeiling(DiscoveryState reached, double? rawScienceValue, SkywatchSettings settings)
+        {
+            var cap = CampaignCap(rawScienceValue, settings);
+            double shares = 0;
+            for (var stage = DiscoveryState.Resolved; stage <= reached; stage++) shares += Share(stage, settings);
+            return Math.Min(cap, cap * shares);
+        }
+
         /// <summary>Leftovers smaller than this are rounding noise of the game's single-precision science.</summary>
         private const double Negligible = 0.05;
+
+        /// <summary>A shortfall below this is only the game's single precision: the whole amount is still owed.</summary>
+        private const double Precision = 0.001;
 
         /// <summary>
         /// What a result that is paid only once may still pay: <c>cap − earned</c>, never above <paramref name="amount"/>
@@ -68,7 +102,8 @@ namespace Skywatch.Core.Survey
         {
             if (!(amount > 0) || !(cap > 0)) return 0;
             if (double.IsNaN(earned) || earned < 0) earned = 0;
-            var left = Math.Min(amount, cap - earned);
+            var left = cap - earned;
+            if (left >= amount - Precision) return amount;
             return left < Negligible ? 0 : left;
         }
 

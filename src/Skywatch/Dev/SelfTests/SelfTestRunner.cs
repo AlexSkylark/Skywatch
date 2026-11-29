@@ -34,7 +34,7 @@ namespace Skywatch.Dev.SelfTests
             new ObservatoryActivityValidTest(),
             new ObservationLogNoUnknownTest(),
             new ReportVariantsCompleteTest(),
-            new StudySubjectsCharacterizedTest(),
+            new CampaignSubjectsVisibleTest(),
         };
 
         public static SelfTestRunner Instance { get; private set; }

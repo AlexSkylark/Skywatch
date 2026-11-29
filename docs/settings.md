@@ -49,11 +49,11 @@ The node is read through the game database, so ModuleManager patches apply. Exam
 ## Rewards
 | Key | Default | Valid range | Meaning |
 |---|---|---|---|
-| `scienceBase` | 15 | 0 or more | Total discovery science of a body = `scienceBase` × its in-space-high science multiplier. |
+| `scienceBase` | 15 | 0 or more | Total discovery science of a body = `scienceBase` × its in-space-high science multiplier; the cap of its observing campaign in the science archive. |
 | `reputationBase` | 3 | 0 or more | Reputation when a body's orbit is determined = `reputationBase` × the same multiplier (Career only). |
 | `shareResolved` | 0.1 | 0 to 1 | Part of the science paid when the orbit is determined. |
 | `shareSurveyed` | 0.3 | 0 to 1 | Part paid when the body is observed. |
-| `shareCharacterized` | 0.6 | 0 to 1 | Part paid when the body is studied (recorded in the science archive). |
+| `shareCharacterized` | 0.6 | 0 to 1 | Part paid when the body is studied. |
 | `defaultScienceValue` | 1 | above 0 | Multiplier used when a body has no science values. |
 
 Both rewards are multiplied by the game's difficulty settings for science and reputation gains. Stock reputation

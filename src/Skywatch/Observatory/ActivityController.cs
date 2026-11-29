@@ -46,7 +46,7 @@ namespace Skywatch.Observatory
                 _ledger.StateChanged += OnStateChanged;
                 // The vessel rule runs while loading, before the activities are read.
                 StopMovedTargets(scenario);
-                StudySubjects.RestoreTitles();
+                CampaignSubjects.RestoreTitles();
             }
             catch (Exception e)
             {
@@ -344,7 +344,7 @@ namespace Skywatch.Observatory
             double science = 0;
             try
             {
-                science = PayStage(scenario, sky.Body(activity.TargetBody), stage);
+                science = PayScience(scenario, sky.Body(activity.TargetBody), stage);
             }
             catch (Exception e)
             {
@@ -494,22 +494,18 @@ namespace Skywatch.Observatory
         private static double? ScienceValue(CelestialBody body) =>
             body != null && body.scienceValues != null ? body.scienceValues.InSpaceHighDataValue : (double?)null;
 
-        /// <summary>The science of the Surveyed (added directly) or Characterized (archived) stage; returns what was added.</summary>
-        private static double PayStage(SkywatchScenario scenario, CelestialBody body, DiscoveryState stage)
+        /// <summary>
+        /// Pays a stage's science into the body's observing campaign; returns what was added to the science pool.
+        /// </summary>
+        private static double PayScience(SkywatchScenario scenario, CelestialBody body, DiscoveryState stage)
         {
-            if (stage == DiscoveryState.Characterized)
-            {
-                var amount = Rewards.ForStage(stage, ScienceValue(body), scenario.Mode, 1, 1, SettingsLoader.Current);
-                return StudySubjects.Pay(body, amount.Science, ScienceMultiplier());
-            }
-
-            var reward = Rewards.ForStage(stage, ScienceValue(body), scenario.Mode, ScienceMultiplier(), 1,
-                SettingsLoader.Current);
-            if (!(reward.Science > 0) || ResearchAndDevelopment.Instance == null) return 0;
-            ResearchAndDevelopment.Instance.AddScience((float)reward.Science, TransactionReasons.Progression);
-            return reward.Science;
+            var settings = SettingsLoader.Current;
+            var raw = ScienceValue(body);
+            return CampaignSubjects.Pay(body, Rewards.CampaignShare(stage, raw, scenario.Mode, settings),
+                Rewards.CampaignCap(raw, settings), ScienceMultiplier());
         }
 
+        /// <summary>The survey's rewards for one body: the Resolved science and the announcement's reputation.</summary>
         private static Reward PayDiscovery(SkywatchScenario scenario, string bodyName)
         {
             CelestialBody body = null;
@@ -521,12 +517,8 @@ namespace Skywatch.Observatory
             var reward = Rewards.ForStage(DiscoveryState.Resolved, ScienceValue(body), scenario.Mode,
                 ScienceMultiplier(), career != null ? career.RepGainMultiplier : 1, SettingsLoader.Current);
 
-            double science = 0, reputation = 0;
-            if (reward.Science > 0 && ResearchAndDevelopment.Instance != null)
-            {
-                ResearchAndDevelopment.Instance.AddScience((float)reward.Science, TransactionReasons.Progression);
-                science = reward.Science;
-            }
+            var science = PayScience(scenario, body, DiscoveryState.Resolved);
+            double reputation = 0;
             if (reward.Reputation > 0 && Reputation.Instance != null)
                 reputation = Reputation.Instance.AddReputation((float)reward.Reputation, TransactionReasons.Progression);
             return new Reward(science, Math.Round(reputation, 1));

@@ -59,6 +59,7 @@ namespace Skywatch.TestDriver
         {
             test.Begin("observe: start, cost, duration, cancel");
             yield return NewGameWithHomeMoon(test, ObserveCareer, Game.Modes.CAREER);
+            CheckCampaign(test, "Minmus", 0.1);
             var funds = Funds;
             var logged = Observatory.Log.Count;
             ActivityController.Instance.StartOnBody("Minmus", BodyAction.Observe);
@@ -102,6 +103,7 @@ namespace Skywatch.TestDriver
             test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Surveyed, "Minmus is Surveyed");
             test.Check(report.Science > 0 && Near(Science - science, report.Science), "science added as reported: " + report.Science);
             test.Check(Near(Reputation_, reputation), "reputation unchanged");
+            CheckCampaign(test, "Minmus", 0.4);
             CheckText(test, report, "days of observation of Minmus", "Classification: R2", "Prominent terrain:",
                 "Atmosphere: not detected", " science.");
             test.Check(ReportText.ClosingsOfKind(ActivityKinds.Observe).Any(c => ReportText.Lines(report).Contains(c)),
@@ -127,6 +129,7 @@ namespace Skywatch.TestDriver
             yield return WarpToEnd(test);
             test.Check(Text(Observatory.Log[0]) == text, "same report text after quickload");
             test.Check(Near(Funds, fundsWhileObserving), "funds charged once");
+            CheckCampaign(test, "Minmus", 0.4);
         }
 
         private static IEnumerator StudyLoop(TestContext test)
@@ -144,7 +147,8 @@ namespace Skywatch.TestDriver
             test.Check(Running == null && Observatory.Log.Count == logged, "cancelled: nothing running, no log entry");
             test.Check(Near(funds - Funds, 2000), "no refund");
             test.Check(!AlarmClockScenario.AlarmExists(alarm), "alarm removed");
-            test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Surveyed && Subject("Minmus") == null, "nothing gained");
+            test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Surveyed, "Minmus stays Surveyed");
+            CheckCampaign(test, "Minmus", 0.4);
 
             test.Begin("study: cost, duration, quickload");
             funds = Funds;
@@ -166,12 +170,12 @@ namespace Skywatch.TestDriver
             test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Characterized, "Minmus is Characterized");
             test.Check(TargetGuard.Allows(Body("Minmus")), "Minmus can be targeted");
             test.Check(Near(Science - science, report.Science), "science added as reported: " + report.Science);
-            CheckSubject(test, "Minmus", report.Science);
+            CheckCampaign(test, "Minmus", 1);
 
             var fundsAfter = Funds;
             yield return KspGame.Load(ObserveCareer, "quicksave");
             test.Check(Running != null && Mod.Ledger.Get("Minmus") == DiscoveryState.Surveyed, "quickload: studying again");
-            test.Check(ResearchAndDevelopment.GetSubjectByID(StudySubjects.Id(Body("Minmus"))) == null, "no subject yet");
+            CheckCampaign(test, "Minmus", 0.4);
             yield return WarpToEnd(test);
             test.Check(Text(Observatory.Log[0]) == text, "same report text after quickload");
             test.Check(Near(Funds, fundsAfter), "funds charged once");
@@ -179,7 +183,7 @@ namespace Skywatch.TestDriver
             test.Begin("tracking station after the study");
             yield return KspGame.GoTo(GameScenes.TRACKSTATION);
             RunSelfTests();
-            CheckSubject(test, "Minmus", report.Science);
+            CheckCampaign(test, "Minmus", 1);
             yield return test.Screenshot("studied-tracking-station");
             yield return OpenWindow(test, true, true);
             yield return test.Screenshot("studied-window-log");
@@ -197,19 +201,34 @@ namespace Skywatch.TestDriver
             test.Check(!ReportText.Lines(report).Any(l => l.EndsWith(" science.", StringComparison.Ordinal)), "no science line");
             test.Check(Near(Subject("Minmus").science, subjectScience), "subject unchanged");
             test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Characterized, "Minmus is Characterized again");
+
+            test.Begin("a second survey of the same body pays no science");
+            Mod.Ledger.ForceSet("Minmus", DiscoveryState.Unknown);
+            var next = Observatory.NextActivityNumber;
+            yield return KspGame.SetGameSeed(FindSeed(s => Passes(s, next, new[] { "Minmus" })));
+            science = Science;
+            ActivityController.Instance.StartSurvey();
+            yield return FinishNow(test, 1);
+            report = Observatory.Log[0];
+            test.Check(report.Lines.Count == 1 && report.Science == 0 && Near(Science, science), "resolved again, no science");
+            test.Check(!ReportText.Lines(report).Any(l => l.Contains(" science")), "no science in the report");
+            CheckCampaign(test, "Minmus", 1);
+            // The campaign is full, so the body goes back to Characterized before the next self-tests.
+            Mod.Ledger.ForceSet("Minmus", DiscoveryState.Characterized);
         }
 
         private static ScienceSubject Subject(string body) =>
-            ResearchAndDevelopment.GetSubjectByID(StudySubjects.Id(Body(body)));
+            ResearchAndDevelopment.GetSubjectByID(CampaignSubjects.Id(Body(body)));
 
-        private static void CheckSubject(TestContext test, string body, double reported)
+        /// <summary>The body's observing campaign exists, is titled and is filled to this part of its cap.</summary>
+        private static void CheckCampaign(TestContext test, string body, double filled)
         {
             var subject = Subject(body);
-            if (!test.Check(subject != null, "study subject exists for " + body)) return;
+            if (!test.Check(subject != null, "campaign exists for " + body)) return;
             test.Note($"| {subject.id} \"{subject.title}\" science={subject.science} cap={subject.scienceCap}");
-            var multiplier = HighLogic.CurrentGame.Parameters.Career.ScienceGainMultiplier;
-            test.Check(Near(subject.science * multiplier, reported), "subject science matches the report");
-            test.Check(subject.title == "Observatory study of " + body, "subject title: " + subject.title);
+            test.Check(Math.Abs(subject.science / subject.scienceCap - filled) < 0.001,
+                $"{body} campaign at {filled * 100:0}%: {subject.science / subject.scienceCap * 100:0.0}%");
+            test.Check(subject.title == "Observing campaign of " + body, "subject title: " + subject.title);
         }
 
         private static IEnumerator GatingAndPrediction(TestContext test)
@@ -340,6 +359,7 @@ namespace Skywatch.TestDriver
         {
             test.Begin("science mode: free, pays science");
             yield return NewGameWithHomeMoon(test, "autotest-observe-science", Game.Modes.SCIENCE_SANDBOX);
+            CheckCampaign(test, "Minmus", 0.1);
             foreach (var action in new[] { BodyAction.Observe, BodyAction.Study })
             {
                 test.Check(ActivityController.Cost(Mod, action) == 0, action + " is free");
@@ -348,8 +368,8 @@ namespace Skywatch.TestDriver
                 yield return FinishNow(test, 1);
                 test.Check(Science > science && Near(Science - science, Observatory.Log[0].Science),
                     action + " pays " + Observatory.Log[0].Science);
+                CheckCampaign(test, "Minmus", action == BodyAction.Observe ? 0.4 : 1);
             }
-            test.Check(Subject("Minmus") != null, "study subject exists");
             RunSelfTests();
         }
 
@@ -394,8 +414,8 @@ namespace Skywatch.TestDriver
             ActivityController.Instance.StartOnBody("Minmus", BodyAction.Study);
             yield return FinishNow(test, 1);
             test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Characterized, "Minmus is Characterized");
-            test.Check(Observatory.Log.Count == 1 && Observatory.Log[0].Science > 0 && Subject("Minmus") != null,
-                "report, science and subject");
+            test.Check(Observatory.Log.Count == 1 && Observatory.Log[0].Science > 0, "report with science");
+            CheckCampaign(test, "Minmus", 0.6); // no backfill of the stages reached before
             RunSelfTests();
         }
 
@@ -412,7 +432,8 @@ namespace Skywatch.TestDriver
             CheckText(test, Observatory.Log[0], "Classification: R" + digit, home.displayName.LocalizeRemoveGender() + "'s radius");
             ActivityController.Instance.StartOnBody("Minmus", BodyAction.Study);
             yield return FinishNow(test, 1);
-            test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Characterized && Subject("Minmus") != null, "Minmus studied");
+            test.Check(Mod.Ledger.Get("Minmus") == DiscoveryState.Characterized, "Minmus studied");
+            CheckCampaign(test, "Minmus", 1);
 
             var stock = new[] { "Moho", "Eve", "Duna", "Dres", "Jool", "Eeloo" };
             var planet = FlightGlobals.Bodies

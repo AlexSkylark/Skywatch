@@ -8,7 +8,7 @@
         - celestial bodies go through these stages of discovery:
             - **Unknown** → hidden from player entirely (before being picked up by wide scan)
             - **Resolved** → name revealed, orbit (only orbit) shown in tracking station
-            - **Surveyed** → body appears on tracking station. Observation profile: classification code (type, size relative to the home world, atmosphere/ocean) + prominent biome (see `docs/specs/v0.1-body-profile.md`). At this point, telescopes can be committed to a **Study** of it: a single science result (not repeatable per situation or biome, recorded in the game's science archive) that also characterizes it. A Characterized planet makes its moons easier to detect.
+            - **Surveyed** → body appears on tracking station. Observation profile: classification code (type, size relative to the home world, atmosphere/ocean) + prominent biome (see `docs/specs/v0.1-body-profile.md`). At this point, telescopes can be committed to a **Study** of it: its science (not repeatable) completes the body's observing campaign in the game's science archive and also characterizes it. A Characterized planet makes its moons easier to detect.
             - **Characterized** → body appears on flight mode, meaning player can send vessels there, science multipliers switch on, etc. Reached by a Study, or by a vessel entering the body's sphere of influence
         - faint bodies (small, far from the observer or far from their star) need extra infrastructure (space telescopes, telescopes sent to other planets, ground observatories). See "Discovery loop".
     - *Deep Sky Observation*
@@ -91,7 +91,8 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
   value the game (and planet packs, through Kopernicus) already gives it, so it follows the game's own progression,
   and is paid in parts as the body advances: on Resolved, reputation (the announcement) and a small part of the
   science; on Surveyed, a larger part; on Characterized, the largest (by default 10% / 30% / 60%). Stages skipped by
-  the vessel rule pay nothing from Skywatch (the vessel already earns stock science there).
+  the vessel rule pay nothing from Skywatch (the vessel already earns stock science there). All of a body's discovery
+  science is recorded in one entry of the game's science archive, its observing campaign, which fills as the body advances.
 - **Levels** (own levels, bought in the Observatory window: funds in Career, science in Science mode):
 
 | Level | Reaches magnitude | Surveys | Confirms per survey | Speed |

@@ -37,5 +37,8 @@ that is. A body that is too faint today may be within reach then.
 
 ## Costs and rewards
 In Career, surveys, observations and studies cost funds and pay science; surveys also pay reputation. In Science mode
-they cost only time and pay science. A study's result is kept in the science archive of the R&D building, and a body
-pays for it only once.
+they cost only time and pay science.
+
+All the science earned for a body is kept in one entry of the science archive in the R&D building, its **observing
+campaign**. It fills as the body advances (a tenth when its orbit is determined, 40% once observed, full once studied),
+and each step pays only once.

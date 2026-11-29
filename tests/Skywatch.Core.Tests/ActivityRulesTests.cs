@@ -297,6 +297,75 @@ namespace Skywatch.Core.Tests
             Assert.Equal(18, Rewards.Credited(18, double.NaN));
         }
 
+        /// <summary>Credits the three stages in order, as the game keeps the subject (single precision).</summary>
+        private static float Fill(double? raw, double multiplier, out double paid)
+        {
+            var cap = (float)Rewards.CampaignCap(raw, Settings);
+            float earned = 0;
+            paid = 0;
+            foreach (var stage in new[] { DiscoveryState.Resolved, DiscoveryState.Surveyed, DiscoveryState.Characterized })
+            {
+                var share = Rewards.CampaignShare(stage, raw, GameModeKind.Career, Settings);
+                var pay = Rewards.Remaining(share, cap, earned);
+                earned += (float)pay;
+                paid += Rewards.Credited(pay, multiplier);
+            }
+            return earned;
+        }
+
+        [Theory]
+        [InlineData(1.0)]
+        [InlineData(1.5)] // shares of 2.25, 6.75 and 13.5: rounding each would overflow the cap
+        [InlineData(2.5)]
+        [InlineData(2.7)]
+        [InlineData(7.0)]
+        [InlineData(13.37)]
+        [InlineData(null)]
+        public void The_three_shares_fill_the_campaign_exactly(double? raw)
+        {
+            var cap = Rewards.CampaignCap(raw, Settings);
+
+            var earned = Fill(raw, 1, out _);
+
+            Assert.Equal(cap, earned, 3);
+            Assert.Equal(0, Rewards.Remaining(
+                Rewards.CampaignShare(DiscoveryState.Resolved, raw, GameModeKind.Career, Settings), (float)cap, earned));
+        }
+
+        [Fact]
+        public void The_campaign_is_ten_thirty_and_sixty_percent_before_the_multiplier()
+        {
+            Assert.Equal(30, Rewards.CampaignCap(2, Settings));
+            Assert.Equal(3, Rewards.CampaignShare(DiscoveryState.Resolved, 2, GameModeKind.Career, Settings), 10);
+            Assert.Equal(9, Rewards.CampaignShare(DiscoveryState.Surveyed, 2, GameModeKind.Science, Settings), 10);
+            Assert.Equal(18, Rewards.CampaignShare(DiscoveryState.Characterized, 2, GameModeKind.Career, Settings), 10);
+            Assert.Equal(0, Rewards.CampaignShare(DiscoveryState.Surveyed, 2, GameModeKind.Sandbox, Settings));
+
+            Fill(2, 0.5, out var paid);
+            Assert.Equal(15, paid, 10); // 1.5 + 4.5 + 9
+        }
+
+        [Fact]
+        public void The_player_gets_the_same_rounded_science_as_the_stage_reward()
+        {
+            foreach (var stage in new[] { DiscoveryState.Resolved, DiscoveryState.Surveyed, DiscoveryState.Characterized })
+            {
+                var share = Rewards.CampaignShare(stage, 2.5, GameModeKind.Career, Settings);
+                Assert.Equal(Rewards.ForStage(stage, 2.5, GameModeKind.Career, 0.9, 1, Settings).Science,
+                    Rewards.Credited(share, 0.9));
+            }
+        }
+
+        [Theory]
+        [InlineData(DiscoveryState.Unknown, 0.0)]
+        [InlineData(DiscoveryState.Resolved, 3.0)]
+        [InlineData(DiscoveryState.Surveyed, 12.0)]
+        [InlineData(DiscoveryState.Characterized, 30.0)]
+        public void The_ceiling_follows_the_stages_reached(DiscoveryState reached, double expected)
+        {
+            Assert.Equal(expected, Rewards.CampaignCeiling(reached, 2, Settings), 10);
+        }
+
         [Fact]
         public void New_settings_have_defaults_and_reject_invalid_values()
         {

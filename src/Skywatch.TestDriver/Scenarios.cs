@@ -132,6 +132,7 @@ namespace Skywatch.TestDriver
             test.Check(report.Science > 0 && Near(Science - science, report.Science), "science added as reported: " + report.Science);
             test.Check(report.Reputation > 0 && Reputation_ > reputation, "reputation added: " + report.Reputation);
             CheckText(test, report, "4 days apart", "Minmus, very bright: ", "Kerbin", " reputation.");
+            CheckCampaign(test, "Minmus", 0.1);
             test.Check(ReportText.ClosingsOf(ReportOutcome.FirstDiscovery).Any(c => ReportText.Lines(report).Contains(c)), "first-discovery closing");
             yield return OpenWindow(test, true, false);
             yield return test.Screenshot("career-report");
@@ -143,6 +144,7 @@ namespace Skywatch.TestDriver
             yield return WarpToEnd(test);
             test.Check(Text(Observatory.Log[0]) == text, "same report text after quickload");
             test.Check(Near(Funds, fundsAfter), "funds charged once");
+            CheckCampaign(test, "Minmus", 0.1);
 
             test.Begin("career: reload keeps the log, second survey finds nothing");
             KspGame.Save();
@@ -205,6 +207,7 @@ namespace Skywatch.TestDriver
             yield return FinishNow(test, 1);
             var report = Observatory.Log[0];
             test.Check(report.Lines.Count == 1 && Science > science && report.Reputation == 0, "discovery pays science only");
+            CheckCampaign(test, "Minmus", 0.1);
             CheckText(test, report, " science.");
             CloseWindow();
         }
