@@ -104,6 +104,10 @@ cp "$PLAYERLOG" "$OUT/Player.log" 2>/dev/null
 echo "== Problems"
 PROBLEMS="$( { grep -E "\[SELFTEST\] FAIL|\[(ERR|EXC|WRN) [^]]*\] \[Skywatch\]|\[Skywatch\].*Exception" "$OUT/KSP.log"
                grep -A15 -E "Exception(:|$)" "$OUT/Player.log" | grep -E "^ *(at )?Skywatch[.]"; } 2>/dev/null )"
+# The checklist scenario hides a targeted body on purpose; that one warning is expected there.
+if [ "$SCENARIO" = "checklist" ]; then
+  PROBLEMS="$(echo "$PROBLEMS" | grep -v -F '[Skywatch] Target cleared: Duna is not characterized')"
+fi
 if [ "$CONFIG" = "Release" ]; then
   DEBUG_LINES="$(grep -E "\[Skywatch\] \[(DEV|DBG|SELFTEST)\]" "$OUT/KSP.log" | head -5)"
   if [ -n "$DEBUG_LINES" ]; then

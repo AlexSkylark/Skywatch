@@ -24,9 +24,6 @@ Skywatch warning, error or exception.
 
 Before a release, also run `survey`, `observe` and `contracts` with `--release`.
 
-**Written but not yet run:** the info panel, scene-load flash, context menu, target clearing (`checklist`) and the
-catalog order and roles (`planets`) checks. Remove this note after their first passing run.
-
 After a run, or after playing: `bash tools/lastlog.sh` shows `Skywatch 0.0.1.0 loaded`, eleven `Patched` lines,
 no `Patch not installed` and no Skywatch errors.
 

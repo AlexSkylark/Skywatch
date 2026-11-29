@@ -93,14 +93,15 @@ namespace Skywatch.TestDriver
             method.Invoke(targeter, new object[] { Enum.ToObject(method.GetParameters()[0].ParameterType, mode), driver });
         }
 
-        private static MapContextMenuOption[] OptionsOf(MapContextMenu menu) =>
-            (MapContextMenuOption[])typeof(MapContextMenu).GetField("options", Private).GetValue(menu);
+        private static PopupDialog DialogOf(MapContextMenu menu) =>
+            (PopupDialog)typeof(MapContextMenu).GetField("dialog", Private).GetValue(menu);
 
-        private static float HeightOf(MapContextMenu menu)
-        {
-            var dialog = (PopupDialog)typeof(MapContextMenu).GetField("dialog", Private).GetValue(menu);
-            return dialog.popupWindow.GetComponent<RectTransform>().rect.height;
-        }
+        // The menu never fills its own options field: the buttons are only in the dialog.
+        private static MapContextMenuOption[] OptionsOf(MapContextMenu menu) =>
+            DialogOf(menu).dialogToDisplay.Options.OfType<MapContextMenuOption>().ToArray();
+
+        private static float HeightOf(MapContextMenu menu) =>
+            DialogOf(menu).popupWindow.GetComponent<RectTransform>().rect.height;
 
         private static IEnumerator ContextMenus(TestContext test)
         {
