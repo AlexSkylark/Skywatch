@@ -571,3 +571,75 @@ offers are filtered. This corrects the spec's assumption that the "offer appears
 **Why:** with the mod installed, offers named hidden bodies (seen in game with Anomaly Surveyor).
 **Known cost:** it keeps generating contracts about hidden bodies, which are withdrawn again (about two a second in a
 career with everything reached). Refusing inside its generator would stop that; not done yet.
+
+## 2026-11-29 — The KSC Observatory building returns to v0.1
+The clickable building is a v0.1 item in parallel with the slices, like the contract filter (`docs/specs/v0.1-ksc-building.md`),
+and the spec owns buying levels (the rule, its entry points, the level list). Art may stay placeholder. This replaces "the KSC
+building moves to v0.3" in "Observatory levels are Skywatch's own; the KSC building moves to v0.3" (2026-11-28); that entry
+is left as written.
+**Why:** how the Observatory is reached, how levels are bought and saved, and how a level names its model must not change
+after release; adding the building in v0.3 would have changed all three for players who already have saves. Models can be
+swapped later without changing that structure.
+
+## 2026-11-29 — Stock UX on top, Skywatch architecture underneath
+Where ResearchBodies or stock gave players a good experience, Skywatch keeps the experience and builds it its own way: rules
+in Core, a thin layer, Harmony patches where stock UI must read Skywatch's data. Patches follow the existing rules (never a
+one-line wrapper, low priority, fail-open, listed in the `Patched` lines). A patch that would replace a large stock method is
+reported in the plan and decided by Alex first.
+**Why:** Skywatch is a successor; players should find what they knew where they knew it. ResearchBodies reached its UX by
+letting stock own its data (levels in stock facilities, texts pretending to be the Tracking Station), which made it fragile
+and kept rules out of reach of tests. Replacing large stock methods is the kind of patch that breaks with other mods.
+
+## 2026-11-29 — The building is a shell; the toolbar is its fallback in the Space Center
+The building opens the window, shows the level and sells the next one through the stock facility menu; it holds no rule and is
+never required. Any failure to create it logs a warning and the Space Center shows the toolbar button instead. The Tracking
+Station always has the button (no building there). `toolbarButton = always` forces the button in the Space Center. The
+building is indestructible in v0.1. The stock building picker gets the Observatory at the end of its list only if research
+finds that safe.
+**Why:** ResearchBodies' building was the single door to its Observatory, so its ~1000 fragile lines could lock players out.
+Skywatch can detect a failed creation but not a building that exists and cannot be reached (covered, buried by a pack's
+terrain), hence the setting. Destruction needs collapse objects, wrecks and art, and can be added later as a new rule ("a
+destroyed Observatory starts nothing") without changing access or upgrades. ResearchBodies rebuilt the picker's whole array in
+scene order; appending one entry is only worth it if the picker allows it.
+
+## 2026-11-29 — Levels are bought through the stock menu and the window, with the rule in Core, in Career and Science mode
+One purchase rule in Core (only the next level, price per level and mode, a reason when it cannot be bought, effect immediate,
+allowed during an activity, never down), reached from the building's stock facility menu (patched to read Core) and from the
+Observatory window. Career pays funds, Science mode pays science, with a patched upgrade button in the stock menu there.
+Charges use the stock upgrade transaction reason and price modifiers. Buying always asks for confirmation. If a menu patch is
+missing, the menu has no upgrade button and the window still sells; a stock purchase that bypasses Core never happens.
+**Why:** the stock menu is where players upgrade buildings, and ResearchBodies used it; routing it to Core keeps one rule for
+both modes and both entry points. ResearchBodies had no purchase in Science mode; in Skywatch levels decide what can be
+discovered (reach, sectors), so a fixed level would either skip the progression or block it. Spending science competes with
+the tech tree like funds do in Career, and never leaves a dead end (a pack's home moon beyond level 1 waits for a purchase,
+not for a discovery that cannot happen). Gating levels by discoveries was considered and rejected for those reasons.
+
+## 2026-11-29 — Skywatch keeps the level; the stock facility mirrors it; levels are a list
+The level stays in Skywatch's scenario. A stock facility, if kept, is set to it on load and after every change and only picks
+the model and feeds the menu; it is kept out of stock's facility save if possible, otherwise its saved value is ignored
+(Skywatch wins, logged). Stock cheats that set all facilities do not change the Observatory. Its facility id is Skywatch's own,
+never ResearchBodies' `SpaceCenter/Observatory`. Levels are `LEVEL` nodes in `Settings.cfg`, three by default with reaches
+1 / 4 / 8 (before: 1 / 5 / 9); level 4 is left for planet packs (v0.8). A saved level above the list works as the highest
+and is not lowered.
+**Why:** two saved levels drift, and the one Core reads must be the truth. The list shape makes a fourth level one more node.
+The old keys (`level1Reach` …) had not been released, so they are replaced without migration. The reaches were set in the
+slice 3 design conversation.
+
+## 2026-11-29 — The Observatory stands near the Tracking Station, anchored to the KSC, with a model per level
+Placed relative to the KSC's own object (never by body name), at the terrain height, at an offset chosen in game with a Debug
+placement tool and adjustable in settings; never overlapping a stock building at any of its levels. Each `LEVEL` names its
+model; v0.1 ships the stock R&D dome cloned at runtime at 0.8 / 1 / 1.2 scale, falling back to a primitive and then to no
+building. Visible in every scene that shows the KSC, clickable only in the Space Center. Sandbox and Other show the highest
+level. ResearchBodies' coordinates are not used (All Rights Reserved file).
+**Why:** ResearchBodies players know the spot; anchoring to the KSC follows packs that move it; a model reference in the level
+list lets final art arrive without code. A building that vanishes when flying over the KSC would look like a bug. Stock
+Sandbox shows facilities fully built.
+
+## 2026-11-29 — ResearchBodies installed disables Skywatch
+If ResearchBodies' assembly is loaded, Skywatch installs no patch and runs nothing for the session, leaves its save data
+untouched, and shows once in the main menu: "Skywatch is a successor to ResearchBodies: both hide celestial bodies and run a
+KSC Observatory, and they cannot work together. Skywatch stays off while ResearchBodies is installed. Nothing in your saves is
+changed." Importing ResearchBodies saves is left to the replacement milestone (v0.3).
+**Why:** both mods hide bodies, filter contracts and patch the Tracking Station with discovery states of their own; together
+the save would be unpredictable. The check is per installation, not per save, because ResearchBodies' patches are global
+even where it is disabled for a save. "Successor" explains the conflict without blaming either mod.

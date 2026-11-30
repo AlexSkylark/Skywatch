@@ -93,16 +93,18 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
   science; on Surveyed, a larger part; on Characterized, the largest (by default 10% / 30% / 60%). Stages skipped by
   the vessel rule pay nothing from Skywatch (the vessel already earns stock science there). All of a body's discovery
   science is recorded in one entry of the game's science archive, its observing campaign, which fills as the body advances.
-- **Levels** (own levels, bought in the Observatory window: funds in Career, science in Science mode):
+- **Levels** (own levels, bought at the KSC Observatory building or in the Observatory window: funds in Career, science
+  in Science mode; see `docs/specs/v0.1-ksc-building.md`):
 
 | Level | Reaches magnitude | Surveys | Confirms per survey | Speed |
 |---|---|---|---|---|
 | 1 | 1 | surroundings only | 1 | 1× |
-| 2 | 5 | surroundings and sectors | 2 | 1.5× |
-| 3 | 9 | surroundings and sectors | 3 | 2× |
+| 2 | 4 | surroundings and sectors | 2 | 1.5× |
+| 3 | 8 | surroundings and sectors | 3 | 2× |
 
   In stock: level 1 finds the hidden home moon, level 2 the inner planets, Duna, Ike and Jool, level 3 Dres and
-  the large moons of Jool. Eeloo, Gilly, Bop and Pol are beyond the KSC: v0.2 telescopes.
+  the large moons of Jool. Eeloo, Gilly, Bop and Pol are beyond the KSC: v0.2 telescopes. The levels are a list in
+  `Settings.cfg`; a fourth level is left for planet packs (v0.8).
 - **Game modes:** Career pays funds and earns reputation and science; Science mode pays only time, earns science and buys
   levels with science; Sandbox and other modes have no discovery activities.
 - **Contracts:** offered stock contracts that reference a body below Characterized are withdrawn; accepted ones
@@ -126,12 +128,16 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
     - Built in three playable slices, each with its own spec, plus the contract filter in parallel (it also fixes a leak of the hidden home moon that exists in v0.01):
         1. **Surroundings** — `docs/specs/v0.1-survey-surroundings.md`: the observation model in Core, the KSC Observatory as an instrument (level 1), surveying the home system, the confirmation capacity and hints, reports, the Resolved reward share, saves. The hidden home moon can be found.
         2. **Observe and study** — `v0.1-observe-study.md` and `v0.1-body-profile.md`: Observe, Study, the observation profile, the closest-approach prediction, the Surveyed and Characterized reward shares.
-        3. **The sky** — `v0.1-sky-sectors.md`: sky sectors, levels 2–3 and buying them, sector history, balancing.
+        3. **The sky** — `v0.1-sky-sectors.md`: sky sectors, what levels 2–3 unlock, sector history, balancing (prices
+           included); buying levels is in `v0.1-ksc-building.md`.
         - In parallel: `v0.1-contract-filter.md`, and the R&D science archive (`v0.1-archive-visibility.md`): it lists
           every body today; it should list a body only from visible Resolved (name known).
-    - The clickable KSC Observatory building moved to v0.3: in v0.1 everything lives in the Observatory window.
+    - In parallel: the **KSC Observatory building** (`v0.1-ksc-building.md`): a clickable Observatory near the Tracking
+      Station with a placeholder model per level, levels bought through its stock facility menu or the window (the
+      purchase rule and the level list live there), the toolbar button as its fallback in the Space Center, and
+      Skywatch disabled when ResearchBodies is installed.
 - **v0.2 - Hubble:** discovery telescope parts (orbital), needed for faint bodies (in stock: Eeloo and the small moons). Each telescope is an instrument with its own reach (from its aperture, above the atmosphere), its own thread and its position: a telescope sent to another planet surveys that planet's surroundings. Groups of instruments, tech tree placement. To decide then: pointing and power, a member lost during an activity, whether results need a connection home.
-- **v0.3 - Pioneer:** contracts & career progression for discovery, difficulty settings. Contracts should be worth doing (a known weak spot of ResearchBodies). KSC Observatory building (model at the KSC, click to open the Observatory; moved from v0.1).
+- **v0.3 - Pioneer:** contracts & career progression for discovery, difficulty settings. Contracts should be worth doing (a known weak spot of ResearchBodies). To decide then: importing ResearchBodies saves, and a level rule for Sandbox with hidden bodies.
 
 **Milestone: ResearchBodies replacement.** A player can drop ResearchBodies for Skywatch and keep the same core experience.
 
@@ -147,7 +153,8 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 ## Phase 3 — Interop & expansion
 
 - **v0.7 - Magellan:** expand *celestial body* loop into “intel”. Synergy with SCANsat.
-- **v0.8 - Interop:** CactEye, planet packs, other mods (see Mod Interop below).
+- **v0.8 - Interop:** CactEye, planet packs, other mods (see Mod Interop below). Observatory level 4 for planet packs; upgrades
+  that take time (Kerbal Construction Time) for the Observatory.
 - **v0.9+:** polish.
 
 # Mod Interop (deferred — v0.8)
@@ -180,3 +187,5 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 - Stacking images from several instruments to reach fainter magnitudes.
 - Named sectors (Kerbal constellations); the sky map arrives in v0.6.
 - Full biome list of a body as an observation result: revisit with v0.7 (intel, SCANsat synergy).
+- KSC Observatory: destruction and repair ("a destroyed Observatory starts nothing"), its own music and the telescope
+  animation (ResearchBodies had both), final art, and the stock building picker entry if v0.1 research finds it unsafe.
