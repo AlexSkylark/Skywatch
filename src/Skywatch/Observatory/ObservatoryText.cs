@@ -101,7 +101,7 @@ namespace Skywatch.Observatory
 
         /// <summary>Speed as a percentage of the base speed (level 1 by default: 100%).</summary>
         public static string SpeedLine(double speed) =>
-            "Activity speed: " + (speed * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+            "Observation speed: " + (speed * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%";
 
         public static string CapacityLine(int capacity) => "Objects per survey: up to " + capacity;
         public static string SurveyButton(string homePlanet) => "Survey the surroundings of " + homePlanet;

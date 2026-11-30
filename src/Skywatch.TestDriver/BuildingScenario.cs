@@ -270,7 +270,7 @@ namespace Skywatch.TestDriver
             menu.PreviewNextLevel(true);
             yield return Pause(0.5f);
             test.Check(menu.levelStatsText.text.Contains("Reach: magnitude 4") &&
-                       menu.levelStatsText.text.Contains("Activity speed: 150%"), "hover shows what level 2 changes");
+                       menu.levelStatsText.text.Contains("Observation speed: 150%"), "hover shows what level 2 changes");
             yield return test.Screenshot("menu-preview");
             menu.PreviewNextLevel(false);
             test.Check(menu.levelStatsText.text.Contains("Reach: magnitude 1"), "and the current stats again");
