@@ -643,3 +643,70 @@ changed." Importing ResearchBodies saves is left to the replacement milestone (v
 **Why:** both mods hide bodies, filter contracts and patch the Tracking Station with discovery states of their own; together
 the save would be unpredictable. The check is per installation, not per save, because ResearchBodies' patches are global
 even where it is disabled for a save. "Successor" explains the conflict without blaming either mod.
+
+## 2026-11-29 — Sky sectors are seen from the home world; systems stay together; the home system is only surroundings
+A body's sector is the ecliptic longitude of its system body (the ancestor whose parent is a star) seen from the home world's
+centre, for every instrument; magnitudes still come from each instrument's position. Longitude grows with the home planet's
+motion from a zero fixed in space (the game's inertial reference axis projected on the ecliptic, with a fallback). The home
+system is never in a sector. Membership is evaluated at the activity's end time. Spec: `docs/specs/v0.1-sky-sectors.md`.
+**Why:** a sky seen from home is the real sky and teaches real patterns (inner planets stay near the star, outer planets are
+closest opposite it); a moon in its planet's sector tells the player exactly where to look for it; one region per body keeps
+surveys from overlapping. A sector meaning the same for every instrument keeps the strip valid when v0.2 telescopes arrive.
+
+## 2026-11-29 — Moons are still found only after their planet is Surveyed, and the player is told when one is waiting
+The slice 1 rule stands (a moon is a candidate only once its parent is visible Surveyed). A body visible Surveyed or above
+whose Unknown moons are within reach now or at its next closest approach shows "faint companions" (catalog, details, strip
+halo); the Observe report stores a line about its surroundings. Never a count, name or position of the moon. This brings the
+parking-lot item "Hint of undiscovered moons on a Surveyed planet" into v0.1.
+**Why:** every moon of another planet was found after its planet, by looking at it; requiring Surveyed rather than Resolved
+is a game choice that keeps one step at a time, like Observe and Study of moons. Without a visible sign the second survey
+would depend on reading the guide. "Faint companions" is an astronomer's phrase and says something follows the planet
+without saying what.
+
+## 2026-11-29 — The Observatory window shows the sky as a strip of real positions, with an eyepiece view
+The Sky section has a home cell (the surroundings) and 8 sector cells with the star and every known body outside the home
+system drawn at its current longitude, in its map orbit colour, hollow when Resolved and filled above, known moons as small
+marks, a halo for faint companions and a dashed line opposite the star. A selected planet shows an eyepiece view: its known
+moons left and right at their apparent offset. A top-down system view is left for v0.6.
+**Why:** choosing a sector needs to know where things are; drawing them where they are teaches oppositions without a word.
+The orbit colour links the strip to the map; state in the shape keeps colour from being the only cue. The eyepiece is what an
+observatory sees (Galileo's notes of Jupiter) and costs one dimension. A top-down view duplicates the Tracking Station, which
+the window opens over, and would need a log scale and line drawing that v0.6 rewrites anyway.
+
+## 2026-11-29 — The Observatory window gets its own dark skin
+A skin built in code: rounded corners, a black 1 px border, a near-black window background at about 92% opacity, everything
+else opaque. Still IMGUI until v0.6. The DevWindow keeps the game's skin. This adjusts "IMGUI for the Observatory window until
+the full-screen UI" (2026-11-27), which said "with the game's skin"; that entry is left as written.
+**Why:** the strip relies on colour, which reads well on dark and washes out on the light grey skin; stock's modern screens
+are dark. Only the background is translucent so text stays readable.
+
+## 2026-11-29 — Each region remembers its last survey
+The surroundings and each sector keep the last survey's time, reach, confirmed names, "nothing new", traces and more-detected
+flags, and a survey count; shown as one line and a "~" mark. No rule reads it; no backfill.
+**Why:** paid attempts make memory valuable ("nothing new at reach 4" stops meaning anything after level 3); the age of the
+line lets the player judge, since planets move between sectors. One entry per region is enough; the full text stays in the
+Observation log.
+
+## 2026-11-29 — Sector surveys cost and last the same as surroundings surveys; the KSC surveys only the home surroundings
+A sector survey uses the level's survey cost and the survey base duration. The surroundings of other planetary systems are
+surveyed only by instruments inside their sphere of influence (v0.2); from the KSC their moons are found through the sector
+survey.
+**Why:** a sector is a direction, not a distance; the cost of seeing farther is the reach, already priced by level. Time is
+free, so a longer duration would cost nothing. Surveying a system from inside it (all its moons, from close) is what gives
+v0.2 telescopes their purpose.
+
+## 2026-11-29 — Other stars follow the body rules; interstellar discovery is v0.6
+In v0.1 another star is found as a star in a sector survey and its planets follow the usual rules (usually beyond reach).
+Finding planets of other stars, star luminosity and binaries are left to v0.6, with star diversity.
+**Why:** multi-star packs must not break, but interstellar discovery is a deep-sky loop of its own.
+
+## 2026-11-29 — Balancing measures experiences by simulating players, in stock; packs are tuned by patches
+A development scenario (`autotest.sh balance`) samples real orbits for 10 home years and simulates a blind and an informed
+player with Core's rules. Stock targets: no wasted upgrade, informed play needs at most half the surveys, blind play finds the
+always-visible bodies within two passes of the sky, timing matters at every level, Eeloo/Bop/Pol stay beyond the KSC, each
+level announces the next, level prices below the Tracking Station's (Career) and at most half the science they open (Science
+mode). A failed target changes numbers, approved by Alex, never the target. Planet packs get the report only; v0.8 ships
+ModuleManager patches with tuned levels for popular packs.
+**Why:** the fraction of days a body is within reach measures a player who picks dates at random, and time is free; what
+costs is paying for a survey at the wrong time, and the principle to test is that informed play spends less. Stock is the
+baseline every pack starts from; numbers are what ModuleManager exists to change.

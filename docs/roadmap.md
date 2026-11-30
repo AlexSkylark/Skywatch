@@ -75,9 +75,10 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 - **Surveys:** each eligible body rolls on its own (seeded when the activity starts, evaluated at its end). An
   instrument confirms at most its **confirmation capacity** per survey (KSC: its level, 1–3), brightest first.
   The report adds a **hint** for bodies detected beyond the capacity and for faint signals just beyond reach.
-- **Sky:** one sky, the home world's, in 8 sectors of 45° of ecliptic longitude. Every instrument can also
+- **Sky:** one sky, the home world's, in 8 sectors of 45° of ecliptic longitude, seen from the home world for every
+  instrument; a moon is in its planet's sector; the home system is only surveyed as surroundings. Every instrument can also
   survey the **surroundings** of the planetary system it is in (KSC: the home system). Level 1 surveys only the
-  surroundings; sectors unlock at level 2.
+  surroundings; sectors unlock at level 2. A body Observed with undiscovered moons within reach shows **faint companions**.
 - **Instruments** (KSC Observatory, v0.2 telescopes, v0.8 CactEye optics) declare reach, speed and confirmation
   capacity and report where they are; magnitudes are computed from that position. Each instrument runs one
   activity at a time (one *thread*). An activity can use a **group** of free instruments able to do it: speeds add
@@ -102,9 +103,10 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 | 2 | 4 | surroundings and sectors | 2 | 1.5× |
 | 3 | 8 | surroundings and sectors | 3 | 2× |
 
-  In stock: level 1 finds the hidden home moon, level 2 the inner planets, Duna, Ike and Jool, level 3 Dres and
-  the large moons of Jool. Eeloo, Gilly, Bop and Pol are beyond the KSC: v0.2 telescopes. The levels are a list in
-  `Settings.cfg`; a fourth level is left for planet packs (v0.8).
+  In stock: level 1 finds the hidden home moon; level 2 the inner planets, Duna and Jool, and Ike near good oppositions of
+  Duna; level 3 Dres, Gilly and the large moons of Jool (Dres and Vall near their best). Eeloo, Bop and Pol are beyond the
+  KSC: v0.2 telescopes. (To be confirmed by the slice 3 balancing run.) The levels are a list in `Settings.cfg`; a fourth
+  level is left for planet packs (v0.8).
 - **Game modes:** Career pays funds and earns reputation and science; Science mode pays only time, earns science and buys
   levels with science; Sandbox and other modes have no discovery activities.
 - **Contracts:** offered stock contracts that reference a body below Characterized are withdrawn; accepted ones
@@ -128,15 +130,16 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
     - Built in three playable slices, each with its own spec, plus the contract filter in parallel (it also fixes a leak of the hidden home moon that exists in v0.01):
         1. **Surroundings** — `docs/specs/v0.1-survey-surroundings.md`: the observation model in Core, the KSC Observatory as an instrument (level 1), surveying the home system, the confirmation capacity and hints, reports, the Resolved reward share, saves. The hidden home moon can be found.
         2. **Observe and study** — `v0.1-observe-study.md` and `v0.1-body-profile.md`: Observe, Study, the observation profile, the closest-approach prediction, the Surveyed and Characterized reward shares.
-        3. **The sky** — `v0.1-sky-sectors.md`: sky sectors, what levels 2–3 unlock, sector history, balancing (prices
-           included); buying levels is in `v0.1-ksc-building.md`.
+        3. **The sky** — `v0.1-sky-sectors.md`: sky sectors and the sky strip, what levels 2–3 unlock, faint companions,
+           region history, the Observatory's dark skin, balancing (prices included); buying levels is in
+           `v0.1-ksc-building.md`.
         - In parallel: `v0.1-contract-filter.md`, and the R&D science archive (`v0.1-archive-visibility.md`): it lists
           every body today; it should list a body only from visible Resolved (name known).
     - In parallel: the **KSC Observatory building** (`v0.1-ksc-building.md`): a clickable Observatory near the Tracking
       Station with a placeholder model per level, levels bought through its stock facility menu or the window (the
       purchase rule and the level list live there), the toolbar button as its fallback in the Space Center, and
       Skywatch disabled when ResearchBodies is installed.
-- **v0.2 - Hubble:** discovery telescope parts (orbital), needed for faint bodies (in stock: Eeloo and the small moons). Each telescope is an instrument with its own reach (from its aperture, above the atmosphere), its own thread and its position: a telescope sent to another planet surveys that planet's surroundings. Groups of instruments, tech tree placement. To decide then: pointing and power, a member lost during an activity, whether results need a connection home.
+- **v0.2 - Hubble:** discovery telescope parts (orbital), needed for faint bodies (in stock: Eeloo, Bop and Pol). Each telescope is an instrument with its own reach (from its aperture, above the atmosphere), its own thread and its position: a telescope sent to another planet surveys that planet's surroundings. Groups of instruments, tech tree placement. To decide then: pointing and power, a member lost during an activity, whether results need a connection home, what a remote survey costs, and whether a telescope orbiting the star (in no surroundings) surveys the home sky's sectors.
 - **v0.3 - Pioneer:** contracts & career progression for discovery, difficulty settings. Contracts should be worth doing (a known weak spot of ResearchBodies). To decide then: importing ResearchBodies saves, and a level rule for Sandbox with hidden bodies.
 
 **Milestone: ResearchBodies replacement.** A player can drop ResearchBodies for Skywatch and keep the same core experience.
@@ -148,13 +151,14 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 
 *Solid Alpha phase - move from core building to work on public feedback and enrichment of existing features*
 
-- **v0.6 - Gaia:** deepen deep sky loop - more observable entities, star diversity, new observatory UI (full screen), sky map. The sky map needs a two-dimensional region kind; star diversity may need star luminosity in the magnitude.
+- **v0.6 - Gaia:** deepen deep sky loop - more observable entities, star diversity, new observatory UI (full screen), sky map. The sky map needs a two-dimensional region kind; star diversity may need star luminosity in the magnitude. A top-down system view next to the sky strip, to explain oppositions. Interstellar discovery (planet packs with other star systems): finding planets of other stars, star luminosity in the magnitude, binaries; until then other stars follow the body rules.
 
 ## Phase 3 — Interop & expansion
 
 - **v0.7 - Magellan:** expand *celestial body* loop into “intel”. Synergy with SCANsat.
 - **v0.8 - Interop:** CactEye, planet packs, other mods (see Mod Interop below). Observatory level 4 for planet packs; upgrades
-  that take time (Kerbal Construction Time) for the Observatory.
+  that take time (Kerbal Construction Time) for the Observatory. ModuleManager patches with tuned Observatory levels for
+  popular planet packs (candidates: OPM, JNSQ, GPP, RSS), built from the `balance` report.
 - **v0.9+:** polish.
 
 # Mod Interop (deferred — v0.8)
@@ -179,7 +183,6 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 
 - Comets/asteroids as Sky Survey anomalies (would need careful integration with stock spawning and CactEye).
 - Progressive visual reveal of bodies (ResearchBodies showed undiscovered bodies as grey blobs) — decided: not in Phase 1 (see Visibility rules). Revisit later as polish.
-- Hint of undiscovered moons on a Surveyed planet (e.g. "possible satellites detected") as a nudge toward observing it.
 - Magnitude refinements: albedo, phase, solar elongation limit for ground instruments, star luminosity (matters in multi-star planet packs; revisit in v0.8).
 - Pausing and resuming a long Study.
 - Crediting a discovery to a kerbal ("discovered by …").
