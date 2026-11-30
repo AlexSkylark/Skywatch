@@ -29,7 +29,7 @@ namespace Skywatch.Dev.SelfTests
 
             var bodies = ContractFilterController.Bodies();
             var offenders = new List<string>();
-            foreach (var contract in system.Contracts)
+            foreach (var contract in ContractFilterController.Held(system))
             {
                 if (contract == null || contract.ContractState != Contract.State.Offered) continue;
                 var decision = ContractFilterController.Judge(scenario, contract, ContractStage.Offered, bodies);

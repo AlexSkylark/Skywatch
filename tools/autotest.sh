@@ -10,6 +10,11 @@
 #     contracts  v0.1 contract filter in the stock install
 #     contracts-manual  leaves the save autotest-manual-contracts ready for the manual contract checks
 #     checklist  mechanical steps of docs/test-checklist.md, on copies of the skywatch-* dev saves
+#     clicks   real mouse clicks (Debug; takes over the mouse, do not touch it while it runs)
+#     cc       Contract Configurator offers (install: KSP_CC_ROOT, default <KSP_ROOT>-CC)
+#     gaps     survey over capacity, older data, mod contracts, vessels and asteroids at hidden bodies
+#     nofilter filterContracts = false (temporary patch)
+#     renamed  a planet pack that renames and hides bodies (temporary patch on the planet pack install)
 #     planets  discovery with a planet pack (install: KSP_PLANETS_ROOT, default <KSP_ROOT>-Planets)
 #   --release runs the scenario against the Release build, then puts the Debug build back.
 # Env: KSP_ROOT (dev install), AUTOTEST_SOURCE_SAVE (save copied for the scenario, default skywatch-career-early),
@@ -28,7 +33,8 @@ SOURCE_SAVE="${AUTOTEST_SOURCE_SAVE:-skywatch-career-early}"
 
 [ -n "${KSP_ROOT:-}" ] || { echo "KSP_ROOT is not set." >&2; exit 1; }
 if command -v cygpath >/dev/null 2>&1; then ROOT="$(cygpath -u "$KSP_ROOT")"; else ROOT="$KSP_ROOT"; fi
-if [ "$SCENARIO" = "planets" ]; then ROOT="${KSP_PLANETS_ROOT:-${ROOT%/}-Planets}"; fi
+if [ "$SCENARIO" = "planets" ] || [ "$SCENARIO" = "renamed" ]; then ROOT="${KSP_PLANETS_ROOT:-${ROOT%/}-Planets}"; fi
+if [ "$SCENARIO" = "cc" ]; then ROOT="${KSP_CC_ROOT:-${ROOT%/}-CC}"; fi
 [ -f "$ROOT/KSP_x64.exe" ] || { echo "KSP_x64.exe not found in $ROOT" >&2; exit 1; }
 
 ksp_running() { tasklist 2>/dev/null | grep -qi '^KSP_x64\.exe'; }
@@ -49,6 +55,11 @@ DRIVER="$(find "src/Skywatch.TestDriver/bin/$CONFIG" -name SkywatchTestDriver.dl
 echo "== Installing the test driver and the save"
 mkdir -p "$ROOT/GameData/SkywatchTestDriver"
 cp "$DRIVER" "$ROOT/GameData/SkywatchTestDriver/"
+# Temporary ModuleManager patches of one scenario: never left behind for the next run or for playing.
+rm -f "$ROOT/GameData/SkywatchTestDriver/"*.cfg
+if [ -f "tools/autotest.d/$SCENARIO.cfg" ]; then
+  cp "tools/autotest.d/$SCENARIO.cfg" "$ROOT/GameData/SkywatchTestDriver/"
+fi
 
 rm -rf "$ROOT/saves/autotest-$SCENARIO" "$ROOT/saves/autotest-$SCENARIO"-*
 if [ "$SCENARIO" = "smoke" ]; then
@@ -89,6 +100,7 @@ done
 wait "$PID" 2>/dev/null
 
 echo "== Finished after $(( $(date +%s) - START ))s"
+rm -f "$ROOT/GameData/SkywatchTestDriver/"*.cfg
 cp "$ROOT/KSP.log" "$OUT/KSP.log" 2>/dev/null
 
 echo "== Result"

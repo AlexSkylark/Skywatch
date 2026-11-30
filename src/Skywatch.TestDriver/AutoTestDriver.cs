@@ -46,6 +46,11 @@ namespace Skywatch.TestDriver
             else if (_scenario == "layout") steps = Scenarios.Layout(_context);
             else if (_scenario == "planets") steps = Scenarios.Planets(_context);
             else if (_scenario == "checklist") steps = Scenarios.Checklist(_context);
+            else if (_scenario == "gaps") steps = Scenarios.Gaps(_context);
+            else if (_scenario == "clicks") steps = Scenarios.Clicks(_context);
+            else if (_scenario == "cc") steps = Scenarios.ContractConfigurator(_context);
+            else if (_scenario == "nofilter") steps = Scenarios.NoFilter(_context);
+            else if (_scenario == "renamed") steps = Scenarios.Renamed(_context);
             else if (_scenario == "contracts") steps = Scenarios.Contracts_(_context);
             else if (_scenario == "contracts-manual") steps = Scenarios.ContractsManualSave(_context);
 

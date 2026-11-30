@@ -256,7 +256,7 @@ namespace Skywatch.Dev
                     names.Add(body.Name);
                     if (body.DisplayName != body.Name) names.Add(body.DisplayName);
                 }
-                foreach (var contract in system.Contracts)
+                foreach (var contract in ContractFiltering.ContractFilterController.Held(system))
                 {
                     var stage = contract.ContractState == Contracts.Contract.State.Offered
                         ? Core.Filtering.ContractStage.Offered : Core.Filtering.ContractStage.Other;

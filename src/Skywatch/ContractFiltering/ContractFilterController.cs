@@ -162,7 +162,7 @@ namespace Skywatch.ContractFiltering
 
             var bodies = Bodies();
             var doomed = new List<Contract>();
-            foreach (var contract in system.Contracts)
+            foreach (var contract in Held(system))
             {
                 if (contract == null) continue;
                 var state = contract.ContractState;
@@ -173,7 +173,10 @@ namespace Skywatch.ContractFiltering
                 if (decision.Remove)
                 {
                     doomed.Add(contract);
-                    Log.Info($"Contracts: removed offer {contract.GetType().Name} ({Reason(decision.Hidden)})");
+                    // Another mod may offer the same kind again later: one line per type and body for its offers.
+                    if (system.Contracts.Contains(contract) ||
+                        _loggedRejections.Add("held/" + contract.GetType().Name + "/" + decision.Hidden.BodyName))
+                        Log.Info($"Contracts: removed offer {contract.GetType().Name} ({Reason(decision.Hidden)})");
                 }
                 else if (_loggedAccepted.Add(contract.ContractGuid))
                 {
@@ -185,6 +188,20 @@ namespace Skywatch.ContractFiltering
             ClearSelection(doomed);
             foreach (var contract in doomed) Remove(system, contract);
             GameEvents.Contract.onContractsListChanged.Fire();
+        }
+
+        /// <summary>
+        /// Every contract the player can see: the game's, and those another mod keeps to itself (a copy, safe to
+        /// remove from).
+        /// </summary>
+        internal static List<Contract> Held(ContractSystem system)
+        {
+            var result = new List<Contract>(system.Contracts);
+            foreach (var contract in ContractConfiguratorOffers.Held())
+            {
+                if (!result.Contains(contract)) result.Add(contract);
+            }
+            return result;
         }
 
         /// <summary>
@@ -208,7 +225,11 @@ namespace Skywatch.ContractFiltering
             }
             finally
             {
-                if (contract.ContractState == Contract.State.Withdrawn) system.Contracts.Remove(contract);
+                if (contract.ContractState == Contract.State.Withdrawn)
+                {
+                    system.Contracts.Remove(contract);
+                    ContractConfiguratorOffers.Forget(contract);
+                }
             }
         }
 

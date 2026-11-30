@@ -562,3 +562,12 @@ Unity's global random generator, so the state is saved and restored around it.
 ## 2026-11-29 — In the name scan, longer names claim their text first
 Replaces "known names are masked first": all names compete, longest first, a known name winning a tie.
 **Why:** masking every known name first would never find a hidden "Gael II" next to a known "Gael".
+
+## 2026-11-29 — Contract Configurator's own offer list is filtered too
+Contract Configurator keeps its offers in `ContractPreLoader`, not in `ContractSystem.Contracts`, and replaces Mission
+Control with one that shows them. The sweep reads that list by reflection (no dependency) and withdraws the same way;
+the self-test and the DevWindow log see it too. If the list is not found, one warning is logged and only the game's
+offers are filtered. This corrects the spec's assumption that the "offer appears" trigger would catch them.
+**Why:** with the mod installed, offers named hidden bodies (seen in game with Anomaly Surveyor).
+**Known cost:** it keeps generating contracts about hidden bodies, which are withdrawn again (about two a second in a
+career with everything reached). Refusing inside its generator would stop that; not done yet.

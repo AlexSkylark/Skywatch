@@ -20,6 +20,11 @@ Skywatch warning, error or exception.
 | `bash tools/autotest.sh flight` | completion in flight, message app, targeting before and after the Study |
 | `bash tools/autotest.sh layout` | window states at UI scales 80–140%; `result.txt` lists texts that do not fit on one line (only report paragraphs expected) |
 | `bash tools/autotest.sh contracts` | contract filter: refusals, removals without trace, accepted contracts, saved offers, Study report line |
+| `bash tools/autotest.sh clicks` | real mouse clicks: Observatory rows at two UI scales, drag, Close, click-through over a building and a body, Tracking Station and flight map clicks per state, the context menu not jumping. Debug only; **takes over the mouse**: leave it alone, the game window must stay in front |
+| `bash tools/autotest.sh gaps` | survey over capacity, older saves and reports, no contracts line in Science mode, other mods' contract types, completing an accepted contract about a hidden body, asteroids and vessels at hidden bodies, a vessel warping into a hidden sphere of influence in the Tracking Station |
+| `bash tools/autotest.sh nofilter` | `filterContracts = false` (temporary patch) |
+| `bash tools/autotest.sh renamed` | planet pack install with a temporary patch: bodies renamed by `displayName` and by `cbNameLater`, a body drawn as invisible |
+| `bash tools/autotest.sh cc` | Contract Configurator's own offers (install `<KSP_ROOT>-CC`, see below) |
 | `bash tools/autotest.sh planets` | discovery and contract filter with a planet pack (setup below), catalog order and roles |
 
 Before a release, also run `survey`, `observe` and `contracts` with `--release`.
@@ -29,20 +34,8 @@ no `Patch not installed` and no Skywatch errors.
 
 ## 2. Manual
 
-### Real clicks
-The scenarios call the code behind these clicks; only a real click proves the game reaches it. About five minutes.
-New Career game for the Tracking Station; new Sandbox game with a vessel in orbit (Alt+F12 → Cheats → Set Orbit) for
-the flight map. The DevWindow (Ctrl+Alt+W) sets Duna's state.
-- [ ] Tracking Station, Duna **R**: clicking its orbit line or label does not focus it and shows no "Focus: Duna".
-- [ ] Tracking Station, Duna **S**: clicking it focuses it.
-- [ ] Flight map, Duna **S**: clicking it opens the one-button menu next to it, with no flicker.
-- [ ] Observatory window over a Space Center building and over a body in the Tracking Station: clicks do not reach
-      what is under it; after closing it, buildings open normally. (Stock uGUI under the window still receives
-      clicks: a known limit.)
-- [ ] The window's **Close** button closes it; it can be dragged.
-- [ ] At another UI scale, clicks land on the row under the mouse.
-
-### Judgement
+Only judgement. The save `autotest-manual-contracts` (`bash tools/autotest.sh contracts-manual`) helps with the
+Mission Control and report items.
 - [ ] Text is sharp at your usual UI scale and one other.
 - [ ] Profile, legend, closest-approach phrasing ("best: …") and the reasons a button is disabled read well.
 - [ ] Observe and Study reports read well.
@@ -50,28 +43,11 @@ the flight map. The DevWindow (Ctrl+Alt+W) sets Duna's state.
 - [x] Survey reports, with the screen message and message-app entry on completion.
 - [x] Study report: the line "Mission Control can now plan missions to <body>."
 - [x] R&D science archive: "Observing campaign of <body>", its bar, result text and experiment filter entry.
+- [x] Mission Control with an offer removed while selected; nothing in the Archives tab.
 
-### Mission Control
-`bash tools/autotest.sh contracts-manual` leaves the save `autotest-manual-contracts` for these.
-- [x] Select an offer about Minmus with the mouse, then set Minmus **U** in the DevWindow: the list and text panel
-      clear, other offers can still be selected.
-- [x] The Archives tab then has nothing about Minmus.
-
-### Optional
-- [ ] Contract Configurator with one pack: offers about hidden bodies are removed; `filterContracts = false`
-      (ModuleManager patch) keeps them.
-
-## 3. Not covered yet
-Mechanical, but no scenario does it. Candidates for the driver; where noted, only the rule is tested in Core.
-- An asteroid or comet in a hidden body's sphere of influence reveals nothing.
-- Tracking Station time warp: a vessel crossing into a hidden sphere of influence reveals the body without leaving
-  the scene (not confirmed that the game raises the event there).
-- A survey that finds more than the confirmation capacity at level 3 (Core).
-- A report saved without a duration drops ", N days apart".
-- A save that has a body Characterized which new games hide keeps it so on load (Core).
-- Completing an accepted contract about a body that is hidden again.
-- `filterContracts = false` in game (Core); the Study report without the contracts line in Science mode (Core).
-- A planet pack that renames bodies (name scan, Core) or hides some on its own: the installed pack does neither.
+## 3. Not covered
+- Contract packs and planet packs other than the ones used here (Anomaly Surveyor, Tourism Plus, OPM).
+- Screen shapes where the `clicks` scenario cannot find its targets: it says so and fails rather than pass.
 
 ## Self-tests (Debug builds)
 Read-only checks that log `[Skywatch] [SELFTEST] PASS <id>` / `FAIL <id>: <detail>`; `bash tools/lastlog.sh`
@@ -99,6 +75,12 @@ shown, targeting only in Flight. Expected failures: lowering an already paid or 
 makes `observation-log-no-unknown` and `campaign-subjects-visible` fail.
 
 ## Setup and notes
+- **Contract Configurator:** keep it out of the dev installs: it replaces Mission Control, and a pack can disable
+  stock contract types (Tourism Plus disables stock tourism), so the other scenarios would no longer test stock.
+  For `cc`, make a throwaway copy (about 7 GB) and delete it afterwards. Copy KSP-Dev to `<KSP_ROOT>-CC` without
+  following junctions (`robocopy <KSP_ROOT> <KSP_ROOT>-CC /E /XJ`), link its `GameData\Skywatch` to the repo's
+  (`mklink /J`), then `ckan.exe install ContractConfigurator-AnomalySurveyor ContractConfigurator-Tourism`.
+  Before deleting the copy, remove that junction with `rmdir`, so the repo's folder is not touched.
 - **Planet pack:** `KSP-Dev-Planets\GameData\Skywatch` is a junction to the repo's `GameData\Skywatch`, and
   `WinPixEventRuntime.dll` sits next to `KSP_x64.exe` (without it the Development Build fails before writing a log).
   Its `KSP.log` is hard-linked to KSP-Dev's.
