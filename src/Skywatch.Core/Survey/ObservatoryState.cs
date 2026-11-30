@@ -435,7 +435,7 @@ namespace Skywatch.Core.Survey
         /// <paramref name="knownBodies"/> does the same for the target of an Observe or Study (null: not checked).
         /// </summary>
         public static ObservatoryState Load(DataNode node, ulong newSeed, ICollection<string> knownInstruments,
-            IList<string> warnings, ICollection<string> knownBodies = null)
+            IList<string> warnings, ICollection<string> knownBodies = null, int levelCount = int.MaxValue)
         {
             if (warnings == null) throw new ArgumentNullException(nameof(warnings));
             if (node == null) return new ObservatoryState(newSeed);
@@ -450,8 +450,17 @@ namespace Skywatch.Core.Survey
                 state.NextActivityNumber = next;
             if (int.TryParse(node.Get("level"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var level))
             {
-                if (level >= 1 && level <= Settings.SkywatchSettings.LevelCount) state.Level = level;
-                else warnings.Add($"Observatory: invalid level '{level}'; using 1.");
+                if (level < 1)
+                {
+                    warnings.Add($"Observatory: invalid level '{level}'; using 1.");
+                }
+                else
+                {
+                    // A level above the list (a patch removed levels) stays saved, so restoring the patch restores it.
+                    state.Level = level;
+                    if (level > levelCount)
+                        warnings.Add($"Observatory: level {level} is above the {levelCount} configured; working at {levelCount}.");
+                }
             }
             state.AnyDiscovery = node.Get("anyDiscovery") == "True";
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Settings;
+using Skywatch.Core.Survey;
 
 namespace Skywatch.Observatory
 {
@@ -28,6 +29,7 @@ namespace Skywatch.Observatory
         {
             var warnings = new List<string>();
             var values = new List<KeyValuePair<string, string>>();
+            var levels = new List<DataNode>();
             try
             {
                 var nodes = GameDatabase.Instance != null ? GameDatabase.Instance.GetConfigNodes(NodeName) : null;
@@ -43,6 +45,8 @@ namespace Skywatch.Observatory
                         if (value.name == "name") continue;
                         values.Add(new KeyValuePair<string, string>(value.name, value.value));
                     }
+                    foreach (var level in nodes[0].GetNodes("LEVEL"))
+                        levels.Add(DataNodeConverter.Read(level));
                 }
             }
             catch (Exception e)
@@ -50,10 +54,10 @@ namespace Skywatch.Observatory
                 Log.Exception(e, "SettingsLoader");
             }
 
-            var settings = SkywatchSettings.Load(values, warnings);
+            var settings = SkywatchSettings.Load(values, warnings, levels);
             foreach (var warning in warnings)
                 Log.Warn("Settings: " + warning);
-            Log.Debug($"Settings loaded ({values.Count} values, {warnings.Count} warnings).");
+            Log.Debug($"Settings loaded ({values.Count} values, {levels.Count} levels, {warnings.Count} warnings).");
             return settings;
         }
     }

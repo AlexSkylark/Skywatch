@@ -31,6 +31,8 @@ namespace Skywatch.Dev.SelfTests
             new MoonsCappedByParentTest(),
             new ObservatoryCatalogMatchesTest(),
             new ObservatoryButtonRegisteredTest(),
+            new ObservatoryEntryPointTest(),
+            new ObservatoryBuildingLevelTest(),
             new ObservatoryActivityValidTest(),
             new ObservationLogNoUnknownTest(),
             new ReportVariantsCompleteTest(),

@@ -12,9 +12,9 @@ Converse comigo (Alex) em **português**. Código, comentários, nomes, logs e m
 reais, perfil de observação em Surveyed. Design em `docs/roadmap.md` ("Discovery loop"). A v0.1 é feita
 em três fatias com spec próprio, na ordem do roadmap: as fatias 1 (`docs/specs/v0.1-survey-surroundings.md`) e 2
 (`docs/specs/v0.1-observe-study.md`) e, em paralelo, o filtro de contratos (`docs/specs/v0.1-contract-filter.md`)
-estão implementados; faltam o prédio do Observatório na KSC (`docs/specs/v0.1-ksc-building.md`, também em paralelo:
-dono da compra de níveis), a fatia 3 (`docs/specs/v0.1-sky-sectors.md`) e o arquivo de ciência do R&D
-(`v0.1-archive-visibility.md`), este ainda sem spec.
+e o prédio do Observatório na KSC (`docs/specs/v0.1-ksc-building.md`, dono da compra de níveis) estão implementados;
+faltam a fatia 3 (`docs/specs/v0.1-sky-sectors.md`) e o arquivo de ciência do R&D (`v0.1-archive-visibility.md`),
+este ainda sem spec.
 A v0.01 "First Light" está concluída e validada no jogo.
 Não implemente nada de fases posteriores sem eu pedir. Atualize esta linha quando a fase mudar.
 
@@ -32,7 +32,7 @@ Não implemente nada de fases posteriores sem eu pedir. Atualize esta linha quan
 - Build sem copiar (KSP aberto trava a DLL): `dotnet build Skywatch.sln -p:KSPBT_CopyDLLsToPluginFolder=false`
 - Testes: `dotnet test tests/Skywatch.Core.Tests`
 - Log da última sessão do KSP: `bash tools/lastlog.sh` (`--full` mostra todas as exceções)
-- Testes automáticos no jogo (abre e fecha o KSP sozinho): `bash tools/autotest.sh survey|planets [--release]`
+- Testes automáticos no jogo (abre e fecha o KSP sozinho): `bash tools/autotest.sh <cenário> [--release]` (lista em `docs/test-checklist.md`)
 
 ## Arquitetura
 ```

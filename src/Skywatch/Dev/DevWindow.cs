@@ -13,13 +13,21 @@ namespace Skywatch.Dev
     public sealed class DevWindow : MonoBehaviour
     {
         private const int WindowId = 0x5357_0001; // "SW" + 1, any unique int works
-        private Rect _rect = new Rect(80, 80, 460, 480);
+        private Rect _rect = new Rect(80, 80, 460, 560);
         private Vector2 _scroll;
         private bool _visible;
 
         internal static DevWindow Instance { get; private set; }
 
-        private void Awake() => Instance = this;
+        private void Awake()
+        {
+            if (Bootstrap.Disabled)
+            {
+                Destroy(this);
+                return;
+            }
+            Instance = this;
+        }
 
         /// <summary>Opens or closes the window (the automated tests screenshot it).</summary>
         internal void Show(bool visible) => _visible = visible;
@@ -36,6 +44,45 @@ namespace Skywatch.Dev
         {
             if (!_visible) return;
             _rect = GUILayout.Window(WindowId, _rect, DrawWindow, "Skywatch Dev");
+        }
+
+        /// <summary>The placement tool of the Observatory building: moves are logged, nothing is saved.</summary>
+        private static void DrawBuildingTools()
+        {
+            var building = Building.BuildingController.Instance;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Building:", GUILayout.Width(60));
+            if (building != null)
+            {
+                if (GUILayout.Button("X-10")) building.Nudge(-10, 0, 0);
+                if (GUILayout.Button("X-1")) building.Nudge(-1, 0, 0);
+                if (GUILayout.Button("X+1")) building.Nudge(1, 0, 0);
+                if (GUILayout.Button("X+10")) building.Nudge(10, 0, 0);
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(60);
+            if (building != null)
+            {
+                if (GUILayout.Button("Y-10")) building.Nudge(0, -10, 0);
+                if (GUILayout.Button("Y-1")) building.Nudge(0, -1, 0);
+                if (GUILayout.Button("Y+1")) building.Nudge(0, 1, 0);
+                if (GUILayout.Button("Y+10")) building.Nudge(0, 10, 0);
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (building != null)
+            {
+                if (GUILayout.Button("Turn -5")) building.Nudge(0, 0, -5);
+                if (GUILayout.Button("Turn +5")) building.Nudge(0, 0, 5);
+                if (GUILayout.Button("Log building offset")) building.LogPlacement();
+            }
+            if (GUILayout.Button("Force building failure"))
+            {
+                Building.BuildingController.FailNextSpaceCenter = true;
+                Log.Info("[DEV] The building will fail in the next Space Center scene.");
+            }
+            GUILayout.EndHorizontal();
         }
 
         private void DrawWindow(int id)
@@ -97,7 +144,7 @@ namespace Skywatch.Dev
 
             GUILayout.BeginHorizontal();
             GUILayout.Label($"Observatory level {scenario.Observatory.Level}:", GUILayout.Width(140));
-            for (var level = 1; level <= Core.Settings.SkywatchSettings.LevelCount; level++)
+            for (var level = 1; level <= Observatory.SettingsLoader.Current.LevelCount; level++)
             {
                 if (GUILayout.Button(level.ToString(), GUILayout.Width(30)))
                 {
@@ -106,6 +153,8 @@ namespace Skywatch.Dev
                 }
             }
             GUILayout.EndHorizontal();
+
+            DrawBuildingTools();
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Finish activity now"))

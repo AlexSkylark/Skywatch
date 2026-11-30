@@ -11,17 +11,54 @@ The node is read through the game database, so ModuleManager patches apply. Exam
 @SKYWATCH_SETTINGS
 {
 	@scienceBase = 10
-	@level1Reach = 2
+	@LEVEL:HAS[#reach[1]] { @reach = 2 }
 }
 ```
 
 ## Observatory levels
+One `LEVEL` node per level inside `SKYWATCH_SETTINGS`, in order: the first node is level 1.
+
+| Key | Defaults (levels 1 / 2 / 3) | Valid range | Meaning |
+|---|---|---|---|
+| `reach` | 1 / 4 / 8 | any number | Limiting magnitude: a body fainter than this is never found by the Observatory at that level. |
+| `speed` | 1 / 1.5 / 2 | above 0 | Multiplier on activity durations (higher is faster). |
+| `capacity` | 1 / 2 / 3 | 1 to 1000 | How many objects one survey can confirm. |
+| `surveyCost` | 1000 / 1500 / 2000 | 0 or more | Funds paid when a survey starts (Career only). |
+| `upgradeFunds` | none / 75000 / 300000 | 0 or more | Price of buying the level in Career. Ignored in the first node. Difficulty and strategies apply, as to stock facility upgrades. |
+| `upgradeScience` | none / 100 / 400 | 0 or more | Price of buying the level in Science mode. Ignored in the first node. |
+| `model` | `placeholder` | `placeholder` or a model | The building's model at this level: the path of a model under `GameData`, without extension (for example `MyPack/Models/observatory`). |
+| `modelScale` | 0.8 / 1 / 1.2 | 0.1 to 10 | Size of the model. |
+
+- With no `LEVEL` node, the three default levels are used.
+- A missing or invalid value in one of the first three nodes takes that level's default, with a warning.
+- A fourth node (or later) has no defaults: every key must be there and valid, or it and the nodes after it are ignored.
+- A game saved at a level the list no longer has works at the highest one; the saved level is kept.
+
+A patch that adds a fourth level:
+
+```
+@SKYWATCH_SETTINGS
+{
+	LEVEL
+	{
+		reach = 12
+		speed = 2.5
+		capacity = 4
+		surveyCost = 3000
+		upgradeFunds = 800000
+		upgradeScience = 1200
+		model = placeholder
+		modelScale = 1.4
+	}
+}
+```
+
+## KSC building
 | Key | Default | Valid range | Meaning |
 |---|---|---|---|
-| `level1Reach`, `level2Reach`, `level3Reach` | 1 / 5 / 9 | any number | Limiting magnitude: a body fainter than this is never found by the Observatory at that level. |
-| `level1Speed`, `level2Speed`, `level3Speed` | 1 / 1.5 / 2 | above 0 | Multiplier on activity durations (higher is faster). |
-| `level1Capacity`, `level2Capacity`, `level3Capacity` | 1 / 2 / 3 | 1 to 1000 | How many objects one survey can confirm. |
-| `level1SurveyCost`, `level2SurveyCost`, `level3SurveyCost` | 1000 / 1500 / 2000 | 0 or more | Funds paid when a survey starts (Career only). |
+| `toolbarButton` | auto | auto or always | `auto`: no toolbar button in the Space Center while the building works. `always`: both. Use it if the building cannot be reached in your install. |
+| `buildingOffsetX`, `buildingOffsetY` | 60 / -420 | -5000 to 5000 | Metres along the ground from the KSC, along its own axes. The height follows the terrain. |
+| `buildingRotation` | 0 | -360 to 360 | Degrees around the vertical. |
 
 ## Surveys
 | Key | Default | Valid range | Meaning |

@@ -26,7 +26,7 @@ namespace Skywatch.TestDriver
 #else
         // Offsets inside the Observatory window at UI scale 1, measured on its screenshots.
         private const float RowX = 200f;
-        private const float FirstRowY = 163f;
+        private const float FirstRowY = 193f; // below the level lines, the upgrade row and the survey row
         private const float RowStep = 32f;
         private const float CloseFromBottom = 23f;
         private const float TitleY = 13f;

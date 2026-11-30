@@ -41,10 +41,18 @@ namespace Skywatch
 #if DEBUG
         private Dev.SelfTests.SelfTestRunner _selfTests;
 #endif
+        // Skywatch disabled: this game's data, kept to be written back untouched if the game saves right now.
+        private ConfigNode _untouched;
 
         public override void OnAwake()
         {
             base.OnAwake();
+            if (Bootstrap.Disabled)
+            {
+                // The game keeps the saved node of a scenario module that no longer exists.
+                Destroy(this);
+                return;
+            }
             Instance = this;
             // Added here (not as KSPAddons) so their Start() is guaranteed to run after OnLoad.
             _visibility = gameObject.AddComponent<VisibilityController>();
@@ -60,6 +68,11 @@ namespace Skywatch
         public override void OnLoad(ConfigNode node)
         {
             base.OnLoad(node);
+            if (Bootstrap.Disabled)
+            {
+                _untouched = node.CreateCopy();
+                return;
+            }
             try
             {
                 var entries = new List<KeyValuePair<string, string>>();
@@ -86,7 +99,8 @@ namespace Skywatch
                 foreach (var descriptor in descriptors) bodyNames.Add(descriptor.Name);
                 Observatory = ObservatoryState.Load(
                     Observatory_.DataNodeConverter.Read(node.GetNode(ObservatoryState.NodeName)), NewSeed(),
-                    new[] { Observatory_.KscObservatory.Id }, observatoryWarnings, bodyNames);
+                    new[] { Observatory_.KscObservatory.Id }, observatoryWarnings, bodyNames,
+                    Observatory_.SettingsLoader.Current.LevelCount);
                 foreach (var warning in observatoryWarnings)
                     Log.Warn("Save data: " + warning);
                 Log.Debug($"Observatory: level {Observatory.Level}, {Observatory.Activities.Count} activities, " +
@@ -101,6 +115,11 @@ namespace Skywatch
         public override void OnSave(ConfigNode node)
         {
             base.OnSave(node);
+            if (Bootstrap.Disabled)
+            {
+                WriteUntouched(node);
+                return;
+            }
             try
             {
                 var bodiesNode = node.AddNode(BodiesNodeName);
@@ -112,6 +131,18 @@ namespace Skywatch
             {
                 Log.Exception(e, nameof(OnSave));
             }
+        }
+
+        private void WriteUntouched(ConfigNode node)
+        {
+            if (_untouched == null) return;
+            foreach (ConfigNode.Value value in _untouched.values)
+            {
+                // The game has already written these two.
+                if (value.name != "name" && value.name != "scene") node.AddValue(value.name, value.value);
+            }
+            foreach (ConfigNode child in _untouched.nodes)
+                node.AddNode(child.CreateCopy());
         }
 
         private void OnDestroy()

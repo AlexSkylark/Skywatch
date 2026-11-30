@@ -710,3 +710,24 @@ ModuleManager patches with tuned levels for popular packs.
 **Why:** the fraction of days a body is within reach measures a player who picks dates at random, and time is free; what
 costs is paying for a survey at the wrong time, and the principle to test is that informed play spends less. Stock is the
 baseline every pack starts from; numbers are what ModuleManager exists to change.
+
+## 2026-11-30 — The Observatory building has no stock upgradeable facility
+It is a `SpaceCenterBuilding` subclass with its own model: no `UpgradeableFacility`, so nothing is mirrored, saved by the
+game or touched by cheats. This settles "Skywatch keeps the level; the stock facility mirrors it" (2026-11-29): there is no
+facility to mirror. The stock menu is fed by two postfixes (`KSCFacilityContextMenu.OnFacilityValuesModified` and
+`PreviewNextLevel`); its buttons are answered by an override, so the stock upgrade code is never reached. The setup stock
+needs a facility entry in `PSystemSetup`: it is added just before and removed as soon as the building is set up, because a
+new Career walks that list assuming every entry is an upgradeable facility.
+**Why:** a facility would be a second copy of the level to keep right, and ResearchBodies' route (a cloned R&D facility in
+the permanent list) is the fragile one. **Known cost:** if a menu patch fails the menu shows level 1 with a disabled button
+(the window still sells), and mods that act on stock facility upgrades do not see the Observatory's.
+
+## 2026-11-30 — The stock menu opens with the right button
+As for every stock building: left click opens the window, right click the facility menu, hover highlights. The spec said
+hover would show the menu.
+
+## 2026-11-30 — Upgrade prices follow stock in Career only
+In Career the difficulty's funds penalty multiplier and the currency query (strategies) apply; the game is charged the amount
+before strategies, since it applies them itself. In Science mode the science price is not multiplied by the funds penalty:
+stock prices no building in science. The game is saved after a purchase, as stock does after an upgrade.
+

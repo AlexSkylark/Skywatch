@@ -7,7 +7,8 @@ using UnityEngine;
 namespace Skywatch.Dev.SelfTests
 {
     /// <summary>
-    /// Exactly one Skywatch button exists in the stock toolbar for this scene. Counted from the game: every
+    /// Exactly one Skywatch button exists in the stock toolbar of the Tracking Station; in the Space Center, one or
+    /// none as the entry-point rule says. Counted from the game: every
     /// ApplicationLauncherButton object (inactive ones included, the launcher hides buttons instead of destroying
     /// them) whose icon is the Observatory texture, plus the launcher's own membership check for our button.
     /// </summary>
@@ -29,6 +30,13 @@ namespace Skywatch.Dev.SelfTests
             }
 
             var own = ObservatoryWindow.Instance.Button;
+            if (!ObservatoryWindow.Instance.WantsButton())
+            {
+                // The launcher keeps removed buttons alive for a while only if something failed to remove them.
+                return own == null && count == 0
+                    ? SelfTestResult.Pass(Id)
+                    : SelfTestResult.Fail(Id, $"no button wanted, {count} Skywatch buttons found");
+            }
             if (own == null) return SelfTestResult.Fail(Id, $"window has no button; {count} Skywatch buttons found");
             if (!ApplicationLauncher.Instance.Contains(own, out _))
                 return SelfTestResult.Fail(Id, "the window's button is not registered in the launcher");

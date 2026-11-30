@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using System.Globalization;
 using Skywatch.Core.Catalog;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Levels;
 
 namespace Skywatch.Observatory
 {
@@ -48,11 +51,59 @@ namespace Skywatch.Observatory
             "Some bodies are beyond this instrument: they need a better one.",
         };
 
+        // The building and buying levels
+        public const string BuildingName = "KSC Observatory";
+        public const string BuildingDescription = "Surveys the sky and keeps track of what has been found.";
+        public const string Upgrade = "Upgrade";
+
+        public static string UpgradeButton(int level) => "Upgrade to level " + level;
+        public static string UpgradeTitle(int level) => $"Upgrade the KSC Observatory to level {level}?";
+        public static string Upgraded(int level) => $"KSC Observatory upgraded to level {level}.";
+
+        public static string Price(PurchaseCurrency currency, double amount) =>
+            amount.ToString("N0", CultureInfo.InvariantCulture) +
+            (currency == PurchaseCurrency.Science ? " science" : " funds");
+
+        public static string PurchaseReason(PurchaseBlock block)
+        {
+            switch (block)
+            {
+                case PurchaseBlock.DiscoveryOff: return "Discovery is off in this game.";
+                case PurchaseBlock.HighestLevel: return "The Observatory is at its highest level.";
+                case PurchaseBlock.NotEnoughFunds: return NotEnoughFunds;
+                case PurchaseBlock.NotEnoughScience: return "Not enough science.";
+                default: return "";
+            }
+        }
+
+        /// <summary>The new value of one thing a level changes, worded as the current stats are.</summary>
+        public static string Change(LevelChange change)
+        {
+            switch (change.Feature)
+            {
+                case LevelFeature.Reach: return ReachLine(change.To);
+                case LevelFeature.Capacity: return CapacityLine((int)change.To);
+                case LevelFeature.Speed: return SpeedLine(change.To);
+                default: return "";
+            }
+        }
+
+        public static string ChangesText(IList<LevelChange> changes)
+        {
+            var text = "";
+            for (var i = 0; i < changes.Count; i++)
+                text += (i > 0 ? "\n" : "") + Change(changes[i]);
+            return text;
+        }
+
         public static string LevelLine(int level) => "Observatory level " + level;
-        public static string ReachLine(double reach) => "Reaches magnitude " + Number(reach);
-        public static string SpeedLine(double speed) => "Speed " + speed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "×";
-        public static string CapacityLine(int capacity) =>
-            capacity == 1 ? "Confirms up to 1 object per survey" : $"Confirms up to {capacity} objects per survey";
+        public static string ReachLine(double reach) => "Reach: magnitude " + Number(reach);
+
+        /// <summary>Speed as a percentage of the base speed (level 1 by default: 100%).</summary>
+        public static string SpeedLine(double speed) =>
+            "Activity speed: " + (speed * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+
+        public static string CapacityLine(int capacity) => "Objects per survey: up to " + capacity;
         public static string SurveyButton(string homePlanet) => "Survey the surroundings of " + homePlanet;
 
         public static string SurveyCostAndDuration(double cost, double seconds) =>

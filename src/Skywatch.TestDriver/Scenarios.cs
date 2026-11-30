@@ -53,6 +53,15 @@ namespace Skywatch.TestDriver
             test.Begin("planet pack: new career");
             yield return KspGame.NewGame("autotest-planets-career", Game.Modes.CAREER);
             test.Check(FlightGlobals.Bodies.Count > 17, "the pack adds bodies: " + FlightGlobals.Bodies.Count);
+            yield return AwaitBuilding();
+            test.Check(Skywatch.Building.BuildingStatus.Availability == Skywatch.Building.BuildingAvailability.Available,
+                "the Observatory stands at the pack's KSC");
+            CheckBuilding(test, 1);
+            if (Controller != null && Controller.Model != null)
+            {
+                LogModel(test);
+                yield return ViewBuilding(test, "planets-building", 220f, 110f);
+            }
             var candidates = Candidates();
             var shown = FlightGlobals.Bodies.Select(b => b.bodyName)
                 .Where(name => Mod.Ledger.Get(name) != DiscoveryState.Unknown).OrderBy(name => name).ToList();
@@ -325,9 +334,9 @@ namespace Skywatch.TestDriver
         private static IEnumerator OpenWindow(TestContext test, bool log, bool how)
         {
             var window = ObservatoryWindow.Instance;
-            if (!test.Check(window != null && window.Button != null, "Observatory button present")) yield break;
+            if (!test.Check(window != null, "Observatory window present")) yield break;
             window.ShowSections(log, how);
-            if (!window.IsOpen) window.Button.SetTrue();
+            if (!window.IsOpen) window.Open();
             yield return new WaitForSecondsRealtime(1.5f);
         }
 
@@ -341,7 +350,7 @@ namespace Skywatch.TestDriver
         private static void CloseWindow()
         {
             var window = ObservatoryWindow.Instance;
-            if (window != null && window.IsOpen && window.Button != null) window.Button.SetFalse();
+            if (window != null && window.IsOpen) window.Close();
         }
 
         private static string Text(ActivityReport report) =>

@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using Skywatch.Core.Discovery;
+using Skywatch.Core.Settings;
+using Skywatch.Core.Survey;
+
+namespace Skywatch.Core.Levels
+{
+    /// <summary>What a level is paid with.</summary>
+    public enum PurchaseCurrency
+    {
+        None = 0,
+        Funds = 1,
+        Science = 2,
+    }
+
+    /// <summary>Why the next level cannot be bought, in the order the rule checks.</summary>
+    public enum PurchaseBlock
+    {
+        None = 0,
+        DiscoveryOff = 1,
+        HighestLevel = 2,
+        NotEnoughFunds = 3,
+        NotEnoughScience = 4,
+    }
+
+    /// <summary>What a level can add over the one before. Later features (sky sectors) add their own.</summary>
+    public enum LevelFeature
+    {
+        Reach = 0,
+        Capacity = 1,
+        Speed = 2,
+    }
+
+    public sealed class LevelChange
+    {
+        public LevelChange(LevelFeature feature, double from, double to)
+        {
+            Feature = feature;
+            From = from;
+            To = to;
+        }
+
+        public LevelFeature Feature { get; }
+        public double From { get; }
+        public double To { get; }
+    }
+
+    public sealed class PurchaseDecision
+    {
+        internal PurchaseDecision(PurchaseBlock block, int level, int nextLevel, PurchaseCurrency currency, double price,
+            IList<LevelChange> changes)
+        {
+            Block = block;
+            Level = level;
+            NextLevel = nextLevel;
+            Currency = currency;
+            Price = price;
+            Changes = changes;
+        }
+
+        public bool CanBuy => Block == PurchaseBlock.None;
+        public PurchaseBlock Block { get; }
+
+        /// <summary>The level the game works at now (the highest of the list when discovery is off).</summary>
+        public int Level { get; }
+
+        /// <summary>The level on offer, or 0 when there is none.</summary>
+        public int NextLevel { get; }
+
+        public PurchaseCurrency Currency { get; }
+
+        /// <summary>The final price of <see cref="NextLevel"/>, as the game charges it.</summary>
+        public double Price { get; }
+
+        /// <summary>What <see cref="NextLevel"/> changes; empty when there is no next level.</summary>
+        public IList<LevelChange> Changes { get; }
+    }
+
+    /// <summary>
+    /// The one rule for buying Observatory levels, used by every place that sells them: only the next level, never down,
+    /// paid in funds (Career) or science (Science mode). Price modifiers are the game's: the caller passes the price it
+    /// will actually take.
+    /// </summary>
+    public static class LevelPurchase
+    {
+        private static readonly LevelChange[] NoChanges = new LevelChange[0];
+
+        public static PurchaseCurrency CurrencyOf(GameModeKind mode)
+        {
+            switch (mode)
+            {
+                case GameModeKind.Career: return PurchaseCurrency.Funds;
+                case GameModeKind.Science: return PurchaseCurrency.Science;
+                default: return PurchaseCurrency.None;
+            }
+        }
+
+        /// <summary>A saved level brought into the list. The saved value itself is never changed.</summary>
+        public static int EffectiveLevel(int savedLevel, SkywatchSettings settings) =>
+            Math.Max(1, Math.Min(savedLevel, settings.LevelCount));
+
+        /// <summary>The level shown: the saved one where there is discovery, otherwise the highest.</summary>
+        public static int DisplayLevel(GameModeKind mode, int savedLevel, SkywatchSettings settings) =>
+            DiscoveryDefaults.HidesBodies(mode) ? EffectiveLevel(savedLevel, settings) : settings.LevelCount;
+
+        /// <summary>The configured price of the next level for this mode, before the game's modifiers; 0 if none.</summary>
+        public static double BasePrice(GameModeKind mode, int savedLevel, SkywatchSettings settings)
+        {
+            var level = EffectiveLevel(savedLevel, settings);
+            var currency = CurrencyOf(mode);
+            if (currency == PurchaseCurrency.None || level >= settings.LevelCount) return 0;
+            var next = settings.Level(level + 1);
+            return currency == PurchaseCurrency.Funds ? next.UpgradeFunds : next.UpgradeScience;
+        }
+
+        /// <param name="balance">Funds or science the player has, matching the mode.</param>
+        /// <param name="finalPrice">What the game would actually take for the next level.</param>
+        public static PurchaseDecision Decide(GameModeKind mode, int savedLevel, SkywatchSettings settings,
+            double balance, double finalPrice)
+        {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            var currency = CurrencyOf(mode);
+            var level = DisplayLevel(mode, savedLevel, settings);
+            if (currency == PurchaseCurrency.None)
+                return new PurchaseDecision(PurchaseBlock.DiscoveryOff, level, 0, currency, 0, NoChanges);
+            if (level >= settings.LevelCount)
+                return new PurchaseDecision(PurchaseBlock.HighestLevel, level, 0, currency, 0, NoChanges);
+
+            var block = PurchaseBlock.None;
+            if (!(balance >= finalPrice))
+            {
+                block = currency == PurchaseCurrency.Funds
+                    ? PurchaseBlock.NotEnoughFunds
+                    : PurchaseBlock.NotEnoughScience;
+            }
+            return new PurchaseDecision(block, level, level + 1, currency, finalPrice,
+                Changes(settings.Level(level), settings.Level(level + 1)));
+        }
+
+        /// <summary>Only what differs between the two levels.</summary>
+        public static IList<LevelChange> Changes(LevelSettings from, LevelSettings to)
+        {
+            var changes = new List<LevelChange>();
+            Add(changes, LevelFeature.Reach, from.Reach, to.Reach);
+            Add(changes, LevelFeature.Capacity, from.Capacity, to.Capacity);
+            Add(changes, LevelFeature.Speed, from.Speed, to.Speed);
+            return changes;
+        }
+
+        private static void Add(List<LevelChange> changes, LevelFeature feature, double from, double to)
+        {
+            if (from != to) changes.Add(new LevelChange(feature, from, to));
+        }
+
+        /// <summary>
+        /// Saves the bought level. Does nothing unless the decision allows it and still matches the saved level, so one
+        /// decision cannot be applied twice. Activities already running keep the capability they started with.
+        /// </summary>
+        public static bool Apply(ObservatoryState state, PurchaseDecision decision, SkywatchSettings settings)
+        {
+            if (state == null || decision == null || !decision.CanBuy) return false;
+            if (decision.NextLevel != EffectiveLevel(state.Level, settings) + 1) return false;
+            state.Level = decision.NextLevel;
+            return true;
+        }
+    }
+}

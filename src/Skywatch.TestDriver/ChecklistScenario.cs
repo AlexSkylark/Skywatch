@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 #if DEBUG
 using System;
 using System.Collections.Generic;
@@ -181,8 +181,19 @@ namespace Skywatch.TestDriver
                 foreach (var scene in new[] { GameScenes.TRACKSTATION, GameScenes.SPACECENTER })
                 {
                     yield return KspGame.GoTo(scene);
-                    test.Check(ObservatoryWindow.Instance != null && ObservatoryWindow.Instance.Button != null,
-                        $"round {i + 1}: button in {scene}");
+                    if (scene == GameScenes.SPACECENTER)
+                    {
+                        yield return AwaitBuilding();
+                        test.Check(Skywatch.Building.BuildingStatus.Availability ==
+                                   Skywatch.Building.BuildingAvailability.Available &&
+                                   ObservatoryWindow.Instance != null && ObservatoryWindow.Instance.Button == null,
+                            $"round {i + 1}: the building and no button in {scene}");
+                    }
+                    else
+                    {
+                        test.Check(ObservatoryWindow.Instance != null && ObservatoryWindow.Instance.Button != null,
+                            $"round {i + 1}: button in {scene}");
+                    }
                     RunSelfTests();
                 }
             }

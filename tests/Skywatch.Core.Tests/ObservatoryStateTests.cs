@@ -94,7 +94,7 @@ namespace Skywatch.Core.Tests
         [Fact]
         public void Corrupted_values_are_skipped_with_warnings()
         {
-            var node = new DataNode(ObservatoryState.NodeName).Add("gameSeed", "x").Add("level", "9");
+            var node = new DataNode(ObservatoryState.NodeName).Add("gameSeed", "x").Add("level", "0");
             node.AddNode(new DataNode("ACTIVITY").Add("number", "1").Add("kind", "survey-surroundings").Add("startUT", "10").Add("endUT", "5").Add("seed", "1"));
             node.AddNode(new DataNode("ACTIVITY").Add("number", "2").Add("kind", "survey-surroundings").Add("startUT", "0").Add("endUT", "5").Add("seed", "1")
                 .AddNode(new DataNode("INSTRUMENT").Add("id", "lost-telescope").Add("reach", "1").Add("speed", "1").Add("capacity", "1")));

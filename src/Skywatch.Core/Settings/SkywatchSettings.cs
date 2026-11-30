@@ -1,28 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
+using Skywatch.Core.Levels;
+using Skywatch.Core.Survey;
 
 namespace Skywatch.Core.Settings
 {
-    /// <summary>One Observatory level: what the KSC Observatory can do at that level.</summary>
-    public sealed class LevelSettings
-    {
-        public LevelSettings(double reach, double speed, int capacity, double surveyCost)
-        {
-            Reach = reach;
-            Speed = speed;
-            Capacity = capacity;
-            SurveyCost = surveyCost;
-        }
-
-        public double Reach { get; }
-        public double Speed { get; }
-        public int Capacity { get; }
-
-        /// <summary>Funds paid when a survey starts (Career).</summary>
-        public double SurveyCost { get; }
-    }
-
     /// <summary>
     /// Tunable numbers of the discovery loop. Defaults live here; GameData/Skywatch/Settings.cfg (node
     /// SKYWATCH_SETTINGS, ModuleManager-patchable) only overrides them. Invalid or out-of-range values fall back to
@@ -30,7 +14,8 @@ namespace Skywatch.Core.Settings
     /// </summary>
     public sealed class SkywatchSettings
     {
-        public const int LevelCount = 3;
+        private static readonly Regex OldLevelKey =
+            new Regex("^level[0-9]+(Reach|Speed|Capacity|SurveyCost)$", RegexOptions.IgnoreCase);
 
         private readonly LevelSettings[] _levels;
 
@@ -71,6 +56,24 @@ namespace Skywatch.Core.Settings
         /// <summary>Removes contract offers that name a body not yet Characterized.</summary>
         public bool FilterContracts { get; private set; } = true;
 
+        /// <summary>How the Observatory window is reached in the Space Center.</summary>
+        public ToolbarButtonMode ToolbarButton { get; private set; } = ToolbarButtonMode.Auto;
+
+        /// <summary>The building's spot on the ground, in metres from the KSC along its own axes.</summary>
+        public double BuildingOffsetX { get; private set; } = DefaultBuildingOffsetX;
+
+        public double BuildingOffsetY { get; private set; } = DefaultBuildingOffsetY;
+
+        /// <summary>Degrees around the vertical, relative to the KSC.</summary>
+        public double BuildingRotation { get; private set; } = DefaultBuildingRotation;
+
+        public const double DefaultBuildingOffsetX = 60;
+        public const double DefaultBuildingOffsetY = -420;
+        public const double DefaultBuildingRotation = 0;
+
+        /// <summary>How many levels the list has (at least one).</summary>
+        public int LevelCount => _levels.Length;
+
         /// <summary>Level 1..LevelCount; out-of-range levels are clamped.</summary>
         public LevelSettings Level(int level)
         {
@@ -82,9 +85,10 @@ namespace Skywatch.Core.Settings
         /// <summary>
         /// Builds settings from key/value pairs (the values of the SKYWATCH_SETTINGS node). Unknown keys are reported;
         /// missing keys keep their default; invalid values keep the default and add a warning. Numbers use the invariant
-        /// culture ("1.5").
+        /// culture ("1.5"). <paramref name="levelNodes"/> are the node's LEVEL children, in order.
         /// </summary>
-        public static SkywatchSettings Load(IEnumerable<KeyValuePair<string, string>> values, IList<string> warnings)
+        public static SkywatchSettings Load(IEnumerable<KeyValuePair<string, string>> values, IList<string> warnings,
+            IList<DataNode> levelNodes = null)
         {
             if (warnings == null) throw new ArgumentNullException(nameof(warnings));
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -99,25 +103,7 @@ namespace Skywatch.Core.Settings
             }
 
             var reader = new Reader(map, warnings);
-            var defaults = new[]
-            {
-                new LevelSettings(1, 1.0, 1, 1000),
-                new LevelSettings(5, 1.5, 2, 1500),
-                new LevelSettings(9, 2.0, 3, 2000),
-            };
-            var levels = new LevelSettings[LevelCount];
-            for (var i = 0; i < LevelCount; i++)
-            {
-                var n = i + 1;
-                var d = defaults[i];
-                levels[i] = new LevelSettings(
-                    reader.Number($"level{n}Reach", d.Reach, double.MinValue, double.MaxValue),
-                    reader.Number($"level{n}Speed", d.Speed, 1e-6, 1e6),
-                    reader.Integer($"level{n}Capacity", d.Capacity, 1, 1000),
-                    reader.Number($"level{n}SurveyCost", d.SurveyCost, 0, 1e12));
-            }
-
-            var settings = new SkywatchSettings(levels);
+            var settings = new SkywatchSettings(ObservatoryLevels.Load(levelNodes, warnings));
             settings.SurveyBaseDays = reader.Number("surveyBaseDays", settings.SurveyBaseDays, 1e-6, 1e6);
             settings.ScienceBase = reader.Number("scienceBase", settings.ScienceBase, 0, 1e9);
             settings.ReputationBase = reader.Number("reputationBase", settings.ReputationBase, 0, 1e9);
@@ -142,9 +128,17 @@ namespace Skywatch.Core.Settings
             settings.StudyCost = reader.Number("studyCost", settings.StudyCost, 0, 1e12);
             settings.FilterContracts = reader.Flag("filterContracts", settings.FilterContracts);
 
+            settings.ToolbarButton = reader.Choice("toolbarButton", settings.ToolbarButton);
+            settings.BuildingOffsetX = reader.Number("buildingOffsetX", settings.BuildingOffsetX, -5000, 5000);
+            settings.BuildingOffsetY = reader.Number("buildingOffsetY", settings.BuildingOffsetY, -5000, 5000);
+            settings.BuildingRotation = reader.Number("buildingRotation", settings.BuildingRotation, -360, 360);
+
             foreach (var key in map.Keys)
             {
-                if (!reader.Used.Contains(key)) warnings.Add($"Unknown setting '{key}' ignored.");
+                if (reader.Used.Contains(key)) continue;
+                warnings.Add(OldLevelKey.IsMatch(key)
+                    ? $"Unknown setting '{key}' ignored: Observatory levels are now LEVEL nodes."
+                    : $"Unknown setting '{key}' ignored.");
             }
             return settings;
         }
@@ -173,6 +167,17 @@ namespace Skywatch.Core.Settings
                     return fallback;
                 }
                 return value;
+            }
+
+            public ToolbarButtonMode Choice(string key, ToolbarButtonMode fallback)
+            {
+                Used.Add(key);
+                if (!_map.TryGetValue(key, out var text)) return fallback;
+                if (string.Equals(text, "auto", StringComparison.OrdinalIgnoreCase)) return ToolbarButtonMode.Auto;
+                if (string.Equals(text, "always", StringComparison.OrdinalIgnoreCase)) return ToolbarButtonMode.Always;
+                _warnings.Add($"Setting '{key}' has an invalid value '{text}'; using the default " +
+                              $"{(fallback == ToolbarButtonMode.Always ? "always" : "auto")}.");
+                return fallback;
             }
 
             public bool Flag(string key, bool fallback)

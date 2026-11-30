@@ -30,6 +30,8 @@ namespace Skywatch.Patches
             OrbitTargeterSetMenuModePatch.Target(),
             MapContextMenuConstructorPatch.Target(),
             ContractGeneratePatch.Target(),
+            KscFacilityContextMenuValuesPatch.Target(),
+            KscFacilityContextMenuPreviewPatch.Target(),
         };
 
         public static void ApplyAll()

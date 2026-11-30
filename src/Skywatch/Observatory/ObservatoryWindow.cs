@@ -3,14 +3,15 @@ using System.Collections.Generic;
 using KSP.UI.Screens;
 using Skywatch.Core.Catalog;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Levels;
 using UnityEngine;
 
 namespace Skywatch.Observatory
 {
     /// <summary>
     /// The Observatory window: the instrument's panel, the catalog of known bodies (docs/specs/v0.01-observatory-ui.md)
-    /// with the selected body's details (other file) and the observation log, toggled by a stock toolbar button in the
-    /// Space Center and Tracking Station.
+    /// with the selected body's details (other file) and the observation log. Opened by the KSC building (Space Center)
+    /// or by a stock toolbar button, which exists wherever Core's entry-point rule asks for one.
     ///
     /// Added by SkywatchScenario.OnAwake, so Start() runs after OnLoad; destroyed explicitly with the scenario. The
     /// toolbar keeps mod buttons across scenes (it only hides them), so the button is removed on
@@ -37,6 +38,8 @@ namespace Skywatch.Observatory
         private const float CloseButtonWidth = 160f;
         private const float RebuildIntervalSeconds = 5f;
         private const float PanelIntervalSeconds = 1f;
+        // A building that never says whether it works must not leave the Space Center without any way in.
+        private const float BuildingWaitSeconds = 20f;
 
         /// <summary>One drawn row (built at rebuild time, so OnGUI allocates nothing for the list).</summary>
         internal sealed class Row
@@ -92,6 +95,11 @@ namespace Skywatch.Observatory
         private string _surveyLabel;
         private string _surveyDetail;
         private string _surveyReason;
+        private string _upgradeLabel;
+        private string _upgradeDetail;
+        private string _upgradeReason;
+        private bool _bringToFront;
+        private float _startedAt;
         private bool _subscribed;
 
         // Non-wrapping styles for everything that shows a body name (the skin's styles wrap at spaces, which split
@@ -110,6 +118,11 @@ namespace Skywatch.Observatory
         internal string ActivityText => _activityText;
 
         internal string SurveyReason => _surveyReason;
+
+        /// <summary>The upgrade button's text (null without one) and why it cannot be used (null if it can).</summary>
+        internal string UpgradeLabel => _upgradeLabel;
+
+        internal string UpgradeReason => _upgradeReason;
 
         /// <summary>Scrolls the observation log to its oldest entry (the automated tests screenshot it).</summary>
         internal void ScrollLogToEnd() => _logScroll.y = 100000f;
@@ -160,8 +173,9 @@ namespace Skywatch.Observatory
                 GameEvents.onGUIApplicationLauncherUnreadifying.Add(OnLauncherUnreadifying);
                 GameEvents.onGameSceneLoadRequested.Add(OnSceneLoadRequested);
                 _subscribed = true;
+                _startedAt = Time.unscaledTime;
 
-                if (ApplicationLauncher.Ready) AddButton();
+                SyncButton();
             }
             catch (Exception e)
             {
@@ -192,7 +206,50 @@ namespace Skywatch.Observatory
 
         private void OnStateChanged(string bodyName, DiscoveryState oldState, DiscoveryState newState) => MarkDirty();
 
-        private void OnLauncherReady() => AddButton();
+        private void OnLauncherReady() => SyncButton();
+
+        /// <summary>Whether this scene should have the toolbar button now (Core's entry-point rule).</summary>
+        internal bool WantsButton()
+        {
+            if (!_active) return false;
+            var scene = HighLogic.LoadedScene == GameScenes.SPACECENTER
+                ? ObservatoryScene.SpaceCenter
+                : ObservatoryScene.TrackingStation;
+            var availability = Building.BuildingStatus.Availability;
+            // While the building is still being set up there is nothing to decide, unless it never reports.
+            if (scene == ObservatoryScene.SpaceCenter && availability == Building.BuildingAvailability.Pending &&
+                Time.unscaledTime - _startedAt < BuildingWaitSeconds)
+                return false;
+            return EntryPoints.ShowsToolbarButton(scene, availability == Building.BuildingAvailability.Available,
+                SettingsLoader.Current.ToolbarButton);
+        }
+
+        private void SyncButton()
+        {
+            if (!ApplicationLauncher.Ready) return;
+            var wanted = WantsButton();
+            if (wanted && _button == null)
+            {
+                AddButton();
+                if (_open && _button != null) _button.SetTrue(false);
+            }
+            else if (!wanted && _button != null)
+            {
+                RemoveButton();
+            }
+        }
+
+        /// <summary>The building's click: same window as the button; an open window comes to the front.</summary>
+        internal void Open()
+        {
+            if (!_active) return;
+            if (!_open)
+            {
+                if (_button != null) _button.SetTrue(false);
+                OnButtonOn();
+            }
+            _bringToFront = true;
+        }
 
         private void OnLauncherUnreadifying(GameScenes scene) => RemoveButton();
 
@@ -200,6 +257,7 @@ namespace Skywatch.Observatory
         {
             _open = false;
             ReleaseLock();
+            LevelUpgrade.Abandon();
         }
 
         private void AddButton()
@@ -246,7 +304,7 @@ namespace Skywatch.Observatory
             ReleaseLock();
         }
 
-        private void Close()
+        internal void Close()
         {
             _open = false;
             ReleaseLock();
@@ -256,6 +314,7 @@ namespace Skywatch.Observatory
         private void Update()
         {
             if (!_active) return;
+            SyncButton();
             var time = Time.unscaledTime;
             if (_open && time >= _nextRebuild) _dirty = true; // magnitudes change with time
             if (_dirty)
@@ -350,15 +409,20 @@ namespace Skywatch.Observatory
             _surveyLabel = null;
             _surveyDetail = null;
             _surveyReason = null;
+            _upgradeLabel = null;
+            _upgradeDetail = null;
+            _upgradeReason = null;
             var scenario = SkywatchScenario.Instance;
             if (scenario == null || scenario.Observatory == null || _discoveryOff) return;
 
             try
             {
                 var capability = KscObservatory.Current().Capability;
-                _panelLines.Add(ObservatoryText.LevelLine(scenario.Observatory.Level));
+                _panelLines.Add(ObservatoryText.LevelLine(
+                    LevelPurchase.EffectiveLevel(scenario.Observatory.Level, SettingsLoader.Current)));
                 _panelLines.Add(ObservatoryText.ReachLine(capability.Reach) + "  ·  " + ObservatoryText.SpeedLine(capability.Speed));
                 _panelLines.Add(ObservatoryText.CapacityLine(capability.ConfirmationCapacity));
+                RefreshUpgrade();
 
                 var planet = ActivityController.HomePlanet(scenario);
                 var planetName = ReportText.Name(planet);
@@ -389,6 +453,21 @@ namespace Skywatch.Observatory
                 Log.Exception(e, "ObservatoryWindow.RefreshPanel");
                 _panelLines.Clear();
             }
+        }
+
+        /// <summary>The upgrade row; none in a game without discovery.</summary>
+        private void RefreshUpgrade()
+        {
+            var decision = LevelUpgrade.Current();
+            if (decision == null || decision.Currency == PurchaseCurrency.None) return;
+            if (decision.NextLevel == 0)
+            {
+                _upgradeReason = ObservatoryText.PurchaseReason(decision.Block);
+                return;
+            }
+            _upgradeLabel = ObservatoryText.UpgradeButton(decision.NextLevel);
+            _upgradeDetail = ObservatoryText.Price(decision.Currency, decision.Price);
+            if (!decision.CanBuy) _upgradeReason = ObservatoryText.PurchaseReason(decision.Block);
         }
 
         private void RefreshLog(SkywatchScenario scenario)
@@ -507,6 +586,11 @@ namespace Skywatch.Observatory
                 GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(s, s, 1f));
                 _windowRect = GUILayout.Window(WindowId, _windowRect, DrawWindow, ObservatoryText.WindowTitle,
                     GUILayout.Width(WindowWidth), GUILayout.Height(height));
+                if (_bringToFront)
+                {
+                    GUI.BringWindowToFront(WindowId);
+                    _bringToFront = false;
+                }
                 GUI.matrix = previousMatrix;
                 GUI.skin = previousSkin;
             }
@@ -530,6 +614,9 @@ namespace Skywatch.Observatory
 
         private void DrawWindow(int id)
         {
+            // The confirmation dialog is drawn by another UI system: keep clicks on it from reaching this window.
+            var wasEnabled = GUI.enabled;
+            if (LevelUpgrade.Confirming) GUI.enabled = false;
             // Everything but Close scrolls, so Close stays reachable at any UI scale or screen size.
             _bodyScroll = GUILayout.BeginScrollView(_bodyScroll);
             if (_discoveryOff)
@@ -630,7 +717,33 @@ namespace Skywatch.Observatory
             if (GUILayout.Button(ObservatoryText.Close, GUILayout.Width(CloseButtonWidth))) Close();
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
+            GUI.enabled = wasEnabled;
             GUI.DragWindow();
+        }
+
+        private void DrawUpgrade()
+        {
+            if (_upgradeLabel != null)
+            {
+                GUILayout.BeginHorizontal();
+                var enabled = GUI.enabled;
+                GUI.enabled = enabled && _upgradeReason == null;
+                if (GUILayout.Button(_upgradeLabel, GUILayout.Width(SurveyButtonWidth)))
+                {
+                    LevelUpgrade.Request();
+                    _nextPanel = 0f;
+                }
+                GUI.enabled = enabled;
+                var note = _upgradeReason == null ? _upgradeDetail : _upgradeDetail + "  ·  " + _upgradeReason;
+                GUILayout.Label(note, _noteStyle, GUILayout.ExpandWidth(true));
+                Measure(note, _noteStyle);
+                GUILayout.EndHorizontal();
+            }
+            else if (_upgradeReason != null)
+            {
+                GUILayout.Label(_upgradeReason, _noteStyle);
+                Measure(_upgradeReason, _noteStyle);
+            }
         }
 
         private void DrawPanel()
@@ -640,6 +753,7 @@ namespace Skywatch.Observatory
                 GUILayout.Label(_panelLines[i], _textStyle);
                 Measure(_panelLines[i], _textStyle);
             }
+            DrawUpgrade();
 
             if (_activityText != null)
             {

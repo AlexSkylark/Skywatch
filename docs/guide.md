@@ -1,7 +1,9 @@
 # Player guide
 
-In Career and Science games most of the sky starts unknown. The Observatory (toolbar button in the Space Center and
-the Tracking Station) is how you find it.
+In Career and Science games most of the sky starts unknown. The Observatory (a building near the Tracking Station in
+the Space Center, and a toolbar button in the Tracking Station) is how you find it.
+
+At the KSC, a left click on the building opens the Observatory window and a right click shows its facility menu.
 
 ## Magnitude and reach
 **Magnitude** says how bright a body looks from the home world: the higher the number, the fainter the body. It changes
@@ -22,6 +24,13 @@ The Observatory does one thing at a time. Activities always finish unless you **
 alarm clock stops time warp when one ends. Faint bodies take longer; long orbits make long studies.
 
 If a vessel reaches a body while you are observing or studying it, the activity stops: the body is already charted.
+
+## Upgrading the Observatory
+Click the Observatory at the KSC, or use its window, to buy the next level: funds in Career, science in Science mode.
+A higher level reaches fainter bodies, confirms more objects per survey and works faster. An activity already running
+keeps the level it started with.
+
+Skywatch cannot be used together with ResearchBodies: while that mod is installed, Skywatch stays off.
 
 ## When to look
 Each known body shows its **best** moment: how bright it will be at its next closest approach and how many days away

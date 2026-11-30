@@ -15,6 +15,8 @@ Skywatch warning, error or exception.
 | `dotnet test tests/Skywatch.Core.Tests` | game rules |
 | `bash tools/check-release.sh` | no Debug-only code in the Release DLL |
 | `bash tools/autotest.sh checklist` | defaults and Reset to defaults, saved states (scene change, main menu, saves without Skywatch data, old dev saves), each visible state in the Tracking Station, Space Center and Flight, focus rules, moon caps, vessel rule, Observatory button and catalog, UI scale position, window hidden by building screens, contracts after some days, info panel on focus, no flash while a scene loads, the map context menu per state, target cleared when hidden again. Debug only; works on copies of `skywatch-career-early` and `skywatch-sandbox` |
+| `bash tools/autotest.sh building` | KSC building: placement on the ground, no overlap with stock buildings at any level, click, buying from the stock menu and the window, reasons, Science and Sandbox, save and reload, forced failure, `toolbarButton = always`, flight, older saves |
+| `bash tools/autotest.sh rbconflict` | with a stub assembly named ResearchBodies (installed only for the run): the message, no patch, nothing of Skywatch runs, saved data unchanged |
 | `bash tools/autotest.sh survey` | cost, alarm, cancel, failed roll, discovery, quickload and reload, completion in other scenes, Science, Sandbox |
 | `bash tools/autotest.sh observe` | Observe and Study: cost, duration, reports, observing campaign, gating, too faint, closest approach, stopped activities |
 | `bash tools/autotest.sh flight` | completion in flight, message app, targeting before and after the Study |
@@ -27,9 +29,9 @@ Skywatch warning, error or exception.
 | `bash tools/autotest.sh cc` | Contract Configurator's own offers (install `<KSP_ROOT>-CC`, see below) |
 | `bash tools/autotest.sh planets` | discovery and contract filter with a planet pack (setup below), catalog order and roles |
 
-Before a release, also run `survey`, `observe` and `contracts` with `--release`.
+Before a release, also run `building`, `survey`, `observe` and `contracts` with `--release`.
 
-After a run, or after playing: `bash tools/lastlog.sh` shows `Skywatch 0.0.1.0 loaded`, eleven `Patched` lines,
+After a run, or after playing: `bash tools/lastlog.sh` shows `Skywatch 0.0.1.0 loaded`, thirteen `Patched` lines,
 no `Patch not installed` and no Skywatch errors.
 
 ## 2. Manual
@@ -45,7 +47,19 @@ Mission Control and report items.
 - [x] R&D science archive: "Observing campaign of <body>", its bar, result text and experiment filter entry.
 - [x] Mission Control with an offer removed while selected; nothing in the Archives tab.
 
+### KSC building
+By hand, in a Career game (DevWindow Ctrl+Alt+W for the level):
+- [x] Hover the building: highlight and name. Left click: the window. Right click: the menu; texts, price, the preview over
+  **Upgrade**, and the reason when funds are short read well.
+- [ ] The confirmation dialog reads well; Upgrade and Cancel with the mouse.
+- [x] The placeholder at levels 1, 2 and 3 from the usual Space Center camera, and from the launch pad in Flight.
+- [x] The spot is good (otherwise move it with the DevWindow building buttons and **Log building offset**).
+- [x] The building list on the left: the Observatory's icon at the end; left click opens the window.
+- [ ] The ResearchBodies message in the main menu (`.autotest/rbconflict/01-main-menu.png`) reads well.
+
 ## 3. Not covered
+- Kerbal Konstructs and Kerbal Construction Time with the Observatory building.
+- A custom `model` path and a fourth `LEVEL` node in game (parsing is unit tested).
 - Contract packs and planet packs other than the ones used here (Anomaly Surveyor, Tourism Plus, OPM).
 - Screen shapes where the `clicks` scenario cannot find its targets: it says so and fails rather than pass.
 
@@ -63,7 +77,9 @@ on demand with DevWindow → **Run self-tests**.
 | `characterized-full` | Tracking Station, Flight | Characterized bodies: nothing hidden by Skywatch; focusable and targetable |
 | `moons-capped-by-parent` | Tracking Station, Flight | no body is presented above its parent |
 | `observatory-catalog-matches` | Tracking Station (auto), Space Center (button) | the Observatory rows are exactly the bodies with visible state ≥ Resolved, at that state, each after its parent |
-| `observatory-button-registered` | Tracking Station (auto), Space Center (button) | exactly one Skywatch toolbar button in this scene |
+| `observatory-button-registered` | Tracking Station (auto), Space Center (button) | Tracking Station: exactly one Skywatch toolbar button; Space Center: one or none, as `observatory-entry-point` |
+| `observatory-entry-point` | Space Center (button) | the building works and there is no button, or it does not and there is one (`always`: both) |
+| `observatory-building-level` | Space Center (button), Flight near the KSC | the model is the one of Skywatch's level (Sandbox: the highest) |
 | `observatory-activity-valid` | Tracking Station and Flight (auto), Space Center (button) | at most one activity per instrument; end not before start; every instrument exists; none past its end |
 | `observation-log-no-unknown` | Tracking Station (auto), Space Center (button) | every body named in the observation log (and what it orbits) is visible as Resolved or above |
 | `report-variants-complete` | Tracking Station (auto), Space Center (button) | every report sentence set and closing set is complete |
@@ -89,4 +105,5 @@ makes `observation-log-no-unknown` and `campaign-subjects-visible` fail.
   when a scenario switches saves without going through the main menu.
 - **DevWindow helpers:** set any body's state, **Reset to defaults**, **Run self-tests**, **Apply visibility now**,
   **Log presentation**, **Log catalog**, **Log survey odds**, **Log observe/study**, **Log contracts**,
-  **Generate contracts**, **Finish activity now**, Observatory level.
+  **Generate contracts**, **Finish activity now**, Observatory level, building placement (**Log building offset**),
+  **Force building failure**.

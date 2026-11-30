@@ -16,8 +16,8 @@ namespace Skywatch.Core.Tests
         {
             var s = SkywatchSettings.Defaults;
             Assert.Equal(1, s.Level(1).Reach);
-            Assert.Equal(5, s.Level(2).Reach);
-            Assert.Equal(9, s.Level(3).Reach);
+            Assert.Equal(4, s.Level(2).Reach);
+            Assert.Equal(8, s.Level(3).Reach);
             Assert.Equal(new[] { 1, 2, 3 }, new[] { s.Level(1).Capacity, s.Level(2).Capacity, s.Level(3).Capacity });
             Assert.Equal(new[] { 1.0, 1.5, 2.0 }, new[] { s.Level(1).Speed, s.Level(2).Speed, s.Level(3).Speed });
             Assert.Equal(new[] { 1000.0, 1500.0, 2000.0 },
@@ -42,15 +42,13 @@ namespace Skywatch.Core.Tests
         [Fact]
         public void Numbers_use_the_invariant_culture()
         {
-            var s = SkywatchSettings.Load(new[] { P("level2Speed", "1.75") }, new List<string>());
-            Assert.Equal(1.75, s.Level(2).Speed);
+            var s = SkywatchSettings.Load(new[] { P("scienceBase", "1.75") }, new List<string>());
+            Assert.Equal(1.75, s.ScienceBase);
         }
 
         [Theory]
-        [InlineData("level1Speed", "0")]
-        [InlineData("level1Speed", "-1")]
-        [InlineData("level1Capacity", "0")]
-        [InlineData("level1Capacity", "1.5")]
+        [InlineData("toolbarButton", "never")]
+        [InlineData("buildingRotation", "400")]
         [InlineData("shareResolved", "1.2")]
         [InlineData("chanceCap", "abc")]
         [InlineData("surveyBaseDays", "NaN")]
@@ -63,8 +61,8 @@ namespace Skywatch.Core.Tests
 
             Assert.Single(warnings);
             Assert.Contains(key, warnings[0]);
-            Assert.Equal(defaults.Level(1).Speed, s.Level(1).Speed);
-            Assert.Equal(defaults.Level(1).Capacity, s.Level(1).Capacity);
+            Assert.Equal(defaults.ToolbarButton, s.ToolbarButton);
+            Assert.Equal(defaults.BuildingRotation, s.BuildingRotation);
             Assert.Equal(defaults.ShareResolved, s.ShareResolved);
             Assert.Equal(defaults.ChanceCap, s.ChanceCap);
         }

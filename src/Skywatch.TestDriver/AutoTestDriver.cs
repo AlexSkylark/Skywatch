@@ -40,6 +40,8 @@ namespace Skywatch.TestDriver
 
             IEnumerator steps = null;
             if (_scenario == "smoke") steps = Scenarios.Smoke(_context);
+            else if (_scenario == "building") steps = Scenarios.Building(_context);
+            else if (_scenario == "rbconflict") steps = Scenarios.ResearchBodiesConflict(_context);
             else if (_scenario == "survey") steps = Scenarios.Survey(_context);
             else if (_scenario == "observe") steps = Scenarios.Observe(_context);
             else if (_scenario == "flight") steps = Scenarios.Flight(_context);

@@ -3,6 +3,8 @@
 # and collect the screenshots and logs.
 #   bash tools/autotest.sh <scenario> [--release]
 #     smoke    load a copy of a save and take a screenshot
+#     building the KSC Observatory building and buying levels
+#     rbconflict  Skywatch stays off with a stub assembly named ResearchBodies (installed only for the run)
 #     survey   v0.1 slice 1 in the stock install
 #     observe  v0.1 slice 2 (observe and study) in the stock install
 #     flight   completion in flight and targeting from a vessel on the launch pad
@@ -55,6 +57,19 @@ DRIVER="$(find "src/Skywatch.TestDriver/bin/$CONFIG" -name SkywatchTestDriver.dl
 echo "== Installing the test driver and the save"
 mkdir -p "$ROOT/GameData/SkywatchTestDriver"
 cp "$DRIVER" "$ROOT/GameData/SkywatchTestDriver/"
+# The ResearchBodies stand-in must never stay installed: it turns Skywatch off.
+STUB="$ROOT/GameData/SkywatchTestDriver/ResearchBodies.dll"
+rm -f "$STUB"
+if [ "$SCENARIO" = "rbconflict" ]; then
+  dotnet build tools/rbstub -c Release -v quiet -nologo || exit 1
+  # One EXIT trap per script: keep the Debug build restore of a Release run.
+  if [ "$CONFIG" = "Release" ]; then
+    trap 'rm -f "$STUB"; echo "== Restoring the Debug build"; dotnet build Skywatch.sln -v quiet -nologo' EXIT
+  else
+    trap 'rm -f "$STUB"' EXIT
+  fi
+  cp tools/rbstub/bin/Release/net472/ResearchBodies.dll "$STUB" || exit 1
+fi
 # Temporary ModuleManager patches of one scenario: never left behind for the next run or for playing.
 rm -f "$ROOT/GameData/SkywatchTestDriver/"*.cfg
 if [ -f "tools/autotest.d/$SCENARIO.cfg" ]; then
@@ -67,6 +82,13 @@ if [ "$SCENARIO" = "smoke" ]; then
   [ -f "$SOURCE/persistent.sfs" ] || { echo "Source save not found: $SOURCE" >&2; exit 1; }
   mkdir -p "$ROOT/saves/autotest-smoke"
   cp "$SOURCE/persistent.sfs" "$ROOT/saves/autotest-smoke/persistent.sfs"
+fi
+
+if [ "$SCENARIO" = "rbconflict" ]; then
+  SOURCE="$ROOT/saves/$SOURCE_SAVE"
+  [ -f "$SOURCE/persistent.sfs" ] || { echo "Source save not found: $SOURCE" >&2; exit 1; }
+  mkdir -p "$ROOT/saves/autotest-rbconflict"
+  cp "$SOURCE/persistent.sfs" "$ROOT/saves/autotest-rbconflict/persistent.sfs"
 fi
 
 if [ "$SCENARIO" = "checklist" ]; then
@@ -119,6 +141,16 @@ PROBLEMS="$( { grep -E "\[SELFTEST\] FAIL|\[(ERR|EXC|WRN) [^]]*\] \[Skywatch\]|\
 # The checklist scenario hides a targeted body on purpose; that one warning is expected there.
 if [ "$SCENARIO" = "checklist" ]; then
   PROBLEMS="$(echo "$PROBLEMS" | grep -v -F '[Skywatch] Target cleared: Duna is not characterized')"
+fi
+# The building scenario forces one building failure.
+if [ "$SCENARIO" = "building" ]; then
+  PROBLEMS="$(echo "$PROBLEMS" | grep -v -F '[Skywatch] Observatory building: not available: failure forced for testing')"
+fi
+# Skywatch says it is off; any patch it installed anyway is a problem.
+if [ "$SCENARIO" = "rbconflict" ]; then
+  PROBLEMS="$(echo "$PROBLEMS" | grep -v -F '[Skywatch] ResearchBodies is installed: Skywatch is disabled.')"
+  PROBLEMS="$PROBLEMS$(grep -F '[Skywatch] Patched ' "$OUT/KSP.log")"
+  rm -f "$STUB"
 fi
 if [ "$CONFIG" = "Release" ]; then
   DEBUG_LINES="$(grep -E "\[Skywatch\] \[(DEV|DBG|SELFTEST)\]" "$OUT/KSP.log" | head -5)"

@@ -138,6 +138,14 @@ namespace Skywatch.TestDriver
             edit(scenario);
         });
 
+        /// <summary>Edits one saved scenario of the current autotest game and reloads it.</summary>
+        public static IEnumerator RewriteScenario(string name, Action<ConfigNode> edit) => RewriteSave(game =>
+        {
+            var scenario = Scenario(game, name);
+            if (scenario == null) throw new InvalidOperationException("The save has no " + name + ".");
+            edit(scenario);
+        });
+
         /// <summary>Makes the current autotest game look like one made without Skywatch, and reloads it.</summary>
         public static IEnumerator RemoveSkywatchData() => RewriteSave(game =>
         {
