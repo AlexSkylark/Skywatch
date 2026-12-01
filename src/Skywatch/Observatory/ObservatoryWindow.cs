@@ -9,8 +9,11 @@ using UnityEngine;
 namespace Skywatch.Observatory
 {
     /// <summary>
-    /// The Observatory window: the instrument's panel, the catalog of known bodies (docs/specs/v0.01-observatory-ui.md)
-    /// with the selected body's details (other file) and the observation log. Opened by the KSC building (Space Center)
+    /// The Observatory window, top to bottom: a header line (and the running activity), the sky band with its summary line
+    /// (other file), the catalog of known bodies (docs/specs/v0.01-observatory-ui.md) beside the selected body's details
+    /// (other file), and the Observation log / How it works tabs. Everything is placed with explicit rectangles from texts
+    /// built outside OnGUI; the only scrolling areas are the catalog and the tabs.
+    /// Drawn with its own dark skin. Opened by the KSC building (Space Center)
     /// or by a stock toolbar button, which exists wherever Core's entry-point rule asks for one.
     ///
     /// Added by SkywatchScenario.OnAwake, so Start() runs after OnLoad; destroyed explicitly with the scenario. The
@@ -25,17 +28,36 @@ namespace Skywatch.Observatory
     {
         private const string LockId = "SkywatchObservatoryWindow";
         private const int WindowId = 0x5357_0002; // "SW" + 2
-        // Wide enough for every fixed sentence on one line, with the scroll bar, at any UI scale; report paragraphs wrap.
-        private const float WindowWidth = 840f;
+        private const float WindowWidth = 880f;
+        // Without discovery there is only the catalog and the details.
         private const float WindowHeight = 600f;
-        // Footer toggles share one row; the survey and Close buttons keep a fixed width instead of stretching.
-        // Narrow enough to leave room for the body's vertical scrollbar.
-        private const float ToggleButtonWidth = WindowWidth / 2f - 35f;
-        // With a section open the window grows to this, never past the screen; what does not fit scrolls.
-        private const float ExpandedHeight = 900f;
-        private const float ScreenMargin = 20f;
-        private const float SurveyButtonWidth = 320f;
-        private const float CloseButtonWidth = 160f;
+        // With the sky the window grows to this, never past the screen: the log takes what is left.
+        private const float ExpandedHeight = 860f;
+        // The game's bar with funds, reputation and science, in the window's units (it scales with the UI too): the
+        // window stays under it.
+        internal const float TopBar = 40f;
+        // The bar under the last divider, with the Close button.
+        internal const float FooterHeight = ButtonHeight + 2f * SectionGap;
+        private const float BottomMargin = 6f;
+
+        private const float Padding = 14f;
+        internal const float TitleHeight = 32f;
+        private const float ContentWidth = WindowWidth - 2f * Padding;
+        private const float Gap = 8f;
+        // Space on each side of the line between two sections.
+        private const float SectionGap = 10f;
+        private const float LineHeight = 18f;
+        // Extra space above and below the header (the level line and the running activity).
+        private const float HeaderAir = 8f;
+        private const float ButtonHeight = 24f;
+        private const float CatalogWidth = 400f;
+        private const float RowHeight = 26f;
+        private const float MarkerSize = 10f;
+        private const float ColumnsMaxHeight = 340f;
+        private const float ColumnsMinHeight = 220f;
+        private const float LogMinHeight = 60f;
+        private const float CancelButtonWidth = 70f;
+        private const float CloseButtonWidth = 100f;
         private const float RebuildIntervalSeconds = 5f;
         private const float PanelIntervalSeconds = 1f;
         // A building that never says whether it works must not leave the Space Center without any way in.
@@ -45,20 +67,22 @@ namespace Skywatch.Observatory
         internal sealed class Row
         {
             public string BodyName;
-            /// <summary>Display name plus the home tag; indentation and state are drawn separately so columns align.</summary>
+            /// <summary>Display name.</summary>
             public string Label;
             public string StateText;
 
-            /// <summary>
-            /// "magnitude N now" seen from the KSC, with the closest approach for Resolved and Surveyed bodies; ""
-            /// for stars, the home world and invalid data.
-            /// </summary>
+            /// <summary>"magnitude N now" seen from the KSC; "" for stars, the home world and invalid data.</summary>
             public string MagnitudeText = "";
             public string DisplayName;
             public string ParentDisplayName;
             public DiscoveryState VisibleState;
             public BodyRole Role;
             public int Depth;
+            /// <summary>The row says "faint companions" and its marker has the halo.</summary>
+            public bool Companions;
+            /// <summary>The quiet text after the name: home, magnitude, faint companions.</summary>
+            public string Info = "";
+            public Color Color;
         }
 
         // Position kept for the rest of the game session (not saved). Width/height grow with content.
@@ -79,44 +103,70 @@ namespace Skywatch.Observatory
         private string _selected;
         private Vector2 _scroll;
         private Vector2 _logScroll;
-        private Vector2 _bodyScroll;
         private bool _showHow;
-        private bool _showLog;
         private float _nextRebuild;
         private float _nextPanel;
 
-        // Observatory panel, rebuilt in Update (once per second and on changes) so OnGUI allocates nothing.
-        private readonly List<string> _panelLines = new List<string>();
+        // Header and activity, rebuilt in Update (once per second and on changes) so OnGUI allocates nothing.
+        private string _levelText;
+        private string _statsText;
+        private string _activityTitle;
+        private string _activityRest;
         private readonly List<string> _logLines = new List<string>();
+        // How it works, with the home planet's name.
+        private readonly List<string> _howLines = new List<string>();
         // Which log lines are a report's body, drawn indented (by layout, so wrapped lines stay indented too).
         private readonly List<bool> _logIndented = new List<bool>();
         private string _activityText;
         private Core.Survey.Activity _runningActivity;
-        private string _surveyLabel;
-        private string _surveyDetail;
         private string _surveyReason;
         private string _upgradeLabel;
-        private string _upgradeDetail;
+        private readonly GUIContent _upgradeButton = new GUIContent();
         private string _upgradeReason;
         private bool _bringToFront;
         private float _startedAt;
         private bool _subscribed;
 
-        // Non-wrapping styles for everything that shows a body name (the skin's styles wrap at spaces, which split
-        // names such as "The Sun" over two lines). Created once, on the first OnGUI, from the game's skin.
-        private const float IndentPerDepth = 18f;
-        private const float StateColumnWidth = 110f;
-        private const float MagnitudeColumnWidth = 370f;
+        private const float IndentPerDepth = 20f;
+        private const float StateColumnWidth = 100f;
 
-        private static GUIStyle _rowStyle;
-        private static GUIStyle _stateStyle;
-        private static GUIStyle _titleStyle;
-        private static GUIStyle _textStyle;
-        private static GUIStyle _noteStyle;
+        // The skin and the styles built from it die with the window, so none of them is static.
+        private ObservatorySkin _skin;
+        private GUIStyle _textStyle;
+        private GUIStyle _noteStyle;
+        private GUIStyle _titleStyle;
+        private GUIStyle _nameStyle;
+        private GUIStyle _infoStyle;
+        private GUIStyle _rightStyle;
+        private GUIStyle _warningStyle;
+        private GUIStyle _activityStyle;
+        private GUIStyle _secondaryStyle;
+        private GUIStyle _secondaryNoteStyle;
+        private GUIStyle _italicStyle;
+        private GUIStyle _headingStyle;
+        private GUIStyle _sectionStyle;
+        private GUIStyle _tabStyle;
+        private GUIStyle _tabActiveStyle;
+        private readonly GUIStyle[] _stateStyles = new GUIStyle[4];
+
+        // Reused so that measuring a text does not allocate.
+        private readonly GUIContent _scratch = new GUIContent();
+        private static readonly GUIContent TitleContent = new GUIContent(ObservatoryText.WindowTitle);
+        private GUI.WindowFunction _drawWindow;
+
+        // The catalog's area inside the window, as last drawn.
+        private Rect _catalogRect;
+
+        // Wrapped heights of the tab's lines, measured when the lines change.
+        private readonly List<float> _tabHeights = new List<float>();
+        private bool _tabStale = true;
+        private bool _tabMeasuredHow;
+        private float _tabHeight;
 
         /// <summary>The running activity's line, and why the survey button is disabled (the automated tests read these).</summary>
         internal string ActivityText => _activityText;
 
+        /// <summary>Why a survey of the surroundings cannot start now, or null.</summary>
         internal string SurveyReason => _surveyReason;
 
         /// <summary>The upgrade button's text (null without one) and why it cannot be used (null if it can).</summary>
@@ -126,6 +176,10 @@ namespace Skywatch.Observatory
 
         /// <summary>Scrolls the observation log to its oldest entry (the automated tests screenshot it).</summary>
         internal void ScrollLogToEnd() => _logScroll.y = 100000f;
+
+        /// <summary>A catalog row's place inside the window, as drawn (the automated tests click it).</summary>
+        internal Rect CatalogRowRect(int index) =>
+            new Rect(_catalogRect.x, _catalogRect.y - _scroll.y + index * RowHeight, _catalogRect.width, RowHeight);
 
         /// <summary>The rows the window draws (self-tests read these).</summary>
         internal IList<Row> Rows => _rows;
@@ -142,11 +196,11 @@ namespace Skywatch.Observatory
         internal Rect ScreenRect => new Rect(_windowRect.x * Scale, _windowRect.y * Scale, _windowRect.width * Scale,
             _windowRect.height * Scale);
 
-        /// <summary>Opens or closes the collapsible sections (the automated in-game tests screenshot them).</summary>
+        /// <summary>Chooses the tab: How it works when asked, the observation log otherwise.</summary>
         internal void ShowSections(bool observationLog, bool howItWorks)
         {
-            _showLog = observationLog;
             _showHow = howItWorks;
+            _logScroll = Vector2.zero;
         }
 
         private void Awake()
@@ -196,6 +250,8 @@ namespace Skywatch.Observatory
                 }
                 ReleaseLock();
                 RemoveButton();
+                if (_skin != null) _skin.Destroy();
+                _skin = null;
             }
             catch (Exception e)
             {
@@ -296,6 +352,9 @@ namespace Skywatch.Observatory
         {
             _open = true;
             _dirty = true;
+            _skyStale = true;
+            _selectedSector = 0;
+            if (_selected == null) SelectHomePlanet();
         }
 
         private void OnButtonOff()
@@ -329,6 +388,7 @@ namespace Skywatch.Observatory
                 RefreshDetails();
                 _nextPanel = time + PanelIntervalSeconds;
             }
+            if (_open) FollowTime();
             UpdateInputLock();
         }
 
@@ -354,25 +414,30 @@ namespace Skywatch.Observatory
                 var descriptors = SkywatchScenario.DescribeBodies();
                 var sky = new Sky(scenario);
                 var now = Planetarium.GetUniversalTime();
-                foreach (var entry in ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy, descriptors))
+                var catalog = ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy, descriptors);
+                var listed = new List<string>();
+                foreach (var entry in catalog) listed.Add(entry.BodyName);
+                if (_open) RefreshSky(scenario, sky, listed, now);
+                else if (_skyStale) ClearSky(); // a closed window keeps nothing that may be out of date
+
+                foreach (var entry in catalog)
                 {
                     // Magnitude now, seen from the KSC: only for listed bodies (Core returned them), never for hidden ones.
-                    var magnitude = sky.Magnitude(entry.BodyName, now);
-                    var magnitudeText = ObservatoryText.MagnitudeNow(magnitude);
-                    if (magnitude.HasValue && !_discoveryOff && entry.VisibleState < DiscoveryState.Characterized)
-                    {
-                        var outlook = ApproachOf(sky, entry.BodyName, now, out _);
-                        if (outlook.HasValue) magnitudeText += "  ·  " + ObservatoryText.Approach(outlook.Value);
-                    }
+                    var magnitudeText = ObservatoryText.MagnitudeShort(sky.Magnitude(entry.BodyName, now));
 
                     // Body data is read only for entries Core returned.
                     var display = DisplayName(bodies, entry.BodyName);
                     var parentDisplay = entry.ParentName != null ? DisplayName(bodies, entry.ParentName) : null;
-                    var label = display + (entry.IsHomeWorld ? "  (" + ObservatoryText.HomeTag + ")" : "");
+                    var companions = !_discoveryOff && _companions.Contains(entry.BodyName);
+                    var info = new List<string>();
+                    if (entry.IsHomeWorld) info.Add(ObservatoryText.HomeTag);
+                    if (magnitudeText.Length > 0) info.Add(magnitudeText);
+                    if (companions) info.Add(ObservatoryText.FaintCompanionsShort);
                     _rows.Add(new Row
                     {
                         BodyName = entry.BodyName,
-                        Label = label,
+                        Label = display,
+                        Info = string.Join(ObservatoryText.Separator, info.ToArray()),
                         StateText = ObservatoryText.State(entry.VisibleState),
                         MagnitudeText = magnitudeText,
                         DisplayName = display,
@@ -380,6 +445,10 @@ namespace Skywatch.Observatory
                         VisibleState = entry.VisibleState,
                         Role = entry.Role,
                         Depth = entry.Depth,
+                        Companions = companions,
+                        Color = sky.IsStar(entry.BodyName)
+                            ? SkyColors.Star(sky.Body(entry.BodyName))
+                            : SkyColors.Body(sky.Body(entry.BodyName)),
                     });
                 }
             }
@@ -397,61 +466,56 @@ namespace Skywatch.Observatory
         internal void MarkDirty()
         {
             _dirty = true;
+            _skyStale = true;
             ForgetApproaches();
         }
 
-        /// <summary>Observatory panel texts: level, capability, running activity or the survey button and its reason.</summary>
+        /// <summary>Header and activity texts, the survey reason and the region under the sky band.</summary>
         private void RefreshPanel()
         {
-            _panelLines.Clear();
+            _levelText = null;
+            _statsText = null;
             _activityText = null;
             _runningActivity = null;
-            _surveyLabel = null;
-            _surveyDetail = null;
             _surveyReason = null;
             _upgradeLabel = null;
-            _upgradeDetail = null;
+            _upgradeButton.text = "";
+            _upgradeButton.tooltip = "";
             _upgradeReason = null;
             var scenario = SkywatchScenario.Instance;
+            RefreshRegion(scenario);
             if (scenario == null || scenario.Observatory == null || _discoveryOff) return;
 
             try
             {
                 var capability = KscObservatory.Current().Capability;
-                _panelLines.Add(ObservatoryText.LevelLine(
-                    LevelPurchase.EffectiveLevel(scenario.Observatory.Level, SettingsLoader.Current)));
-                _panelLines.Add(ObservatoryText.ReachLine(capability.Reach) + "  ·  " + ObservatoryText.SpeedLine(capability.Speed));
-                _panelLines.Add(ObservatoryText.CapacityLine(capability.ConfirmationCapacity));
+                _levelText = ObservatoryText.Level(
+                    LevelPurchase.EffectiveLevel(scenario.Observatory.Level, SettingsLoader.Current));
+                _statsText = ObservatoryText.Stats(capability.Reach, capability.Speed, capability.ConfirmationCapacity);
                 RefreshUpgrade();
 
-                var planet = ActivityController.HomePlanet(scenario);
-                var planetName = ReportText.Name(planet);
                 var running = scenario.Observatory.ActivityOf(KscObservatory.Id);
                 if (running != null)
                 {
                     var now = Planetarium.GetUniversalTime();
                     var total = Math.Max(1e-6, running.EndUT - running.StartUT);
                     var progress = Math.Max(0, Math.Min(1, (now - running.StartUT) / total));
-                    var name = ReportText.Name(running.TargetBody ?? running.Region);
-                    _activityText = ObservatoryText.Running(running.Kind, name, running.EndUT - now, progress);
+                    var name = running.Kind == Core.Survey.ActivityKinds.SurveySector
+                        ? running.Region
+                        : ReportText.Name(running.TargetBody ?? running.Region);
+                    _activityTitle = ObservatoryText.RunningTitle(running.Kind, name);
+                    _activityRest = ObservatoryText.RunningRest(running.EndUT - now, progress);
+                    _activityText = _activityTitle + ObservatoryText.Separator + _activityRest;
                     _runningActivity = running;
                 }
-                // The survey button stays while another kind of activity runs, to say why it cannot be used.
                 if (running == null || running.Kind != Core.Survey.ActivityKinds.SurveySurroundings)
-                {
                     _surveyReason = ActivityController.WhyNotSurvey(scenario);
-                    if (planet != null)
-                    {
-                        _surveyLabel = ObservatoryText.SurveyButton(planetName);
-                        _surveyDetail = ObservatoryText.SurveyCostAndDuration(ActivityController.SurveyCost(scenario),
-                            ActivityController.SurveyDurationSeconds(scenario));
-                    }
-                }
             }
             catch (Exception e)
             {
                 Log.Exception(e, "ObservatoryWindow.RefreshPanel");
-                _panelLines.Clear();
+                _levelText = null;
+                _statsText = null;
             }
         }
 
@@ -466,7 +530,8 @@ namespace Skywatch.Observatory
                 return;
             }
             _upgradeLabel = ObservatoryText.UpgradeButton(decision.NextLevel);
-            _upgradeDetail = ObservatoryText.Price(decision.Currency, decision.Price);
+            _upgradeButton.text = ObservatoryText.UpgradeShort(decision.NextLevel, decision.Currency, decision.Price);
+            _upgradeButton.tooltip = ObservatoryText.Price(decision.Currency, decision.Price);
             if (!decision.CanBuy) _upgradeReason = ObservatoryText.PurchaseReason(decision.Block);
         }
 
@@ -474,9 +539,15 @@ namespace Skywatch.Observatory
         {
             _logLines.Clear();
             _logIndented.Clear();
+            _tabStale = true;
             if (scenario == null || scenario.Observatory == null) return;
             try
             {
+                var homePlanet = ReportText.Name(ActivityController.HomePlanet(scenario));
+                _howLines.Clear();
+                foreach (var line in ObservatoryText.HowItWorksLines) _howLines.Add(line.Replace("{home}", homePlanet));
+                _howLines.Add(ObservatoryText.Legend);
+                _howLines.AddRange(ObservatoryText.LegendLines);
                 foreach (var report in scenario.Observatory.Log)
                 {
                     _logLines.Add(ReportText.Header(report));
@@ -554,6 +625,8 @@ namespace Skywatch.Observatory
         private void OnGUI()
         {
             if (!_active || !Drawable) return;
+            var previousSkin = GUI.skin;
+            var previousMatrix = GUI.matrix;
             try
             {
                 var s = Scale;
@@ -561,7 +634,7 @@ namespace Skywatch.Observatory
                 {
                     // First open: centre of the screen (the clamp below handles screens smaller than the window).
                     _windowRect.x = Mathf.Max(0f, (Screen.width / s - WindowWidth) / 2f);
-                    _windowRect.y = Mathf.Max(0f, (Screen.height / s - WindowHeight) / 2f);
+                    _windowRect.y = Mathf.Max(0f, (Screen.height / s - (_discoveryOff ? WindowHeight : ExpandedHeight)) / 2f);
                     _rectScale = s;
                 }
                 else if (!Mathf.Approximately(s, _rectScale))
@@ -571,45 +644,129 @@ namespace Skywatch.Observatory
                     _windowRect.y *= _rectScale / s;
                     _rectScale = s;
                 }
-                // Fixed height for the current content, within the screen; set before clamping so a taller window moves up.
-                var desired = _selected != null || !_discoveryOff && (_showLog || _showHow) ? ExpandedHeight : WindowHeight;
-                var height = Mathf.Min(desired, Screen.height / s - ScreenMargin);
-                _windowRect.height = height;
-                // Keep the window on screen (in scaled space: the screen is Screen.width / s wide).
-                _windowRect.x = Mathf.Clamp(_windowRect.x, 0f, Mathf.Max(0f, Screen.width / s - _windowRect.width));
-                _windowRect.y = Mathf.Clamp(_windowRect.y, 0f, Mathf.Max(0f, Screen.height / s - _windowRect.height));
+                // Fixed height, within the screen; set before clamping so a taller window moves up.
+                var desired = _discoveryOff ? WindowHeight : ExpandedHeight;
+                _windowRect.width = WindowWidth;
+                _windowRect.height = Mathf.Min(desired, Screen.height / s - TopBar - BottomMargin);
+                // Keep the window on screen (in scaled space: the screen is Screen.width / s wide), on whole pixels so
+                // that the thin lines and the sky texture stay sharp.
+                _windowRect.x = Snap(Mathf.Clamp(_windowRect.x, 0f, Mathf.Max(0f, Screen.width / s - _windowRect.width)), s);
+                _windowRect.y = Snap(Mathf.Clamp(_windowRect.y, TopBar,
+                    Mathf.Max(TopBar, Screen.height / s - _windowRect.height)), s);
 
-                var previousSkin = GUI.skin;
-                var previousMatrix = GUI.matrix;
-                GUI.skin = HighLogic.Skin;
                 EnsureStyles();
+                GUI.skin = _skin.Skin;
                 GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(s, s, 1f));
-                _windowRect = GUILayout.Window(WindowId, _windowRect, DrawWindow, ObservatoryText.WindowTitle,
-                    GUILayout.Width(WindowWidth), GUILayout.Height(height));
+                _windowRect = GUI.Window(WindowId, _windowRect, _drawWindow, TitleContent);
                 if (_bringToFront)
                 {
                     GUI.BringWindowToFront(WindowId);
                     _bringToFront = false;
                 }
-                GUI.matrix = previousMatrix;
-                GUI.skin = previousSkin;
             }
             catch (Exception e)
             {
                 Log.Exception(e, "ObservatoryWindow.OnGUI");
             }
+            finally
+            {
+                GUI.matrix = previousMatrix;
+                GUI.skin = previousSkin;
+            }
         }
 
-        private static void EnsureStyles()
+        private static float Snap(float value, float scale) => Mathf.Round(value * scale) / scale;
+
+        private void EnsureStyles()
         {
-            if (_rowStyle != null) return;
-            var skin = GUI.skin;
-            _rowStyle = new GUIStyle(skin.button) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
-            _stateStyle = new GUIStyle(skin.button) { wordWrap = false, alignment = TextAnchor.MiddleRight };
-            _titleStyle = new GUIStyle(skin.box) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
-            _textStyle = new GUIStyle(skin.label) { wordWrap = false };
-            // The skin does not stretch labels, which made wrapped text break long before the window edge.
-            _noteStyle = new GUIStyle(skin.label) { wordWrap = true, stretchWidth = true };
+            if (_skin != null) return;
+            _skin = new ObservatorySkin(HighLogic.Skin);
+            _drawWindow = DrawWindow;
+            _smallStyle = null;
+            _tabStale = true;
+            var label = _skin.Skin.label;
+            _textStyle = new GUIStyle(label) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
+            _noteStyle = new GUIStyle(label) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+            _titleStyle = new GUIStyle(_textStyle) { fontStyle = FontStyle.Bold };
+            _nameStyle = new GUIStyle(_textStyle) { clipping = TextClipping.Clip };
+            _infoStyle = new GUIStyle(_nameStyle) { fontSize = 12 };
+            // The faint-companions note is a short row: no vertical padding to cut its letters.
+            _infoStyle.padding = new RectOffset(_infoStyle.padding.left, _infoStyle.padding.right, 0, 0);
+            _infoStyle.normal.textColor = ObservatorySkin.SecondaryText;
+            _rightStyle = new GUIStyle(_infoStyle) { alignment = TextAnchor.MiddleRight };
+            _warningStyle = Coloured(_textStyle, ObservatorySkin.Warning);
+            _activityStyle = Coloured(_textStyle, ObservatorySkin.Activity);
+            _secondaryStyle = Coloured(_textStyle, ObservatorySkin.SecondaryText);
+            _secondaryNoteStyle = Coloured(_noteStyle, ObservatorySkin.SecondaryText);
+            _italicStyle = new GUIStyle(_secondaryNoteStyle) { fontStyle = FontStyle.Italic };
+            _headingStyle = new GUIStyle(_titleStyle) { fontSize = 16 };
+            _sectionStyle = new GUIStyle(_titleStyle);
+            _tabStyle = new GUIStyle(_secondaryStyle) { alignment = TextAnchor.MiddleLeft };
+            _tabStyle.hover.textColor = ObservatorySkin.Text;
+            _tabActiveStyle = new GUIStyle(_textStyle);
+            for (var i = 0; i < _stateStyles.Length; i++)
+            {
+                _stateStyles[i] = new GUIStyle(_textStyle) { alignment = TextAnchor.MiddleRight };
+                _stateStyles[i].normal.textColor = ObservatorySkin.StateColor((DiscoveryState)i);
+            }
+            ApplyFonts();
+        }
+
+        // Michroma for headings, Nunito for the small dim texts; the rest keeps the skin's Saira.
+        private void ApplyFonts()
+        {
+            ObservatoryFonts.Use(_titleStyle, ObservatoryFonts.Bold);
+            ObservatoryFonts.Use(_headingStyle, ObservatoryFonts.Title, 14);
+            ObservatoryFonts.Use(_sectionStyle, ObservatoryFonts.Title, 13);
+            foreach (var style in new[] { _infoStyle, _rightStyle, _secondaryStyle, _secondaryNoteStyle, _italicStyle })
+                ObservatoryFonts.Use(style, ObservatoryFonts.Small);
+            // The tabs are copies of a dim style but are not small print.
+            ObservatoryFonts.Use(_tabStyle, ObservatoryFonts.Text);
+        }
+
+        private static GUIStyle Coloured(GUIStyle basis, Color color)
+        {
+            var style = new GUIStyle(basis);
+            style.normal.textColor = color;
+            return style;
+        }
+
+        /// <summary>A line across the window between two sections; returns where the next one starts.</summary>
+        private float Divider(float y)
+        {
+            y += SectionGap;
+            if (Event.current.type == EventType.Repaint)
+                Fill(new Rect(1f, y, WindowWidth - 2f, 1f), _skin.Pixel, ObservatorySkin.Separator);
+            return y + 1f + SectionGap;
+        }
+
+        /// <summary>One line of text.</summary>
+        private void Line(Rect rect, string text, GUIStyle style)
+        {
+            GUI.Label(rect, text, style);
+            Measure(rect, text, style);
+        }
+
+        /// <summary>A wrapped text; returns the height it takes.</summary>
+        private float Wrapped(float x, float y, float width, string text, GUIStyle style)
+        {
+            var height = HeightFor(text, style, width);
+            var rect = new Rect(x, y, width, height);
+            GUI.Label(rect, text, style);
+            Measure(rect, text, style);
+            return height;
+        }
+
+        private float HeightFor(string text, GUIStyle style, float width)
+        {
+            _scratch.text = text;
+            return style.CalcHeight(_scratch, width);
+        }
+
+        private float WidthFor(string text, GUIStyle style)
+        {
+            _scratch.text = text;
+            return style.CalcSize(_scratch).x;
         }
 
         private void DrawWindow(int id)
@@ -617,178 +774,216 @@ namespace Skywatch.Observatory
             // The confirmation dialog is drawn by another UI system: keep clicks on it from reaching this window.
             var wasEnabled = GUI.enabled;
             if (LevelUpgrade.Confirming) GUI.enabled = false;
-            // Everything but Close scrolls, so Close stays reachable at any UI scale or screen size.
-            _bodyScroll = GUILayout.BeginScrollView(_bodyScroll);
+
+            var close = new Rect((WindowWidth - CloseButtonWidth) / 2f, _windowRect.height - ButtonHeight - SectionGap,
+                CloseButtonWidth, ButtonHeight);
+            var bottom = close.y - 2f * SectionGap - 1f;
+            if (Event.current.type == EventType.Repaint)
+                Fill(new Rect(1f, TitleHeight, WindowWidth - 2f, 1f), _skin.Pixel, ObservatorySkin.Separator);
+            var y = TitleHeight + SectionGap;
             if (_discoveryOff)
             {
-                GUILayout.Label(ObservatoryText.DiscoveryOff, _noteStyle);
-                Measure(ObservatoryText.DiscoveryOff, _noteStyle);
-            }
-            else DrawPanel();
-
-            _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.Height(WindowHeight * 0.38f));
-            if (_rows.Count == 0)
-            {
-                GUILayout.Label(ObservatoryText.NoBodiesKnown, _noteStyle);
-                Measure(ObservatoryText.NoBodiesKnown, _noteStyle);
-            }
-            for (var i = 0; i < _rows.Count; i++)
-            {
-                var row = _rows[i];
-                var isSelected = row.BodyName == _selected;
-                // Indent in pixels (spaces have no fixed width in the skin's font) and keep the state in its own
-                // fixed-width column, so names line up per depth and states line up across rows.
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(row.Depth * IndentPerDepth);
-                var clicked = GUILayout.Toggle(isSelected, row.Label, _rowStyle, GUILayout.ExpandWidth(true)) != isSelected;
-                Measure(row.Label, _rowStyle);
-                if (row.MagnitudeText.Length > 0)
-                {
-                    clicked |= GUILayout.Toggle(isSelected, row.MagnitudeText, _stateStyle, GUILayout.Width(MagnitudeColumnWidth)) != isSelected;
-                    Measure(row.MagnitudeText, _stateStyle);
-                }
-                clicked |= GUILayout.Toggle(isSelected, row.StateText, _stateStyle, GUILayout.Width(StateColumnWidth)) != isSelected;
-                Measure(row.StateText, _stateStyle);
-                GUILayout.EndHorizontal();
-                if (clicked)
-                {
-                    _selected = isSelected ? null : row.BodyName;
-                    _nextPanel = 0f;
-                }
-            }
-            GUILayout.EndScrollView();
-
-            GUILayout.Space(6f);
-            var selected = _selected != null ? FindRow(_selected) : null;
-            if (selected == null)
-            {
-                if (_rows.Count > 0)
-                {
-                    GUILayout.Label(ObservatoryText.SelectHint, _noteStyle);
-                    Measure(ObservatoryText.SelectHint, _noteStyle);
-                }
+                y += Wrapped(Padding, y, ContentWidth, ObservatoryText.DiscoveryOff, _noteStyle);
+                y = Divider(y);
+                DrawColumns(y, bottom - y);
             }
             else
             {
-                DrawDetails(selected);
+                y = DrawHeader(y + HeaderAir) + HeaderAir;
+                y = DrawBand(y);
+                y = DrawSummary(y);
+                y = Divider(y);
+                var tabs = 2f * SectionGap + 1f + ButtonHeight + Gap + LogMinHeight;
+                var columns = Mathf.Clamp(bottom - y - tabs, ColumnsMinHeight, ColumnsMaxHeight);
+                DrawColumns(y, columns);
+                y = Divider(y + columns);
+                DrawTabs(y, bottom);
             }
 
-            if (!_discoveryOff)
-            {
-                GUILayout.Space(6f);
-                GUILayout.BeginHorizontal();
-                _showLog = GUILayout.Toggle(_showLog, ObservatoryText.ObservationLog, GUI.skin.button,
-                    GUILayout.Width(ToggleButtonWidth));
-                GUILayout.FlexibleSpace();
-                _showHow = GUILayout.Toggle(_showHow, ObservatoryText.HowItWorks, GUI.skin.button,
-                    GUILayout.Width(ToggleButtonWidth));
-                GUILayout.EndHorizontal();
-                if (_showLog)
-                {
-                    _logScroll = GUILayout.BeginScrollView(_logScroll, GUILayout.Height(WindowHeight * 0.25f));
-                    if (_logLines.Count == 0)
-                    {
-                        GUILayout.Label(ObservatoryText.NoReports, _noteStyle);
-                        Measure(ObservatoryText.NoReports, _noteStyle);
-                    }
-                    for (var i = 0; i < _logLines.Count; i++)
-                    {
-                        GUILayout.BeginHorizontal();
-                        if (_logIndented[i]) GUILayout.Space(IndentPerDepth);
-                        GUILayout.Label(_logLines[i], _noteStyle);
-                        Measure(_logLines[i], _noteStyle);
-                        GUILayout.EndHorizontal();
-                    }
-                    GUILayout.EndScrollView();
-                }
-                if (_showHow)
-                {
-                    for (var i = 0; i < ObservatoryText.HowItWorksLines.Length; i++)
-                    {
-                        GUILayout.Label(ObservatoryText.HowItWorksLines[i], _noteStyle);
-                        Measure(ObservatoryText.HowItWorksLines[i], _noteStyle);
-                    }
-                }
-            }
-
-            GUILayout.EndScrollView();
-            GUILayout.BeginHorizontal();
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button(ObservatoryText.Close, GUILayout.Width(CloseButtonWidth))) Close();
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
+            Divider(bottom);
+            if (GUI.Button(close, ObservatoryText.Close)) Close();
+            DrawTooltip();
             GUI.enabled = wasEnabled;
             GUI.DragWindow();
         }
 
-        private void DrawUpgrade()
+        private float DrawHeader(float y)
         {
+            var right = Padding + ContentWidth;
+            var textRight = right;
+            if (_upgradeReason != null)
+            {
+                var style = _upgradeLabel != null ? _warningStyle : _secondaryStyle;
+                var width = WidthFor(_upgradeReason, style);
+                Line(new Rect(textRight - width, y, width, ButtonHeight), _upgradeReason, style);
+                textRight -= width + Gap;
+            }
             if (_upgradeLabel != null)
             {
-                GUILayout.BeginHorizontal();
-                var enabled = GUI.enabled;
-                GUI.enabled = enabled && _upgradeReason == null;
-                if (GUILayout.Button(_upgradeLabel, GUILayout.Width(SurveyButtonWidth)))
+                var width = WidthFor(_upgradeButton.text, _skin.Skin.button) + 12f;
+                var button = new Rect(textRight - width, y, width, ButtonHeight);
+                if (GUI.Button(button, _upgradeButton, _upgradeReason == null ? _skin.Skin.button : _skin.Disabled) &&
+                    _upgradeReason == null)
                 {
                     LevelUpgrade.Request();
                     _nextPanel = 0f;
                 }
-                GUI.enabled = enabled;
-                var note = _upgradeReason == null ? _upgradeDetail : _upgradeDetail + "  ·  " + _upgradeReason;
-                GUILayout.Label(note, _noteStyle, GUILayout.ExpandWidth(true));
-                Measure(note, _noteStyle);
-                GUILayout.EndHorizontal();
             }
-            else if (_upgradeReason != null)
+            if (_levelText != null)
             {
-                GUILayout.Label(_upgradeReason, _noteStyle);
-                Measure(_upgradeReason, _noteStyle);
+                var width = WidthFor(_levelText, _titleStyle);
+                Line(new Rect(Padding, y, width, ButtonHeight), _levelText, _titleStyle);
+                Line(new Rect(Padding + width + Gap, y, WidthFor(_statsText, _secondaryStyle), ButtonHeight), _statsText,
+                    _secondaryStyle);
             }
+            y += ButtonHeight + Gap;
+
+            if (_activityText == null) return y;
+            if (Event.current.type == EventType.Repaint)
+                Fill(new Rect(Padding, y + 9f, 7f, 7f), _skin.Disc, ObservatorySkin.Activity);
+            var titleWidth = WidthFor(_activityTitle, _activityStyle);
+            var x = Padding + 13f;
+            Line(new Rect(x, y, titleWidth, ButtonHeight), _activityTitle, _activityStyle);
+            Line(new Rect(x + titleWidth + Gap, y, WidthFor(_activityRest, _secondaryStyle), ButtonHeight), _activityRest,
+                _secondaryStyle);
+            if (GUI.Button(new Rect(right - CancelButtonWidth, y, CancelButtonWidth, ButtonHeight), ObservatoryText.Cancel) &&
+                ActivityController.Instance != null)
+            {
+                ActivityController.Instance.Cancel(_runningActivity);
+                _nextPanel = 0f;
+            }
+            return y + ButtonHeight + Gap;
         }
 
-        private void DrawPanel()
+        private void DrawColumns(float y, float height)
         {
-            for (var i = 0; i < _panelLines.Count; i++)
+            var catalog = new Rect(Padding - 6f, y, CatalogWidth, height);
+            var divider = catalog.xMax + 8f;
+            if (Event.current.type == EventType.Repaint)
             {
-                GUILayout.Label(_panelLines[i], _textStyle);
-                Measure(_panelLines[i], _textStyle);
+                // From the line above the columns to the line under them.
+                Fill(new Rect(divider, y - SectionGap, 1f, height + 2f * SectionGap), _skin.Pixel,
+                    ObservatorySkin.Separator);
             }
-            DrawUpgrade();
-
-            if (_activityText != null)
-            {
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(_activityText, _noteStyle, GUILayout.ExpandWidth(true));
-                Measure(_activityText, _noteStyle);
-                if (GUILayout.Button(ObservatoryText.Cancel, GUILayout.Width(70f)) && ActivityController.Instance != null)
-                {
-                    ActivityController.Instance.Cancel(_runningActivity);
-                    _nextPanel = 0f;
-                }
-                GUILayout.EndHorizontal();
-            }
-            if (_surveyLabel != null)
-            {
-                // Button with its cost and duration (or why it is disabled) beside it.
-                GUILayout.BeginHorizontal();
-                var enabled = GUI.enabled;
-                GUI.enabled = _surveyReason == null;
-                if (GUILayout.Button(_surveyLabel, GUILayout.Width(SurveyButtonWidth)) && ActivityController.Instance != null)
-                {
-                    ActivityController.Instance.StartSurvey();
-                    _nextPanel = 0f;
-                }
-                GUI.enabled = enabled;
-                GUILayout.Label(_surveyReason ?? _surveyDetail, _noteStyle, GUILayout.ExpandWidth(true));
-                Measure(_surveyReason ?? _surveyDetail, _noteStyle);
-                GUILayout.EndHorizontal();
-            }
-            else if (_surveyReason != null && _activityText == null)
-            {
-                GUILayout.Label(_surveyReason, _noteStyle);
-                Measure(_surveyReason, _noteStyle);
-            }
-            GUILayout.Space(4f);
+            DrawCatalog(catalog);
+            var details = new Rect(divider + 12f, y, Padding + ContentWidth - divider - 12f, height);
+            DrawDetails(details, _selected != null ? FindRow(_selected) : null);
         }
+
+        private void DrawCatalog(Rect area)
+        {
+            _catalogRect = area;
+            if (_rows.Count == 0)
+            {
+                Wrapped(area.x + 6f, area.y, area.width - 12f, ObservatoryText.NoBodiesKnown, _noteStyle);
+                return;
+            }
+
+            var total = _rows.Count * RowHeight;
+            var width = total > area.height ? area.width - ScrollbarSpace : area.width;
+            _scroll = BeginVerticalScroll(area, _scroll, new Rect(0f, 0f, width, total));
+            for (var i = 0; i < _rows.Count; i++) DrawRow(_rows[i], i * RowHeight, width);
+            GUI.EndScrollView();
+        }
+
+        private void DrawRow(Row row, float y, float width)
+        {
+            var rect = new Rect(0f, y, width, RowHeight - 1f);
+            var selected = row.BodyName == _selected;
+            if (GUI.Button(rect, GUIContent.none, selected ? _skin.RowSelected : _skin.Row))
+            {
+                _selected = selected ? null : row.BodyName;
+                _nextPanel = 0f;
+            }
+
+            var x = 8f + row.Depth * IndentPerDepth;
+            if (Event.current.type == EventType.Repaint) DrawMarker(row, x + MarkerSize / 2f, rect.center.y);
+            x += MarkerSize + 8f;
+            var state = new Rect(width - StateColumnWidth - 8f, y, StateColumnWidth, rect.height);
+            var name = new Rect(x, y, Mathf.Min(WidthFor(row.Label, _nameStyle), state.x - x), rect.height);
+            Line(name, row.Label, _nameStyle);
+            if (row.Info.Length > 0)
+                Line(new Rect(name.xMax + 4f, y, state.x - name.xMax - 4f, rect.height), row.Info, _infoStyle);
+            Line(state, row.StateText, _stateStyles[(int)row.VisibleState]);
+        }
+
+        /// <summary>The body's mark, as on the sky band: hollow while only its orbit is known.</summary>
+        private void DrawMarker(Row row, float x, float y)
+        {
+            if (row.Companions) Fill(Around(x, y, MarkerSize + 7f), _skin.Halo, row.Color);
+            var hollow = row.VisibleState == DiscoveryState.Resolved && row.Role != BodyRole.Star;
+            Fill(Around(x, y, MarkerSize), hollow ? _skin.Ring : _skin.Disc, row.Color);
+        }
+
+        private float ScrollbarSpace
+        {
+            get
+            {
+                var bar = _skin.Skin.verticalScrollbar;
+                return bar.fixedWidth + bar.margin.left + bar.margin.right + 2f;
+            }
+        }
+
+        private Vector2 BeginVerticalScroll(Rect area, Vector2 scroll, Rect content) =>
+            GUI.BeginScrollView(area, scroll, content, false, false, GUIStyle.none, _skin.Skin.verticalScrollbar);
+
+        /// <summary>A tab: its name, underlined when chosen.</summary>
+        private bool Tab(ref float x, float y, string label, bool active)
+        {
+            var style = active ? _tabActiveStyle : _tabStyle;
+            var rect = new Rect(x, y, WidthFor(label, style), ButtonHeight - 4f);
+            x = rect.xMax + 2f * Gap;
+            if (active && Event.current.type == EventType.Repaint)
+                Fill(new Rect(rect.x, rect.yMax + 1f, rect.width, 2f), _skin.Pixel, ObservatorySkin.SelectedBorder);
+            return GUI.Button(rect, label, style) && !active;
+        }
+
+        private void DrawTabs(float y, float bottom)
+        {
+            var x = Padding;
+            if (Tab(ref x, y, ObservatoryText.ObservationLog, !_showHow)) ShowSections(true, false);
+            if (Tab(ref x, y, ObservatoryText.HowItWorks, _showHow)) ShowSections(false, true);
+            y += ButtonHeight + Gap;
+
+            var area = new Rect(Padding, y, ContentWidth, Mathf.Max(0f, bottom - y));
+            var lines = _showHow ? _howLines : _logLines;
+            if (lines.Count == 0)
+            {
+                if (!_showHow) Wrapped(area.x, area.y, area.width, ObservatoryText.NoReports, _secondaryNoteStyle);
+                return;
+            }
+
+            var width = area.width - ScrollbarSpace;
+            if (_tabStale || _tabMeasuredHow != _showHow || _tabHeights.Count != lines.Count)
+            {
+                _tabStale = false;
+                _tabMeasuredHow = _showHow;
+                _tabHeights.Clear();
+                _tabHeight = 0f;
+                for (var i = 0; i < lines.Count; i++)
+                {
+                    var height = HeightFor(lines[i], _noteStyle, width - IndentOf(i));
+                    _tabHeights.Add(height);
+                    _tabHeight += SpaceBefore(i) + height + 2f;
+                }
+            }
+
+            _logScroll = BeginVerticalScroll(area, _logScroll, new Rect(0f, 0f, width, _tabHeight));
+            var top = 0f;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                top += SpaceBefore(i);
+                var rect = new Rect(IndentOf(i), top, width - IndentOf(i), _tabHeights[i]);
+                GUI.Label(rect, lines[i], _noteStyle);
+                Measure(rect, lines[i], _noteStyle);
+                top += _tabHeights[i] + 2f;
+            }
+            GUI.EndScrollView();
+        }
+
+        // A blank line before each log entry after the first (an entry starts with its unindented header).
+        private float SpaceBefore(int line) => !_showHow && line > 0 && !_logIndented[line] ? LineHeight : 0f;
+
+        private float IndentOf(int line) => !_showHow && _logIndented[line] ? IndentPerDepth : 0f;
     }
 }

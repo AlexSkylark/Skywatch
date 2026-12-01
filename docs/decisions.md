@@ -731,3 +731,140 @@ In Career the difficulty's funds penalty multiplier and the currency query (stra
 before strategies, since it applies them itself. In Science mode the science price is not multiplied by the funds penalty:
 stock prices no building in science. The game is saved after a purchase, as stock does after an upgrade.
 
+
+## 2026-11-30 — Sky vectors are converted to the game's inertial frame
+The layer converts difference vectors with `Planetarium.Zup.LocalToWorld(delta.xzy)`; the ecliptic normal is the home
+planet's `OrbitFrame.Z` and the zero is the +x axis the longitudes of the ascending node are measured from.
+**Why:** the game's world axes turn with the home world and are frozen at a different angle in each scene and session,
+so sectors computed in them would move between scenes and saves.
+
+## 2026-11-30 — Balancing: measured values, adopted numbers (provisional)
+`autotest.sh balance`, stock, 10 home years, 100 start dates per strategy and level. In-space-high science values:
+Moho 7, Eve 5, Gilly 6, Duna 5, Ike 5, Dres 6, Jool 6, Laythe/Vall/Tylo/Bop/Pol 8, Eeloo 10 (home moons: 2 and 2.5).
+Tracking Station: 150,000 (level 2) and 563,000 funds (level 3). Best magnitudes: Eve −3.65, Moho −1.24, Duna 0.67,
+Jool 1.55, Ike 2.62, Gilly 4.99, Dres 6.44, Tylo 6.55, Laythe 6.94, Vall 8.05, Eeloo 8.91, Bop 11.37, Pol 12.21.
+
+With reaches 1 / 4 / 8 and science prices 100 / 400, E2 failed at both levels and H at level 3. Adopted: reaches
+**1 / 4.5 / 8.8** and science prices **100 / 250**; every target passes (E2: informed 12.7 against 48.2 surveys at level
+2, 14.4 against 42.8 at level 3; E3: 98% at both). Funds prices unchanged. **These numbers are provisional:** Alex
+wants rounder ones, to be revisited (shifting `theta0Arcseconds` moves every magnitude by a constant). E5 holds with
+little margin (Eeloo 8.91 against 8.8). The window shows a reach with one decimal when it has one.
+
+Two readings of the spec were fixed in the measurement, without changing targets: a level "opens" a body only if it can
+search for it (outside the home system that needs sectors), and the informed player also follows the faint companions
+of bodies already known when it starts. "Found nothing" (the informed player's skip rule) means no discovery and no
+hint.
+
+## 2026-11-30 — Sky choices not fixed by the spec
+- Strip colours are the full-brightness colour of a body's map icon (`OrbitRendererData`, read by reflection), not the
+  half-bright orbit line, and dark colours are lightened: they have to read on the dark window.
+- A button that cannot be used has its own opaque grey style instead of the game's translucent disabled look.
+- The Observe report's "Around it" line uses the reach the observation started with and the positions at its end, like
+  surveys.
+
+## 2026-11-30 — Observatory window layout: compact header, sky band, two columns
+One-line header (level, reach, speed, capacity, upgrade on the right). The sky strip is one continuous night-sky
+band (fixed starfield, ecliptic line, longitude ticks, 8 sectors with thin dividers), with the star drawn at its
+exact longitude and a thin dashed opposition line at exactly 180° from it, labeled at the top; the legend sentence
+goes to "How it works". One summary line for the selected sector with its Survey button. Catalog and details side
+by side; the log below takes the remaining height and is the only scrolling area besides a long catalog. The eyepiece
+stays, compact (about 60 px), in the details column beside the text lines. States
+are colored (Resolved amber, Surveyed blue, Characterized green) and always keep their word.
+**Why:** the first layout spent most of its height on empty sector cards, a full-width eyepiece box and stacked
+sections, with a scroll nested inside another. Exact positions for the star and opposition let the player read
+the sky (outer planets near the line are closest) and show it moving over days. The starfield is decoration only:
+fixed, dimmer and smaller than any body marker, so it never hints at a hidden body.
+
+## 2026-11-30 — Observatory window drawing choices
+- The window is placed with explicit rectangles (`GUI.Window`, no `GUILayout`): no outer scroll, sizes known on every
+  event, no layout options allocated per frame.
+- The sky background (gradient, starfield, ecliptic, dividers) is one texture generated per size in screen pixels; only
+  the selection, tints, opposition line and marks are drawn over it.
+- Sections are separated by thin lines with space around them; the columns have no boxes and the tabs are underlined
+  names. The home world's chip is as tall as the sky band.
+- Buttons carry the short price ("Observe · 1,000 · 6 d"), with the full sentence as tooltip; on the summary line the
+  short price or the reason sits beside the button. Catalog and magnitude lines use short forms ("mag 0", "Y1 D104").
+  Report texts are unchanged.
+- Colliding names take the first free row of two (below and above the ecliptic), the selected sector first; this
+  replaces "only the selected sector's colliding names are drawn".
+
+## 2026-11-30 — The surroundings are surveyed from the home planet; the band follows time warp
+- **Survey the surroundings** is only in the details of the home planet, the one body with surroundings seen from the
+  KSC; the summary line keeps the button for sectors only. The home chip, and opening the window, select that planet.
+- The band's positions are refreshed up to five times a second once an hour of game time has passed. Only positions:
+  faint companions, hints and colours keep the daily refresh.
+- A level without sectors shows the band greyed and faded. Log entries are separated by a blank line.
+**Why:** one place per action; at high warp a refresh every few seconds made bodies jump across the band.
+
+## 2026-11-30 — "Survey its sector" answers the faint companions
+In the body details the button is offered only for a body marked with faint companions, right under that line. Any sector
+can still be surveyed from the sky band.
+**Why:** beside the band's own survey button it read as a duplicate; next to the hint it says what to do about it.
+
+## 2026-11-30 — Companions in the details: three sentences, and surveys only when there is something to find
+Under a body: "Faint companions: …" with the survey button; "Faint traces near it: something may be there, but seeing it
+will need a better instrument." without one; or "No companions seen." **Survey the surroundings** is offered only when
+some body of the home system has companions. The traces sign already existed in Core and in the Observe report; the
+window now shows it.
+**Why:** without companions a survey can confirm no moon of that body, so the button only sold "nothing new". The traces
+line tells the player a better instrument is worth it without naming or counting anything. "No companions seen with this
+instrument" read as a promise that an upgrade would show some.
+
+## 2026-11-30 — No home chip: the home planet's details have the surroundings view
+The sky band takes the whole width and is about sectors only; no sector is selected on opening. The home planet's details
+are like any planet's: companions, the box with its moons, survey and the history of the surroundings. Seen from on it,
+the moons are drawn from above, each in its real direction on a ring in order of distance (the radius means nothing else).
+In a planet pack whose home world is a moon, the home planet is seen from outside, as other planets. In the box, names sit
+next to their moons in the moon's colour, and the outermost moon uses 85% of the width instead of 45%. Seen from outside, the box is schematic (distances are the
+map's business): each moon has its own orbit, drawn as a ring seen at an angle in a darker shade of the moon's colour, in orbit order; one or two moons keep the
+side they are on; three or more are spread all around, each a golden angle past the one inside it, so every name has
+room, and the side is then not shown. The box is 170 high for it, shrinking to 130 when the details under it need the room. Spread without orbit lines, many moons read as scattered dots. A body without
+companions says "No more companions seen." when some of its moons are known, "No companions seen." otherwise.
+This replaces the home cell and chip of the entries above.
+**Why:** the chip was a second way into what the catalog already had. At 45% several moons piled up on their planet, and
+names in rows were hard to match with their dots. "No more" tells a planet with found moons from one without any seen,
+using only what the player knows.
+
+## 2026-11-30 — The window stays under the game's top bar
+Its height and position leave the bar with funds, reputation and science free; the Observation log takes the loss.
+
+## 2026-11-30 — v0.1 lets level 3 discover every stock body (provisional reaches 1 / 6 / 12.8)
+v0.1 is the first public release and must match ResearchBodies, where everything could be found. The level 3 reach goes
+from 8.8 to **12.8**: measured over 10 home years, Eeloo and Bop are then always within reach and Pol, the faintest
+(12.21 to 13.51), 35% of the time, never out of reach for more than 361 days (one home year is 426). Level 2 goes from 4.5
+to **6** so the steps stay even: it opens Moho, Eve, Duna and Jool always, Ike 64% and Gilly 12% of the time, and Dres,
+Tylo and Laythe fall within the faint-signal window, announcing level 3. Target E5 of the slice 3 spec ("Eeloo, Bop and
+Pol never within reach") is replaced for v0.1 by "every stock body within reach at level 3 at least once per home year".
+Prices unchanged; the balancing run is repeated with the new numbers. Adjusts "Balancing: measured values, adopted numbers
+(provisional)" (2026-11-30), which is left as written.
+**Why:** parity with ResearchBodies matters more for the first release than keeping work for telescopes that do not exist
+yet. 12.8 keeps timing meaningful at level 3 (Pol near Jool's best, about 50% chance at the limit) where 13.5 would make
+everything permanent and 12.5 would leave Pol out of reach for up to five years. A magnitude-13 limit is a modest real
+ground telescope. v0.2 decides whether level 3 goes back below Eeloo, Bop and Pol (saved states never go down, but players
+would need telescopes for what they had not found) or keeps its reach and gives telescopes other roles.
+
+## 2026-11-30 — Window palette: muted dark blue-green
+Only the base colours change: dark slate-teal surfaces and lines, off-white text and a soft cyan for selection and
+activity, low in saturation, in the manner of editor themes such as Dracula. The coded colours stay: bodies (from the
+game), discovery states and warnings. The window's corners are rounder (14) than those inside it (6).
+**Why:** the neutral greys read as flat.
+
+## 2026-11-30 — Window fonts: Saira, Michroma and Nunito, shipped in an AssetBundle
+Saira for ordinary text (bold for the level and the sector), Michroma for the title, "Sky seen from" and the body name,
+Nunito for small dim text. Unity loads fonts only from an AssetBundle here: `tools/build-fonts.sh` builds
+`GameData/Skywatch/Fonts/skywatch-fonts` (versioned) from `tools/fonts` with Unity 2019.4.18f1. All three are under the
+SIL Open Font License, with no reserved names; their licences ship beside the bundle. The Saira and Nunito files are
+fixed weights taken from the variable fonts, and Saira's line height is brought from 1.57 to 1.25 em to fit the rows. Without the bundle the window keeps the game's font.
+**Why:** a look of its own that stays legible. The bundle is built for Windows; Linux and macOS are not verified.
+
+## 2026-11-30 — Moon marks in rows; the sector line is the band's footer
+Moon marks on the band go under their planet in rows of two or three (one alone only when there is only one), up to six
+before "+N"; the band is 10 px taller for the second row and the planet's name goes under the moons. The band's title
+stands a little off it, and the selected sector's line sits close under it.
+**Why:** a single row ran into the neighbouring marks, and the sector line read as a section of its own.
+
+## 2026-11-30 — Darker title and footer bars
+The window's title and Close bars are darker than its body and nearly opaque; the body is a little more transparent than
+before (alpha 224 against 247 for the bars). Both are part of the window's texture.
+**Why:** the bars frame the content while the scene shows through a bit more.
+

@@ -11,7 +11,7 @@ namespace Skywatch.Dev.SelfTests
     /// Running activities are consistent: at most one per instrument and per target body, end not before start, every
     /// instrument exists, none is past its end (the controller completes a due activity on the next frame; the checks run
     /// later), and every observation or study targets an existing body still in its source stage (otherwise it should
-    /// have been stopped).
+    /// have been stopped), and every sector survey names a sector 1 to 8 with a capability that surveys sectors.
     /// </summary>
     internal sealed class ObservatoryActivityValidTest : ISelfTest
     {
@@ -37,6 +37,16 @@ namespace Skywatch.Dev.SelfTests
                     if (!targets.Add(activity.TargetBody)) problems.Add($"{activity.TargetBody} is the target of two activities");
                     if (ActivityRules.IsStopped(activity, SkywatchScenario.Instance.Ledger))
                         problems.Add($"activity {activity.Number} should have been stopped ({activity.TargetBody})");
+                }
+                if (activity.Kind == ActivityKinds.SurveySector)
+                {
+                    if (!Core.Sectors.SectorKeys.ParseRegion(activity.Region).HasValue)
+                        problems.Add($"activity {activity.Number} surveys invalid sector '{activity.Region}'");
+                    foreach (var instrument in activity.Instruments)
+                    {
+                        if (!instrument.Capability.Supports(Core.Observation.ObservationTypes.SectorSurvey))
+                            problems.Add($"activity {activity.Number} surveys a sector with an instrument that cannot");
+                    }
                 }
                 foreach (var instrument in activity.Instruments)
                 {

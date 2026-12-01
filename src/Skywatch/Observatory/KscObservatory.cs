@@ -30,7 +30,8 @@ namespace Skywatch.Observatory
             get
             {
                 var level = _settings.Level(_level);
-                return new ObservationCapability(level.Reach, level.Speed, level.Capacity, ObservationTypes.All);
+                var types = level.Sectors ? ObservationTypes.All : ObservationTypes.All & ~ObservationTypes.SectorSurvey;
+                return new ObservationCapability(level.Reach, level.Speed, level.Capacity, types);
             }
         }
 

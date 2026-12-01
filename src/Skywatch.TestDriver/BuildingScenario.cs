@@ -269,7 +269,7 @@ namespace Skywatch.TestDriver
             yield return test.Screenshot("menu");
             menu.PreviewNextLevel(true);
             yield return Pause(0.5f);
-            test.Check(menu.levelStatsText.text.Contains("Reach: magnitude 4") &&
+            test.Check(menu.levelStatsText.text.Contains("Reach: magnitude 4.5") &&
                        menu.levelStatsText.text.Contains("Observation speed: 150%"), "hover shows what level 2 changes");
             yield return test.Screenshot("menu-preview");
             menu.PreviewNextLevel(false);
@@ -291,7 +291,7 @@ namespace Skywatch.TestDriver
             yield return Pause(1.5f);
             test.Check(Near(funds - Funds, 75000), $"75,000 funds charged: {funds - Funds:0}");
             test.Check(Observatory.Level == 2, "level 2");
-            test.Check(Near(KscObservatory.Current().Capability.Reach, 4), "reach 4");
+            test.Check(Near(KscObservatory.Current().Capability.Reach, 4.5), "reach 4.5");
             CheckBuilding(test, 2);
             test.Check(InputLockManager.GetControlLock("SkywatchUpgradeConfirm") == ControlTypes.None, "no lock left");
             RunSelfTests();

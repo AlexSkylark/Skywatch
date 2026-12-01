@@ -84,7 +84,8 @@ namespace Skywatch.Core.Tests
             var first = Decide(GameModeKind.Career, 1, 1e9, 500).Changes;
             var second = Decide(GameModeKind.Career, 2, 1e9, 900).Changes;
 
-            Assert.Equal(new[] { LevelFeature.Reach, LevelFeature.Capacity }, first.Select(c => c.Feature));
+            Assert.Equal(new[] { LevelFeature.Reach, LevelFeature.Capacity, LevelFeature.Sectors },
+                first.Select(c => c.Feature));
             Assert.Equal(6, first[0].To);
             Assert.Equal(new[] { LevelFeature.Reach, LevelFeature.Capacity, LevelFeature.Speed },
                 second.Select(c => c.Feature));

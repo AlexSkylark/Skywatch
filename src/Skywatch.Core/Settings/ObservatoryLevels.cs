@@ -12,8 +12,9 @@ namespace Skywatch.Core.Settings
         public const string PlaceholderModel = "placeholder";
 
         public LevelSettings(double reach, double speed, int capacity, double surveyCost, double upgradeFunds = 0,
-            double upgradeScience = 0, string model = PlaceholderModel, double modelScale = 1)
+            double upgradeScience = 0, string model = PlaceholderModel, double modelScale = 1, bool sectors = false)
         {
+            Sectors = sectors;
             Reach = reach;
             Speed = speed;
             Capacity = capacity;
@@ -39,6 +40,9 @@ namespace Skywatch.Core.Settings
 
         public string Model { get; }
         public double ModelScale { get; }
+
+        /// <summary>The level surveys the sky in sectors.</summary>
+        public bool Sectors { get; }
     }
 
     /// <summary>
@@ -48,13 +52,15 @@ namespace Skywatch.Core.Settings
     internal static class ObservatoryLevels
     {
         private static readonly string[] Keys =
-            { "reach", "speed", "capacity", "surveyCost", "upgradeFunds", "upgradeScience", "model", "modelScale" };
+        {
+            "reach", "speed", "capacity", "surveyCost", "upgradeFunds", "upgradeScience", "model", "modelScale", "sectors",
+        };
 
         private static LevelSettings[] Defaults() => new[]
         {
             new LevelSettings(1, 1.0, 1, 1000, 0, 0, LevelSettings.PlaceholderModel, 0.8),
-            new LevelSettings(4, 1.5, 2, 1500, 75000, 100, LevelSettings.PlaceholderModel, 1.0),
-            new LevelSettings(8, 2.0, 3, 2000, 300000, 400, LevelSettings.PlaceholderModel, 1.2),
+            new LevelSettings(4.5, 1.5, 2, 1500, 75000, 100, LevelSettings.PlaceholderModel, 1.0, true),
+            new LevelSettings(8.8, 2.0, 3, 2000, 300000, 250, LevelSettings.PlaceholderModel, 1.2, true),
         };
 
         public static LevelSettings[] Load(IList<DataNode> nodes, IList<string> warnings)
@@ -97,9 +103,11 @@ namespace Skywatch.Core.Settings
             var model = reader.Model("model", fallback?.Model);
             var scale = reader.Number("modelScale", fallback?.ModelScale, 0.1, 10);
 
+            var sectors = reader.OptionalFlag("sectors", fallback?.Sectors ?? false);
+
             return reader.Failed
                 ? null
-                : new LevelSettings(reach, speed, capacity, surveyCost, funds, science, model, scale);
+                : new LevelSettings(reach, speed, capacity, surveyCost, funds, science, model, scale, sectors);
         }
 
         private static bool IsModelReference(string text) =>
@@ -148,6 +156,16 @@ namespace Skywatch.Core.Settings
                 var text = _node.Get(key);
                 if (IsModelReference(text)) return text;
                 Reject(key, text, fallback);
+                return fallback;
+            }
+
+            /// <summary>A missing flag keeps its default without a warning.</summary>
+            public bool OptionalFlag(string key, bool fallback)
+            {
+                var text = _node.Get(key);
+                if (text == null) return fallback;
+                if (bool.TryParse(text, out var value)) return value;
+                Reject(key, text, fallback ? "true" : "false");
                 return fallback;
             }
 

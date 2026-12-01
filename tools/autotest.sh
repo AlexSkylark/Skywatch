@@ -7,6 +7,7 @@
 #     rbconflict  Skywatch stays off with a stub assembly named ResearchBodies (installed only for the run)
 #     survey   v0.1 slice 1 in the stock install
 #     observe  v0.1 slice 2 (observe and study) in the stock install
+#     sky      v0.1 slice 3 (sky sectors, faint companions, history) in the stock install
 #     flight   completion in flight and targeting from a vessel on the launch pad
 #     layout   Observatory window at several UI scales, listing texts that do not fit on one line
 #     contracts  v0.1 contract filter in the stock install
@@ -18,6 +19,8 @@
 #     nofilter filterContracts = false (temporary patch)
 #     renamed  a planet pack that renames and hides bodies (temporary patch on the planet pack install)
 #     planets  discovery with a planet pack (install: KSP_PLANETS_ROOT, default <KSP_ROOT>-Planets)
+#     balance  measures the stock system against the balancing targets (Debug; CSVs in .autotest/balance)
+#     balance-planets  the same report for the planet pack install, without targets
 #   --release runs the scenario against the Release build, then puts the Debug build back.
 # Env: KSP_ROOT (dev install), AUTOTEST_SOURCE_SAVE (save copied for the scenario, default skywatch-career-early),
 #      AUTOTEST_TIMEOUT (seconds, default 960).
@@ -35,7 +38,9 @@ SOURCE_SAVE="${AUTOTEST_SOURCE_SAVE:-skywatch-career-early}"
 
 [ -n "${KSP_ROOT:-}" ] || { echo "KSP_ROOT is not set." >&2; exit 1; }
 if command -v cygpath >/dev/null 2>&1; then ROOT="$(cygpath -u "$KSP_ROOT")"; else ROOT="$KSP_ROOT"; fi
-if [ "$SCENARIO" = "planets" ] || [ "$SCENARIO" = "renamed" ]; then ROOT="${KSP_PLANETS_ROOT:-${ROOT%/}-Planets}"; fi
+if [ "$SCENARIO" = "planets" ] || [ "$SCENARIO" = "renamed" ] || [ "$SCENARIO" = "balance-planets" ]; then
+  ROOT="${KSP_PLANETS_ROOT:-${ROOT%/}-Planets}"
+fi
 if [ "$SCENARIO" = "cc" ]; then ROOT="${KSP_CC_ROOT:-${ROOT%/}-CC}"; fi
 [ -f "$ROOT/KSP_x64.exe" ] || { echo "KSP_x64.exe not found in $ROOT" >&2; exit 1; }
 

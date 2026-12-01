@@ -24,12 +24,15 @@ namespace Skywatch.Core.Levels
         NotEnoughScience = 4,
     }
 
-    /// <summary>What a level can add over the one before. Later features (sky sectors) add their own.</summary>
+    /// <summary>What a level can add over the one before.</summary>
     public enum LevelFeature
     {
         Reach = 0,
         Capacity = 1,
         Speed = 2,
+
+        /// <summary>The level starts surveying the sky in sectors.</summary>
+        Sectors = 3,
     }
 
     public sealed class LevelChange
@@ -145,6 +148,7 @@ namespace Skywatch.Core.Levels
             Add(changes, LevelFeature.Reach, from.Reach, to.Reach);
             Add(changes, LevelFeature.Capacity, from.Capacity, to.Capacity);
             Add(changes, LevelFeature.Speed, from.Speed, to.Speed);
+            if (!from.Sectors && to.Sectors) changes.Add(new LevelChange(LevelFeature.Sectors, 0, 1));
             return changes;
         }
 

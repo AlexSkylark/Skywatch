@@ -18,6 +18,8 @@ namespace Skywatch.TestDriver
             _outputDirectory = outputDirectory;
         }
 
+        public string OutputDirectory => _outputDirectory;
+
         public string Step { get; private set; } = "start";
         public int Failures { get; private set; }
 

@@ -112,14 +112,14 @@ namespace Skywatch.TestDriver
             yield return OpenWindow(test, false, false);
             window = ObservatoryWindow.Instance;
             window.Select("Minmus");
-            window.ShowLegend(true);
+            window.ShowSections(false, true);
             yield return new WaitForSecondsRealtime(1.5f);
             test.Check(window.DetailLines.Any(l => l.StartsWith("Classification: R2", StringComparison.Ordinal)),
                 "details show the profile: " + string.Join(" | ", window.DetailLines.ToArray()));
             test.Check(window.ActionLabel == "Study Minmus", "study offered: " + window.ActionLabel + " " + window.ActionDetail);
             CheckWindowOnScreen(test);
             yield return test.Screenshot("surveyed-details-legend");
-            window.ShowLegend(false);
+            window.ShowSections(true, false);
             CloseWindow();
 
             test.Begin("observe: quickload gives the same report");
@@ -447,8 +447,8 @@ namespace Skywatch.TestDriver
             window.Select(planet.bodyName);
             yield return new WaitForSecondsRealtime(1.5f);
             var row = window.Rows.FirstOrDefault(r => r.BodyName == planet.bodyName);
-            test.Check(row != null && (row.MagnitudeText.Contains("best: ") || row.MagnitudeText.Contains("near its brightest")),
-                $"{planet.bodyName}: {row?.MagnitudeText}");
+            test.Check(row != null && window.DetailLines.Any(l => l.Contains(" best ") || l.Contains("near its brightest")),
+                $"{planet.bodyName}: {row?.MagnitudeText} | " + string.Join(" | ", window.DetailLines.ToArray()));
             yield return test.Screenshot("planets-approach");
             window.Select("Minmus");
             yield return new WaitForSecondsRealtime(1.5f);

@@ -20,18 +20,20 @@ One `LEVEL` node per level inside `SKYWATCH_SETTINGS`, in order: the first node 
 
 | Key | Defaults (levels 1 / 2 / 3) | Valid range | Meaning |
 |---|---|---|---|
-| `reach` | 1 / 4 / 8 | any number | Limiting magnitude: a body fainter than this is never found by the Observatory at that level. |
+| `reach` | 1 / 4.5 / 8.8 | any number | Limiting magnitude: a body fainter than this is never found by the Observatory at that level. |
 | `speed` | 1 / 1.5 / 2 | above 0 | Multiplier on activity durations (higher is faster). |
 | `capacity` | 1 / 2 / 3 | 1 to 1000 | How many objects one survey can confirm. |
 | `surveyCost` | 1000 / 1500 / 2000 | 0 or more | Funds paid when a survey starts (Career only). |
 | `upgradeFunds` | none / 75000 / 300000 | 0 or more | Price of buying the level in Career. Ignored in the first node. Difficulty and strategies apply, as to stock facility upgrades. |
-| `upgradeScience` | none / 100 / 400 | 0 or more | Price of buying the level in Science mode. Ignored in the first node. |
+| `upgradeScience` | none / 100 / 250 | 0 or more | Price of buying the level in Science mode. Ignored in the first node. |
 | `model` | `placeholder` | `placeholder` or a model | The building's model at this level: the path of a model under `GameData`, without extension (for example `MyPack/Models/observatory`). |
 | `modelScale` | 0.8 / 1 / 1.2 | 0.1 to 10 | Size of the model. |
+| `sectors` | false / true / true | true or false | The level surveys the sky in 8 sectors. |
 
 - With no `LEVEL` node, the three default levels are used.
 - A missing or invalid value in one of the first three nodes takes that level's default, with a warning.
 - A fourth node (or later) has no defaults: every key must be there and valid, or it and the nodes after it are ignored.
+  The exception is `sectors`, which is `false` when missing (and, in the first three levels, silently takes the default).
 - A game saved at a level the list no longer has works at the highest one; the saved level is kept.
 
 A patch that adds a fourth level:
@@ -49,9 +51,15 @@ A patch that adds a fourth level:
 		upgradeScience = 1200
 		model = placeholder
 		modelScale = 1.4
+		sectors = true
 	}
 }
 ```
+
+## Planet packs
+Levels are `LEVEL` nodes that a ModuleManager patch can change or extend. The default reaches and prices are balanced
+for the stock system; a pack with fainter or farther bodies may want its own. The `balance` report (a development
+tool, `bash tools/autotest.sh balance-planets`) shows what each level reaches in a pack.
 
 ## KSC building
 | Key | Default | Valid range | Meaning |

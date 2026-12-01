@@ -44,6 +44,7 @@ namespace Skywatch.TestDriver
             else if (_scenario == "rbconflict") steps = Scenarios.ResearchBodiesConflict(_context);
             else if (_scenario == "survey") steps = Scenarios.Survey(_context);
             else if (_scenario == "observe") steps = Scenarios.Observe(_context);
+            else if (_scenario == "sky") steps = Scenarios.SkySectors(_context);
             else if (_scenario == "flight") steps = Scenarios.Flight(_context);
             else if (_scenario == "layout") steps = Scenarios.Layout(_context);
             else if (_scenario == "planets") steps = Scenarios.Planets(_context);
@@ -55,6 +56,10 @@ namespace Skywatch.TestDriver
             else if (_scenario == "renamed") steps = Scenarios.Renamed(_context);
             else if (_scenario == "contracts") steps = Scenarios.Contracts_(_context);
             else if (_scenario == "contracts-manual") steps = Scenarios.ContractsManualSave(_context);
+#if DEBUG
+            else if (_scenario == "balance") steps = Scenarios.Balance(_context, true);
+            else if (_scenario == "balance-planets") steps = Scenarios.Balance(_context, false);
+#endif
 
             if (steps == null) Finish("unknown scenario " + _scenario);
             else StartCoroutine(Run(steps));

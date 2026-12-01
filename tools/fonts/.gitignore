@@ -1,0 +1,12 @@
+# Unity keeps these; only the sources of the bundle are versioned.
+Build/
+Library/
+Logs/
+Temp/
+obj/
+ProjectSettings/
+Packages/packages-lock.json
+*.log
+*.csproj
+*.sln
+.vscode/

@@ -13,7 +13,7 @@ is out of sight until it comes closer, or for good with this instrument.
 ## Three steps
 | Step | Action | What you learn |
 |---|---|---|
-| Unknown → Resolved | **Survey the surroundings** | The body's name and orbit. |
+| Unknown → Resolved | **Survey the surroundings or a sector** | The body's name and orbit. |
 | Resolved → Surveyed | **Observe** | What kind of world it is. The body appears on the map. |
 | Surveyed → Characterized | **Study** | A chart good enough for a flight: the body can be targeted. |
 
@@ -24,6 +24,19 @@ The Observatory does one thing at a time. Activities always finish unless you **
 alarm clock stops time warp when one ends. Faint bodies take longer; long orbits make long studies.
 
 If a vessel reaches a body while you are observing or studying it, the activity stops: the body is already charted.
+
+## The sky
+From level 2 the Observatory surveys the sky in 8 sectors. The sky strip shows the star and every body you know where
+it is today. Inner planets never stray far from the star; outer planets are closest, and brightest, opposite it (the
+dashed line). Each sector remembers its last survey: a '~' means it left a hint worth following.
+
+A hollow ring is a body whose orbit you know; a filled dot is one you have observed. Hover a mark for its name and
+moons.
+
+## Moons
+A moon is found after its planet. Once you have observed a planet, '· faint companions' means it has moons within the
+Observatory's reach: survey its sector again. Studying the planet first makes them easier to confirm. Small or distant
+moons need a better instrument.
 
 ## Upgrading the Observatory
 Click the Observatory at the KSC, or use its window, to buy the next level: funds in Career, science in Science mode.

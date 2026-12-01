@@ -17,13 +17,13 @@ namespace Skywatch.Observatory
         internal readonly HashSet<string> LayoutOverflows = new HashSet<string>();
 #endif
 
-        /// <summary>Call right after drawing a control with this text.</summary>
+        /// <summary>Call with the rectangle a text was drawn in.</summary>
         [Conditional("DEBUG")]
-        private void Measure(string text, GUIStyle style)
+        private void Measure(Rect rect, string text, GUIStyle style)
         {
 #if DEBUG
             if (!MeasureLayout || Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
-            var width = GUILayoutUtility.GetLastRect().width;
+            var width = rect.width;
             var content = new GUIContent(text);
             var oneLine = style.wordWrap
                 ? style.CalcHeight(content, width) <= style.CalcHeight(content, 10000f) + 1f

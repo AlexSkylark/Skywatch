@@ -3,18 +3,21 @@ using System.Collections.Generic;
 using System.Globalization;
 using Skywatch.Core.Activities;
 using Skywatch.Core.Observation;
+using Skywatch.Core.Sectors;
 
 namespace Skywatch.Core.Survey
 {
-    /// <summary>Kinds of activity; saved as these strings. Slice 3 adds the sector surveys.</summary>
+    /// <summary>Kinds of activity; saved as these strings.</summary>
     public static class ActivityKinds
     {
         public const string SurveySurroundings = "survey-surroundings";
         public const string Observe = "observe";
         public const string Study = "study";
+        public const string SurveySector = "survey-sector";
 
-        public static bool IsKnown(string kind) =>
-            kind == SurveySurroundings || kind == Observe || kind == Study;
+        public static bool IsKnown(string kind) => IsSurvey(kind) || kind == Observe || kind == Study;
+
+        public static bool IsSurvey(string kind) => kind == SurveySurroundings || kind == SurveySector;
 
         /// <summary>True for the kinds aimed at one body.</summary>
         public static bool TryGetAction(string kind, out BodyAction action)
@@ -45,7 +48,7 @@ namespace Skywatch.Core.Survey
         public long Number { get; }
         public string Kind { get; }
 
-        /// <summary>The surveyed region (slice 1: the planet heading the surroundings).</summary>
+        /// <summary>The surveyed region: the planet heading the surroundings, or the sector number.</summary>
         public string Region { get; }
 
         public IList<SurveyInstrument> Instruments { get; }
@@ -197,9 +200,15 @@ namespace Skywatch.Core.Survey
         /// </summary>
         public bool AnnouncesMissions { get; internal set; }
 
+        /// <summary>
+        /// Observe reports only: what was seen around the body, decided when the observation ended and saved.
+        /// </summary>
+        public CompanionSign Companions { get; private set; }
+
         /// <summary>Report of a completed Observe or Study. The profile is kept only for Observe.</summary>
         public static ActivityReport ForBody(Activity activity, bool targetIsStar, string parent, bool parentIsStar,
-            double science, BodyProfile profile, bool announcesMissions = false)
+            double science, BodyProfile profile, bool announcesMissions = false,
+            CompanionSign companions = CompanionSign.NotRecorded)
         {
             if (activity == null) throw new ArgumentNullException(nameof(activity));
             var report = new ActivityReport(activity.EndUT, activity.Kind, activity.Region, Ids(activity), null, 0, false,
@@ -208,6 +217,7 @@ namespace Skywatch.Core.Survey
             report.SetTarget(activity.TargetBody, targetIsStar, parent, parentIsStar, activity.Magnitude,
                 activity.Margin, activity.Kind == ActivityKinds.Observe ? profile : null);
             report.AnnouncesMissions = announcesMissions && activity.Kind == ActivityKinds.Study;
+            if (activity.Kind == ActivityKinds.Observe) report.Companions = companions;
             return report;
         }
 
@@ -227,6 +237,8 @@ namespace Skywatch.Core.Survey
             foreach (var i in activity.Instruments) ids.Add(i.Id);
             return ids;
         }
+
+        internal void SetCompanions(CompanionSign companions) => Companions = companions;
 
         internal void SetTarget(string target, bool targetIsStar, string parent, bool parentIsStar,
             double? magnitude, double? margin, BodyProfile profile)
@@ -266,6 +278,9 @@ namespace Skywatch.Core.Survey
         public bool AnyDiscovery { get; private set; }
 
         public IList<Activity> Activities => _activities;
+
+        /// <summary>The last survey of each region.</summary>
+        public RegionHistory History { get; } = new RegionHistory();
 
         /// <summary>Newest first.</summary>
         public IList<ActivityReport> Log => _log;
@@ -347,6 +362,7 @@ namespace Skywatch.Core.Survey
         {
             if (report == null) return;
             if (report.Lines.Count > 0) AnyDiscovery = true;
+            History.Record(report);
             _log.Insert(0, report);
             while (_log.Count > LogCapacity) _log.RemoveAt(_log.Count - 1);
         }
@@ -384,7 +400,8 @@ namespace Skywatch.Core.Survey
                         .Add("id", i.Id)
                         .Add("reach", D(i.Capability.Reach))
                         .Add("speed", D(i.Capability.Speed))
-                        .Add("capacity", i.Capability.ConfirmationCapacity.ToString(CultureInfo.InvariantCulture)));
+                        .Add("capacity", i.Capability.ConfirmationCapacity.ToString(CultureInfo.InvariantCulture))
+                        .Add("sectors", Flag(i.Capability.Supports(ObservationTypes.SectorSurvey))));
                 }
                 node.AddNode(an);
             }
@@ -413,6 +430,7 @@ namespace Skywatch.Core.Survey
                         .Add("magnitude", Optional(r.Magnitude))
                         .Add("margin", Optional(r.Margin));
                     if (r.AnnouncesMissions) rn.Add("announcesMissions", Flag(true));
+                    if (r.Companions != CompanionSign.NotRecorded) rn.Add("companions", r.Companions.ToString());
                 }
                 if (r.Profile != null) rn.AddNode(ExportProfile(r.Profile));
                 foreach (var l in r.Lines)
@@ -426,6 +444,7 @@ namespace Skywatch.Core.Survey
                 }
                 node.AddNode(rn);
             }
+            node.AddNode(History.Export());
             return node;
         }
 
@@ -491,6 +510,11 @@ namespace Skywatch.Core.Survey
                         continue;
                     }
                 }
+                if (activity.Kind == ActivityKinds.SurveySector && !SectorKeys.ParseRegion(activity.Region).HasValue)
+                {
+                    warnings.Add($"Observatory: activity {activity.Number} surveys invalid sector '{activity.Region}'; dropped.");
+                    continue;
+                }
                 var missing = false;
                 foreach (var i in activity.Instruments)
                 {
@@ -517,6 +541,7 @@ namespace Skywatch.Core.Survey
                 var report = LoadReport(rn, warnings);
                 if (report != null && state._log.Count < LogCapacity) state._log.Add(report);
             }
+            foreach (var history in node.NodesNamed(RegionHistory.NodeName)) state.History.Load(history, warnings);
             return state;
         }
 
@@ -541,7 +566,11 @@ namespace Skywatch.Core.Survey
                     warnings.Add($"Observatory: activity {number} has a corrupted instrument; activity skipped.");
                     return null;
                 }
-                instruments.Add(new SurveyInstrument(id, new ObservationCapability(reach, speed, cap, ObservationTypes.All)));
+                // Saves older than sky sectors have no flag: their surveys never covered a sector.
+                var types = inn.Get("sectors") == "True"
+                    ? ObservationTypes.All
+                    : ObservationTypes.All & ~ObservationTypes.SectorSurvey;
+                instruments.Add(new SurveyInstrument(id, new ObservationCapability(reach, speed, cap, types)));
             }
             if (instruments.Count == 0)
             {
@@ -606,6 +635,9 @@ namespace Skywatch.Core.Survey
                     TryD(rn.Get("margin"), out var marginAtStart) ? marginAtStart : (double?)null,
                     LoadProfile(rn));
                 report.AnnouncesMissions = report.Kind == ActivityKinds.Study && rn.Get("announcesMissions") == "True";
+                if (report.Kind == ActivityKinds.Observe && Enum.TryParse(rn.Get("companions"), out CompanionSign sign) &&
+                    Enum.IsDefined(typeof(CompanionSign), sign))
+                    report.SetCompanions(sign);
             }
             return report;
         }

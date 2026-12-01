@@ -79,6 +79,7 @@ namespace Skywatch.TestDriver
             hidden.Remove("Minmus");
             test.Check(HiddenBodies().SequenceEqual(hidden), $"the other {hidden.Count} hidden bodies stay hidden");
             yield return PlanetsObserve(test);
+            yield return PlanetsSky(test);
             yield return OpenWindow(test, true, false);
             yield return test.Screenshot("planets-window");
             CloseWindow();
@@ -345,6 +346,8 @@ namespace Skywatch.TestDriver
             var rect = ObservatoryWindow.Instance.ScreenRect;
             test.Check(rect.xMin >= -1 && rect.yMin >= -1 && rect.xMax <= Screen.width + 1 && rect.yMax <= Screen.height + 1,
                 $"window inside the screen at UI scale {GameSettings.UI_SCALE}: {rect.yMin:0}..{rect.yMax:0} of {Screen.height}");
+            test.Check(rect.yMin >= ObservatoryWindow.TopBar * GameSettings.UI_SCALE - 1,
+                "window under the top bar: " + rect.yMin.ToString("0"));
         }
 
         private static void CloseWindow()

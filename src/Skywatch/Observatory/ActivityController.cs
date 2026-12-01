@@ -5,6 +5,7 @@ using Skywatch.Core.Activities;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Filtering;
 using Skywatch.Core.Observation;
+using Skywatch.Core.Sectors;
 using Skywatch.Core.Survey;
 using Skywatch.Visibility;
 using UnityEngine;
@@ -12,7 +13,7 @@ using UnityEngine;
 namespace Skywatch.Observatory
 {
     /// <summary>
-    /// Runs Observatory activities: surveys of the surroundings, observations and studies. Added by
+    /// Runs Observatory activities: surveys of the surroundings and of sky sectors, observations and studies. Added by
     /// SkywatchScenario.OnAwake in every scene, so Start() runs after OnLoad and an activity completes wherever the
     /// player is.
     ///
@@ -113,8 +114,8 @@ namespace Skywatch.Observatory
 
         public static double SurveyCost(SkywatchScenario scenario)
         {
-            if (scenario == null || scenario.Mode != GameModeKind.Career) return 0;
-            return SettingsLoader.Current.Level(scenario.Observatory.Level).SurveyCost;
+            if (scenario == null) return 0;
+            return SurveyStartRules.Cost(scenario.Mode, scenario.Observatory.Level, SettingsLoader.Current);
         }
 
         public static double SurveyDurationSeconds(SkywatchScenario scenario)
@@ -130,20 +131,38 @@ namespace Skywatch.Observatory
             Log.Warn("Observatory unavailable: the home planet has no orbit radius around a star.");
         }
 
-        /// <summary>Why a survey cannot start now (one sentence), or null if it can.</summary>
-        public static string WhyNotSurvey(SkywatchScenario scenario)
+        /// <summary>Why a survey of the surroundings cannot start now (one sentence), or null if it can.</summary>
+        public static string WhyNotSurvey(SkywatchScenario scenario) => WhyNot(scenario, false);
+
+        /// <summary>Why a survey of any sector cannot start now (one sentence), or null if it can.</summary>
+        public static string WhyNotSector(SkywatchScenario scenario) => WhyNot(scenario, true);
+
+        private static string WhyNot(SkywatchScenario scenario, bool sector)
         {
             if (scenario == null) return ObservatoryText.NoGame;
-            if (!DiscoveryDefaults.HidesBodies(scenario.Mode)) return ObservatoryText.DiscoveryOff;
-            if (HomeOrbitRadius(scenario) <= 0)
+            var block = SurveyStartRules.Check(new SurveyRequest
             {
-                WarnUnavailable();
-                return ObservatoryText.Unavailable;
+                Mode = scenario.Mode,
+                ObservatoryAvailable = HomeOrbitRadius(scenario) > 0,
+                IsSector = sector,
+                HasSectors = KscObservatory.Current().Capability.Supports(ObservationTypes.SectorSurvey),
+                Busy = scenario.Observatory.ActivityOf(KscObservatory.Id) != null,
+                Cost = SurveyCost(scenario),
+                Funds = Funding.Instance != null ? Funding.Instance.Funds : 0,
+            });
+            switch (block)
+            {
+                case SurveyBlock.DiscoveryOff: return ObservatoryText.DiscoveryOff;
+                case SurveyBlock.Unavailable:
+                    WarnUnavailable();
+                    return ObservatoryText.Unavailable;
+                case SurveyBlock.NoSectors:
+                    var level = SurveyStartRules.FirstSectorLevel(SettingsLoader.Current);
+                    return level > 0 ? ObservatoryText.SectorsOpenAt(level) : ObservatoryText.Unavailable;
+                case SurveyBlock.Busy: return ObservatoryText.Busy;
+                case SurveyBlock.NotEnoughFunds: return ObservatoryText.NotEnoughFunds;
+                default: return null;
             }
-            if (scenario.Observatory.ActivityOf(KscObservatory.Id) != null) return ObservatoryText.Busy;
-            var cost = SurveyCost(scenario);
-            if (cost > 0 && (Funding.Instance == null || Funding.Instance.Funds < cost)) return ObservatoryText.NotEnoughFunds;
-            return null;
         }
 
         /// <summary>Whether an observation or study of a known body can start now.</summary>
@@ -195,28 +214,48 @@ namespace Skywatch.Observatory
 
         // ---------------- Actions ----------------
 
+        /// <summary>Starts a survey of the home surroundings; does nothing if the rules do not allow it.</summary>
         public void StartSurvey()
         {
             var scenario = SkywatchScenario.Instance;
             try
             {
                 if (WhyNotSurvey(scenario) != null) return;
-                var cost = SurveyCost(scenario);
-                var settings = SettingsLoader.Current;
-                var now = Planetarium.GetUniversalTime();
-                var activity = scenario.Observatory.Start(ActivityKinds.SurveySurroundings, HomePlanet(scenario),
-                    new[] { KscObservatory.Current().AsInstrument() }, now, settings.SurveyBaseDays, KSPUtil.dateTimeFormatter.Day);
-                if (activity == null) return;
-                Charge(cost);
-                activity.AlarmId = CreateAlarm(activity);
-                RefreshWindow();
-                Log.Info($"Survey {activity.Number} started: surroundings of {activity.Region}, ends {KSPUtil.PrintDate(activity.EndUT, true)}" +
-                         (cost > 0 ? $", {cost} funds." : "."));
+                var planet = HomePlanet(scenario);
+                StartSurvey(scenario, ActivityKinds.SurveySurroundings, planet, "surroundings of " + planet);
             }
             catch (Exception e)
             {
                 Log.Exception(e, "StartSurvey");
             }
+        }
+
+        /// <summary>Starts a survey of one sky sector (1 to 8); does nothing if the rules do not allow it.</summary>
+        public void StartSectorSurvey(int sector)
+        {
+            var scenario = SkywatchScenario.Instance;
+            try
+            {
+                if (!SectorGrid.IsValid(sector) || WhyNotSector(scenario) != null) return;
+                StartSurvey(scenario, ActivityKinds.SurveySector, SectorKeys.Region(sector), "sector " + sector);
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "StartSectorSurvey");
+            }
+        }
+
+        private static void StartSurvey(SkywatchScenario scenario, string kind, string region, string what)
+        {
+            var cost = SurveyCost(scenario);
+            var activity = scenario.Observatory.Start(kind, region, new[] { KscObservatory.Current().AsInstrument() },
+                Planetarium.GetUniversalTime(), SettingsLoader.Current.SurveyBaseDays, KSPUtil.dateTimeFormatter.Day);
+            if (activity == null) return;
+            Charge(cost);
+            activity.AlarmId = CreateAlarm(activity);
+            RefreshWindow();
+            Log.Info($"Survey {activity.Number} started: {what}, ends {KSPUtil.PrintDate(activity.EndUT, true)}" +
+                     (cost > 0 ? $", {cost} funds." : "."));
         }
 
         /// <summary>Starts an observation or study of a body; does nothing if the rules do not allow it.</summary>
@@ -342,6 +381,21 @@ namespace Skywatch.Observatory
             var stage = ActivityRules.TargetStage(action);
             scenario.Ledger.TryAdvance(activity.TargetBody, stage);
 
+            var companions = CompanionSign.NotRecorded;
+            if (action == BodyAction.Observe)
+            {
+                try
+                {
+                    // Seen at the end of the observation, with the reach it started with.
+                    companions = FaintCompanions.Evaluate(activity.TargetBody, SkyCompanions.Request(sky, scenario,
+                        activity.EndUT, InstrumentGroup.BestReach(activity.Instruments)));
+                }
+                catch (Exception e)
+                {
+                    Log.Exception(e, $"{Label(activity)} {activity.Number} companions");
+                }
+            }
+
             double science = 0;
             try
             {
@@ -354,7 +408,7 @@ namespace Skywatch.Observatory
 
             var report = ActivityReport.ForBody(activity, sky.IsStar(activity.TargetBody), parent,
                 parent != null && sky.IsStar(parent), science, profile,
-                ContractFilterRule.ShowsStudyLine(scenario.Mode, SettingsLoader.Current.FilterContracts));
+                ContractFilterRule.ShowsStudyLine(scenario.Mode, SettingsLoader.Current.FilterContracts), companions);
             scenario.Observatory.AddReport(report);
             Log.Info($"{Label(activity)} {activity.Number} complete: {activity.TargetBody} is {stage}, {science} science.");
             Announce(report);
@@ -378,9 +432,20 @@ namespace Skywatch.Observatory
             SurveyOutcome outcome;
             try
             {
-                var targets = BuildTargets(scenario, activity.Region, activity.Instruments, activity.EndUT, out var regionBodies);
-                outcome = SurveyRules.Evaluate(targets, new TargetSetRegion(activity.Region, regionBodies),
-                    activity.Instruments, activity.Seed, SettingsLoader.Current);
+                IList<SurveyTarget> targets;
+                ISurveyRegion region;
+                if (activity.Kind == ActivityKinds.SurveySector)
+                {
+                    var sector = SectorKeys.ParseRegion(activity.Region);
+                    if (!sector.HasValue) throw new InvalidOperationException("Invalid sector " + activity.Region);
+                    targets = BuildSectorTargets(scenario, sector.Value, activity.Instruments, activity.EndUT, out region);
+                }
+                else
+                {
+                    targets = BuildTargets(scenario, activity.Region, activity.Instruments, activity.EndUT, out var regionBodies);
+                    region = new TargetSetRegion(activity.Region, regionBodies);
+                }
+                outcome = SurveyRules.Evaluate(targets, region, activity.Instruments, activity.Seed, SettingsLoader.Current);
             }
             catch (Exception e)
             {
@@ -429,6 +494,24 @@ namespace Skywatch.Observatory
             scenario.EnsureAllBodiesKnown();
             var system = new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies());
             regionBodies = system.Surroundings(region);
+            return Targets(scenario, system, regionBodies, instruments, ut);
+        }
+
+        /// <summary>Survey targets of one sector, with each body's sector taken at time <paramref name="ut"/>.</summary>
+        internal static IList<SurveyTarget> BuildSectorTargets(SkywatchScenario scenario, int sector,
+            IList<SurveyInstrument> instruments, double ut, out ISurveyRegion region)
+        {
+            scenario.EnsureAllBodiesKnown();
+            var sky = new Sky(scenario);
+            var map = SkyPositions.At(sky, scenario, ut).Map;
+            if (map == null) throw new InvalidOperationException("The system has no usable ecliptic.");
+            region = new SectorRegion(sector, map);
+            return Targets(scenario, sky.System, map.BodiesIn(sector), instruments, ut);
+        }
+
+        private static IList<SurveyTarget> Targets(SkywatchScenario scenario, HomeSystem system, IList<string> regionBodies,
+            IList<SurveyInstrument> instruments, double ut)
+        {
             var snapshots = Snapshots(system, regionBodies, instruments, ut);
             var vessels = new HashSet<string>(VesselBodies.Current());
             var home = FlightGlobals.GetHomeBody();

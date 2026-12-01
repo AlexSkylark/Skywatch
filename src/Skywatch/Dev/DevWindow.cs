@@ -138,6 +138,14 @@ namespace Skywatch.Dev
             }
             if (GUILayout.Button("Log presentation"))
                 LogPresentation(scenario);
+            if (GUILayout.Button("Log sky"))
+                LogSky(scenario);
+            if (GUILayout.Button("Clear history"))
+            {
+                scenario.Observatory.History.Clear();
+                if (Observatory.ObservatoryWindow.Instance != null) Observatory.ObservatoryWindow.Instance.MarkDirty();
+                Log.Info("[DEV] Region history cleared.");
+            }
             if (GUILayout.Button("Log catalog"))
                 LogCatalog(scenario);
             GUILayout.EndHorizontal();
@@ -249,6 +257,49 @@ namespace Skywatch.Dev
             catch (System.Exception e)
             {
                 Log.Exception(e, "[DEV] Log survey odds");
+            }
+        }
+
+        /// <summary>
+        /// One line per registered body outside the home system, hidden ones included (Debug only): state, longitude,
+        /// sector, magnitude and what a look around it would see; then the colours the strip would use.
+        /// </summary>
+        internal static void LogSky(SkywatchScenario scenario)
+        {
+            try
+            {
+                var sky = new Observatory.Sky(scenario);
+                var now = Planetarium.GetUniversalTime();
+                var map = Observatory.SkyPositions.At(sky, scenario, now).Map;
+                if (map == null)
+                {
+                    Log.Warn("[DEV] Sky: no usable ecliptic.");
+                    return;
+                }
+                var reach = Observatory.KscObservatory.Current().Capability.Reach;
+                var request = Observatory.SkyCompanions.Request(sky, scenario, now, reach);
+                var count = 0;
+                foreach (var descriptor in sky.System.Bodies)
+                {
+                    var name = descriptor.Name;
+                    var longitude = map.LongitudeOf(name);
+                    if (!scenario.Ledger.IsRegistered(name) || !longitude.HasValue) continue;
+                    var magnitude = sky.Magnitude(name, now);
+                    var sign = Core.Sectors.FaintCompanions.Evaluate(name, request);
+                    var body = sky.Body(name);
+                    Log.Info($"[DEV] Sky: {name} state={scenario.Ledger.Get(name)} lon={longitude.Value:0.0} " +
+                             $"sector={map.SectorOf(name)} mag={(magnitude.HasValue ? magnitude.Value.ToString("0.00") : "-")} " +
+                             $"companions={sign == Core.Sectors.CompanionSign.Companions} " +
+                             $"traces={sign == Core.Sectors.CompanionSign.Traces} " +
+                             $"color={ColorUtility.ToHtmlStringRGB(sky.IsStar(name) ? Observatory.SkyColors.Star(body) : Observatory.SkyColors.Body(body))}");
+                    count++;
+                }
+                Log.Info($"[DEV] Sky: {count} bodies, home planet {map.HomePlanet}, reach {reach}, " +
+                         $"color space {QualitySettings.activeColorSpace}.");
+            }
+            catch (System.Exception e)
+            {
+                Log.Exception(e, "[DEV] Log sky");
             }
         }
 

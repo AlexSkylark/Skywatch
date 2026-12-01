@@ -16,8 +16,8 @@ namespace Skywatch.Core.Tests
         {
             var s = SkywatchSettings.Defaults;
             Assert.Equal(1, s.Level(1).Reach);
-            Assert.Equal(4, s.Level(2).Reach);
-            Assert.Equal(8, s.Level(3).Reach);
+            Assert.Equal(4.5, s.Level(2).Reach);
+            Assert.Equal(8.8, s.Level(3).Reach);
             Assert.Equal(new[] { 1, 2, 3 }, new[] { s.Level(1).Capacity, s.Level(2).Capacity, s.Level(3).Capacity });
             Assert.Equal(new[] { 1.0, 1.5, 2.0 }, new[] { s.Level(1).Speed, s.Level(2).Speed, s.Level(3).Speed });
             Assert.Equal(new[] { 1000.0, 1500.0, 2000.0 },

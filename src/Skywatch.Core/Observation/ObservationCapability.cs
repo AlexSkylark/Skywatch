@@ -10,7 +10,11 @@ namespace Skywatch.Core.Observation
         WideFieldSurvey = 1 << 0,
         NarrowFieldStudy = 1 << 1,
         SpectralAnalysis = 1 << 2,
-        All = WideFieldSurvey | NarrowFieldStudy | SpectralAnalysis,
+
+        /// <summary>Surveys the sky sectors, not only the surroundings.</summary>
+        SectorSurvey = 1 << 3,
+
+        All = WideFieldSurvey | NarrowFieldStudy | SpectralAnalysis | SectorSurvey,
     }
 
     /// <summary>

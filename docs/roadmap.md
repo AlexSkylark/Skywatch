@@ -100,13 +100,14 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 | Level | Reaches magnitude | Surveys | Confirms per survey | Speed |
 |---|---|---|---|---|
 | 1 | 1 | surroundings only | 1 | 1× |
-| 2 | 4 | surroundings and sectors | 2 | 1.5× |
-| 3 | 8 | surroundings and sectors | 3 | 2× |
+| 2 | 6 | surroundings and sectors | 2 | 1.5× |
+| 3 | 12.8 | surroundings and sectors | 3 | 2× |
 
-  In stock: level 1 finds the hidden home moon; level 2 the inner planets, Duna and Jool, and Ike near good oppositions of
-  Duna; level 3 Dres, Gilly and the large moons of Jool (Dres and Vall near their best). Eeloo, Bop and Pol are beyond the
-  KSC: v0.2 telescopes. (To be confirmed by the slice 3 balancing run.) The levels are a list in `Settings.cfg`; a fourth
-  level is left for planet packs (v0.8).
+  In stock: level 1 finds the hidden home moon; level 2 the inner planets, Duna and Jool, Ike most of the time and Gilly
+  near its best; level 3 everything else: Dres, the moons of Jool and Eeloo, with Pol, the faintest, near Jool's best.
+  **v0.1 is the first public release and aims at parity with ResearchBodies, so level 3 provisionally reaches every stock
+  body;** v0.2 decides whether the faintest go back to telescopes (see v0.2). (To be confirmed by the balancing run.) The
+  levels are a list in `Settings.cfg`; a fourth level is left for planet packs (v0.8).
 - **Game modes:** Career pays funds and earns reputation and science; Science mode pays only time, earns science and buys
   levels with science; Sandbox and other modes have no discovery activities.
 - **Contracts:** offered stock contracts that reference a body below Characterized are withdrawn; accepted ones
@@ -139,7 +140,7 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
       Station with a placeholder model per level, levels bought through its stock facility menu or the window (the
       purchase rule and the level list live there), the toolbar button as its fallback in the Space Center, and
       Skywatch disabled when ResearchBodies is installed.
-- **v0.2 - Hubble:** discovery telescope parts (orbital), needed for faint bodies (in stock: Eeloo, Bop and Pol). Each telescope is an instrument with its own reach (from its aperture, above the atmosphere), its own thread and its position: a telescope sent to another planet surveys that planet's surroundings. Groups of instruments, tech tree placement. To decide then: pointing and power, a member lost during an activity, whether results need a connection home, what a remote survey costs, and whether a telescope orbiting the star (in no surroundings) surveys the home sky's sectors.
+- **v0.2 - Hubble:** discovery telescope parts (orbital), needed for faint bodies (in stock: Eeloo, Bop and Pol, which the KSC's level 3 provisionally reaches in v0.1). Each telescope is an instrument with its own reach (from its aperture, above the atmosphere), its own thread and its position: a telescope sent to another planet surveys that planet's surroundings. Groups of instruments, tech tree placement. To decide then: pointing and power, a member lost during an activity, whether results need a connection home, whether the KSC's level 3 goes back to a reach below Eeloo, Bop and Pol (players of v0.1 may not have found them yet) or keeps it and telescopes bring speed, threads and close surroundings instead, what a remote survey costs, and whether a telescope orbiting the star (in no surroundings) surveys the home sky's sectors.
 - **v0.3 - Pioneer:** contracts & career progression for discovery, difficulty settings. Contracts should be worth doing (a known weak spot of ResearchBodies). To decide then: importing ResearchBodies saves, and a level rule for Sandbox with hidden bodies.
 
 **Milestone: ResearchBodies replacement.** A player can drop ResearchBodies for Skywatch and keep the same core experience.

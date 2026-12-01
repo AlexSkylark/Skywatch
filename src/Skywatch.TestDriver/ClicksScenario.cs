@@ -24,10 +24,7 @@ namespace Skywatch.TestDriver
             yield break;
         }
 #else
-        // Offsets inside the Observatory window at UI scale 1, measured on its screenshots.
-        private const float RowX = 200f;
-        private const float FirstRowY = 193f; // below the level lines, the upgrade row and the survey row
-        private const float RowStep = 32f;
+        // Offsets inside the Observatory window at UI scale 1.
         private const float CloseFromBottom = 23f;
         private const float TitleY = 13f;
 
@@ -73,8 +70,7 @@ namespace Skywatch.TestDriver
                 for (var i = 2; i >= 0; i--)
                 {
                     var rect = window.ScreenRect;
-                    yield return RealMouse.Click(new Vector2(rect.x + RowX * wanted,
-                        rect.y + (FirstRowY + RowStep * i) * wanted));
+                    yield return RealMouse.Click(rect.position + window.CatalogRowRect(i).center * wanted);
                     if (!Clicked(test)) yield break;
                     test.Check(window.SelectedBody == window.Rows[i].BodyName,
                         $"scale {wanted}: click on row {i} selects {window.Rows[i].BodyName}, got {window.SelectedBody}");

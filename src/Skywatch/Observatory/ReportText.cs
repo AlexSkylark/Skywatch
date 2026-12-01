@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Skywatch.Core.Observation;
+using Skywatch.Core.Sectors;
 using Skywatch.Core.Survey;
 
 namespace Skywatch.Observatory
@@ -168,6 +169,7 @@ namespace Skywatch.Observatory
         public static string AlarmDescription(Activity activity) =>
             activity.Kind == ActivityKinds.Observe ? "Observation of " + Name(activity.TargetBody) + "."
             : activity.Kind == ActivityKinds.Study ? "Study of " + Name(activity.TargetBody) + "."
+            : activity.Kind == ActivityKinds.SurveySector ? "Survey of sector " + activity.Region + " of the sky."
             : "Survey of the surroundings of " + Name(activity.Region) + ".";
 
         internal static string[] ClosingsOf(ReportOutcome outcome)
@@ -230,10 +232,23 @@ namespace Skywatch.Observatory
 
             var apart = "";
             if (report.DurationSeconds > 0) apart = $" {Days(WholeDays(report.DurationSeconds))} apart,";
+            var exposed = "the surroundings of " + Name(report.Region);
+            var sector = Sector(report);
+            if (sector.HasValue)
+            {
+                exposed = $"sector {sector.Value} of the sky (longitude {Degrees(SectorGrid.Start(sector.Value))} to " +
+                       $"{Degrees(SectorGrid.End(sector.Value))})";
+            }
             return $"KSC Observatory, {KSPUtil.PrintDate(report.UT, false)}. " +
-                   $"Two exposures of the surroundings of {Name(report.Region)},{apart} " +
+                   $"Two exposures of {exposed},{apart} " +
                    "compared for anything moving against the background stars.";
         }
+
+        /// <summary>The sector of a sector survey report; null for other reports.</summary>
+        private static int? Sector(ActivityReport report) =>
+            report.Kind == ActivityKinds.SurveySector ? SectorKeys.ParseRegion(report.Region) : null;
+
+        public static string Degrees(double value) => value.ToString("0", CultureInfo.InvariantCulture) + "°";
 
         public static IList<string> Lines(ActivityReport report)
         {
@@ -247,8 +262,10 @@ namespace Skywatch.Observatory
                 lines.Add(BodyLine(report.Lines[i], variants.Lines[i]));
             if (report.Lines.Count == 0)
             {
-                lines.Add($"Nothing new brighter than magnitude {Whole(report.Reach)} in the surroundings of " +
-                          $"{Name(report.Region)}: only known objects and background stars.");
+                var sector = Sector(report);
+                var where = sector.HasValue ? "sector " + sector.Value : "the surroundings of " + Name(report.Region);
+                lines.Add($"Nothing new brighter than magnitude {ObservatoryText.Reach(report.Reach)} in {where}: " +
+                          "only known objects and background stars.");
             }
             if (report.MoreDetected > 0)
             {
@@ -281,10 +298,28 @@ namespace Skywatch.Observatory
             var chosen = ReportRules.ChooseForBody(report);
             var lines = new List<string> { SentencesOf(chosen.Set.Value)[chosen.Index] };
             if (report.Profile != null) lines.AddRange(ProfileLines(report.Profile, "Classification"));
+            var around = AroundIt(report.Companions);
+            if (around != null) lines.Add(around);
             lines.Add("A study would chart it closely enough to plan a flight there.");
             lines.Add(ObserveClosingLines[chosen.Closing]);
             AddRewards(report, lines);
             return lines;
+        }
+
+        /// <summary>What an observation saw around the body; null in reports saved before sky sectors.</summary>
+        public static string AroundIt(CompanionSign sign)
+        {
+            switch (sign)
+            {
+                case CompanionSign.Companions:
+                    return "Around it: faint companions that follow it across the exposures. It may not travel alone.";
+                case CompanionSign.Traces:
+                    return "Around it: something at the edge of the noise, too faint to tell.";
+                case CompanionSign.None:
+                    return "Around it: only background stars, as far as this instrument can tell.";
+                default:
+                    return null;
+            }
         }
 
         private static IList<string> StudyLines(ActivityReport report)
@@ -357,7 +392,9 @@ namespace Skywatch.Observatory
             }
 
             var sb = new StringBuilder();
-            sb.Append("Survey of the surroundings of ").Append(Name(report.Region)).Append(": ");
+            var surveyed = Sector(report);
+            if (surveyed.HasValue) sb.Append("Survey of sector ").Append(surveyed.Value).Append(": ");
+            else sb.Append("Survey of the surroundings of ").Append(Name(report.Region)).Append(": ");
             if (report.Lines.Count == 0)
             {
                 sb.Append("nothing new");

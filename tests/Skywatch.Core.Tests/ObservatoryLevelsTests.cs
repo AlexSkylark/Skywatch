@@ -40,10 +40,10 @@ namespace Skywatch.Core.Tests
 
             Assert.Empty(warnings);
             Assert.Equal(3, s.LevelCount);
-            Assert.Equal(new[] { 1.0, 4.0, 8.0 }, new[] { s.Level(1).Reach, s.Level(2).Reach, s.Level(3).Reach });
+            Assert.Equal(new[] { 1.0, 4.5, 8.8 }, new[] { s.Level(1).Reach, s.Level(2).Reach, s.Level(3).Reach });
             Assert.Equal(new[] { 0.0, 75000.0, 300000.0 },
                 new[] { s.Level(1).UpgradeFunds, s.Level(2).UpgradeFunds, s.Level(3).UpgradeFunds });
-            Assert.Equal(new[] { 0.0, 100.0, 400.0 },
+            Assert.Equal(new[] { 0.0, 100.0, 250.0 },
                 new[] { s.Level(1).UpgradeScience, s.Level(2).UpgradeScience, s.Level(3).UpgradeScience });
             Assert.Equal(new[] { 0.8, 1.0, 1.2 },
                 new[] { s.Level(1).ModelScale, s.Level(2).ModelScale, s.Level(3).ModelScale });
