@@ -70,6 +70,28 @@ namespace Skywatch.TestDriver
             Mod.Ledger.ForceSet(pebble.bodyName, DiscoveryState.Characterized);
             CheckCandidate(test, true, "Plant a sign on Pebble");
 
+            test.Begin("the science archive reads renamed bodies");
+            // The archive builds its rows from the name the body had before the pack renamed it.
+            Mod.Ledger.ForceSet(slate.referenceBody.bodyName, DiscoveryState.Characterized);
+            AddResult("crewReport", slate.bodyName, ExperimentSituations.InSpaceLow);
+            var result = "crewReport@" + slate.name + "InSpaceLow"; // ids use the new name
+            yield return OpenArchive(test);
+            if (Controller_ == null) yield break;
+            test.Check(Row(slate.bodyName) == null && Rows_().All(r => r.name != "Thatmo") && !ResultIds().Contains(result),
+                "hidden: no row under either name, no result " + result);
+            test.Check(RowNames().All(Mod.Hierarchy.Contains), "every row is a known body: " + string.Join(", ", RowNames().ToArray()));
+            yield return CloseArchive();
+            Mod.Ledger.ForceSet(slate.bodyName, DiscoveryState.Resolved);
+            yield return OpenArchive(test);
+            if (Controller_ == null) yield break;
+            var row = Row(slate.bodyName);
+            test.Check(row != null && ResultIds().Contains(result), "resolved: row and result listed");
+            test.Check(Row(pebble.bodyName) != null && Row(pebble.bodyName).displayName.StartsWith("Pebble", StringComparison.Ordinal),
+                "the row reads Pebble");
+            if (row != null) test.Note("| row of " + slate.bodyName + " reads " + row.displayName);
+            yield return test.Screenshot("renamed-archive");
+            yield return CloseArchive();
+
             test.Begin("a body the pack draws as invisible stays so");
             var invisible = FlightGlobals.Bodies.First(b => b.bodyName == "Plock");
             foreach (var name in Mod.Ledger.BodyNames.ToList()) Mod.Ledger.ForceSet(name, DiscoveryState.Characterized);

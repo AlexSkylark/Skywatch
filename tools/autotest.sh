@@ -3,6 +3,7 @@
 # and collect the screenshots and logs.
 #   bash tools/autotest.sh <scenario> [--release]
 #     smoke    load a copy of a save and take a screenshot
+#     archive  the R&D science archive follows discovery
 #     building the KSC Observatory building and buying levels
 #     rbconflict  Skywatch stays off with a stub assembly named ResearchBodies (installed only for the run)
 #     survey   v0.1 slice 1 in the stock install
@@ -14,6 +15,7 @@
 #     contracts-manual  leaves the save autotest-manual-contracts ready for the manual contract checks
 #     window-manual  prepares the save autotest-manual-window and leaves the game open for manual checks
 #     checklist  mechanical steps of docs/test-checklist.md, on copies of the skywatch-* dev saves
+#     archive-clicks  the science archive used with the real mouse (takes it over; do not touch it)
 #     clicks   real mouse clicks (Debug; takes over the mouse, do not touch it while it runs)
 #     cc       Contract Configurator offers (install: KSP_CC_ROOT, default <KSP_ROOT>-CC)
 #     gaps     survey over capacity, older data, mod contracts, vessels and asteroids at hidden bodies
@@ -149,6 +151,10 @@ PROBLEMS="$( { grep -E "\[SELFTEST\] FAIL|\[(ERR|EXC|WRN) [^]]*\] \[Skywatch\]|\
 # The checklist scenario hides a targeted body on purpose; that one warning is expected there.
 if [ "$SCENARIO" = "checklist" ]; then
   PROBLEMS="$(echo "$PROBLEMS" | grep -v -F '[Skywatch] Target cleared: Duna is not characterized')"
+fi
+# The archive scenario makes both archive patches throw once.
+if [ "$SCENARIO" = "archive" ]; then
+  PROBLEMS="$(echo "$PROBLEMS" | grep -v -F -e 'Archive failure forced for testing' -e 'Skywatch.Archive.ArchiveFilter.' -e 'Skywatch.Patches.Archive' -e 'Skywatch.Log:Exception' -e 'Skywatch.Patches.PatchRegistry:ReportError')"
 fi
 # The building scenario forces one building failure.
 if [ "$SCENARIO" = "building" ]; then

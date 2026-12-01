@@ -16,10 +16,17 @@ namespace Skywatch.Dev.SelfTests
     /// the scene-ready event (<see cref="VisibilityController.SceneReady"/>), so the checks never observe the
     /// scene before Skywatch has applied. If that never arrives, a fallback runs after
     /// <see cref="FallbackFrames"/> frames. A check returning null was skipped and logs nothing.
+    ///
+    /// In the Space Center it also runs the science archive check each time the R&amp;D archive is built.
     /// </summary>
     internal sealed class SelfTestRunner : MonoBehaviour
     {
         private const int FallbackFrames = 300;
+
+        // Frames between the archive's first rows and its check: a planet pack mod rebuilds the list after the game.
+        private const int ArchiveSettleFrames = 10;
+
+        private static readonly ISelfTest ArchiveTest = new ArchiveListsVisibleBodiesTest();
 
         private static readonly ISelfTest[] Tests =
         {
@@ -39,12 +46,15 @@ namespace Skywatch.Dev.SelfTests
             new ReportVariantsCompleteTest(),
             new CampaignSubjectsVisibleTest(),
             new OffersReferenceKnownBodiesTest(),
+            ArchiveTest,
         };
 
         public static SelfTestRunner Instance { get; private set; }
 
         private bool _autoRunDone;
         private bool _subscribed;
+        private bool _watchingRnD;
+        private Coroutine _archiveWatch;
 
         private void Awake()
         {
@@ -56,6 +66,13 @@ namespace Skywatch.Dev.SelfTests
             try
             {
                 var scene = HighLogic.LoadedScene;
+                if (scene == GameScenes.SPACECENTER)
+                {
+                    GameEvents.onGUIRnDComplexSpawn.Add(OnRnDOpened);
+                    GameEvents.onGUIRnDComplexDespawn.Add(OnRnDClosed);
+                    _watchingRnD = true;
+                    return;
+                }
                 if (scene != GameScenes.TRACKSTATION && scene != GameScenes.FLIGHT) return;
                 VisibilityController.SceneReady += OnSceneReady;
                 _subscribed = true;
@@ -70,7 +87,33 @@ namespace Skywatch.Dev.SelfTests
         private void OnDestroy()
         {
             if (_subscribed) VisibilityController.SceneReady -= OnSceneReady;
+            if (_watchingRnD)
+            {
+                GameEvents.onGUIRnDComplexSpawn.Remove(OnRnDOpened);
+                GameEvents.onGUIRnDComplexDespawn.Remove(OnRnDClosed);
+            }
             if (Instance == this) Instance = null;
+        }
+
+        private void OnRnDOpened()
+        {
+            OnRnDClosed();
+            _archiveWatch = StartCoroutine(CheckArchiveWhenBuilt());
+        }
+
+        private void OnRnDClosed()
+        {
+            if (_archiveWatch != null) StopCoroutine(_archiveWatch);
+            _archiveWatch = null;
+        }
+
+        /// <summary>Frames only: the game's time is stopped while the R&amp;D is open.</summary>
+        private IEnumerator CheckArchiveWhenBuilt()
+        {
+            while (ArchiveListsVisibleBodiesTest.Built() == null) yield return null;
+            for (var i = 0; i < ArchiveSettleFrames; i++) yield return null;
+            if (ArchiveTest.CanRun(HighLogic.LoadedScene)) Run(ArchiveTest);
+            _archiveWatch = null;
         }
 
         private void OnSceneReady(string trigger)
@@ -98,23 +141,28 @@ namespace Skywatch.Dev.SelfTests
             var ran = 0;
             foreach (var test in Tests)
             {
-                SelfTestResult result;
-                try
-                {
-                    if (!test.CanRun(scene)) continue;
-                    result = test.Run();
-                    if (result == null) continue; // skipped: nothing to check in this state
-                }
-                catch (Exception e)
-                {
-                    result = SelfTestResult.FromException(test.Id, e);
-                }
-
-                if (result.Passed) Log.Info(result.ToLogLine());
-                else Log.Warn(result.ToLogLine());
-                ran++;
+                if (test.CanRun(scene) && Run(test)) ran++;
             }
             return ran;
+        }
+
+        /// <summary>Runs one check and logs its result; false if it was skipped.</summary>
+        private static bool Run(ISelfTest test)
+        {
+            SelfTestResult result;
+            try
+            {
+                result = test.Run();
+                if (result == null) return false; // skipped: nothing to check in this state
+            }
+            catch (Exception e)
+            {
+                result = SelfTestResult.FromException(test.Id, e);
+            }
+
+            if (result.Passed) Log.Info(result.ToLogLine());
+            else Log.Warn(result.ToLogLine());
+            return true;
         }
     }
 }

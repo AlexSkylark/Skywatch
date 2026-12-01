@@ -889,3 +889,20 @@ Spec: `docs/specs/v0.1-archive-visibility.md`.
 is known from Resolved, when the observing campaign starts. The stock icon is a picture of the body, which Resolved has
 not seen. Revealing bodies from old science would be a new discovery rule; it belongs with importing ResearchBodies saves
 (v0.3). Failing open keeps the R&D usable when a patch breaks; a leaked name costs less than a broken screen.
+
+## 2026-12-01 — The archive is filtered after the game builds it, with two narrow patches
+A postfix on `RDArchivesController.AddPlanets` removes rows and sets the neutral icon; a `void` prefix on
+`CacheReportLists` swaps the screen's own copy of the subject list for a filtered one, from which filters, counts, totals
+and the instructor all follow. No stock method is replaced and no R&D data, subject or prefab is changed. A change while
+the R&D is open shows the next time it is opened: the game is paused there and stock has no safe rebuild.
+- **The body of a subject** is what stock reads from the id; for ids it cannot read (vessel recovery), the bodies stock's
+  `ScienceSubject.IsFromBody` accepts are compared and the longest name in the id wins (that test is a substring one).
+- **Neutral icon:** stock has no generic body icon (a row's picture is the body's own model), so a grey disc made in code
+  stands in, a placeholder like the building's.
+- **The body of a row** is the one whose game object has the row's name: rows come from the system prefab, which keeps
+  the name a body had before a planet pack renamed it.
+- **Rows under a removed row** go with it, as stock destroys them with their parent.
+- **Known limit:** a body a planet pack lists without an icon shows the disc while only Resolved.
+**Why:** recovery results are the likeliest old data about a hidden body, and stock's own reading misses them. A prefix
+that replaced the list building would have to follow every game and planet pack change of a large method.
+

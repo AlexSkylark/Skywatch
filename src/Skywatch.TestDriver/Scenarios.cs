@@ -86,10 +86,48 @@ namespace Skywatch.TestDriver
             yield return KspGame.GoTo(GameScenes.TRACKSTATION);
             RunSelfTests();
             yield return test.Screenshot("planets-tracking-station");
+            yield return PlanetsArchive(test);
             yield return PlanetsContracts(test);
 #if DEBUG
             yield return CatalogOrderAndRoles(test);
 #endif
+        }
+
+        private static IEnumerator PlanetsArchive(TestContext test)
+        {
+            test.Begin("planet pack: the science archive follows discovery");
+            yield return KspGame.NewGame("autotest-planets-archive", Game.Modes.CAREER);
+            yield return OpenArchive(test);
+            if (Controller_ == null) yield break;
+            var rows = RowNames();
+            test.Note("| rows: " + string.Join(", ", rows.ToArray()));
+            test.Check(rows.Contains("Kerbin") && !rows.Contains("Minmus"), "the home world listed, its hidden moon absent");
+            test.Check(rows.All(name => Mod.Ledger.Get(name) != DiscoveryState.Unknown), "no row of an unknown body");
+            CheckNoLeak(test, "planet pack, new career");
+            yield return test.Screenshot("planets-archive-new-game");
+            yield return CloseArchive();
+
+            foreach (var name in Mod.Ledger.BodyNames.ToList()) Mod.Ledger.ForceSet(name, DiscoveryState.Resolved);
+            yield return OpenArchive(test);
+            if (Controller_ == null) yield break;
+            rows = RowNames();
+            test.Note($"| {rows.Count} rows of {FlightGlobals.Bodies.Count} bodies: " + string.Join(", ", rows.ToArray()));
+            test.Check(rows.Count > 17 && rows.Contains("Minmus"), "resolved, the pack's bodies are listed");
+            CheckNesting(test);
+            yield return test.Screenshot("planets-archive-resolved");
+            yield return CloseArchive();
+
+            foreach (var name in Mod.Ledger.BodyNames.ToList()) Mod.Ledger.ForceSet(name, DiscoveryState.Surveyed);
+            yield return OpenArchive(test);
+            if (Controller_ == null) yield break;
+            test.Check(!Rows_().Any(IsNeutral), "surveyed, every row has the body's own picture");
+            yield return test.Screenshot("planets-archive-surveyed");
+            // The pack's moons are shown once their planet is selected.
+            var parent = Rows_().Where(row => row.hierarchy_level == 1)
+                .OrderByDescending(row => Rows_().Count(child => child.parent == row)).First();
+            yield return SelectRow(test, Skywatch.Archive.ArchiveFilter.RowBodyName(parent.name));
+            yield return test.Screenshot("planets-archive-moons");
+            yield return CloseArchive();
         }
 
         private static IEnumerator PlanetsContracts(TestContext test)

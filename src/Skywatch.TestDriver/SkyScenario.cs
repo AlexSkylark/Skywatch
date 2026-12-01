@@ -101,6 +101,22 @@ namespace Skywatch.TestDriver
         /// A planet pack: a planet of the pack found by its sector, then (after it is Surveyed) a moon of it. No body
         /// names: whatever the pack offers within reach.
         /// </summary>
+        /// <summary>
+        /// With a pack, a sector can hold too many candidates for a seed that only one of them passes: the others are
+        /// marked as known for the one survey.
+        /// </summary>
+        private static List<string> SetAside(IEnumerable<string> candidates, string wanted)
+        {
+            var aside = candidates.Where(n => n != wanted).ToList();
+            foreach (var name in aside) Mod.Ledger.ForceSet(name, DiscoveryState.Resolved);
+            return aside;
+        }
+
+        private static void Restore(IEnumerable<string> aside)
+        {
+            foreach (var name in aside) Mod.Ledger.ForceSet(name, DiscoveryState.Unknown);
+        }
+
         private static IEnumerator PlanetsSky(TestContext test)
         {
             test.Begin("planet pack: sectors, faint companions, colours");
@@ -116,16 +132,18 @@ namespace Skywatch.TestDriver
                 var known = Mod.Ledger.Get(own.bodyName);
                 Mod.Ledger.ForceSet(own.bodyName, DiscoveryState.Unknown);
                 var where = SectorNow(own.bodyName);
-                yield return SeedFor(new[] { own.bodyName },
-                    SectorCandidates(where).Where(n => n != own.bodyName).ToArray());
+                var aside = SetAside(SectorCandidates(where), own.bodyName);
+                yield return SeedFor(new[] { own.bodyName }, new string[0]);
                 yield return SurveySectorNow(test, where);
+                Restore(aside);
                 test.Check(Mod.Ledger.Get(own.bodyName) == DiscoveryState.Resolved,
                     $"{own.bodyName} (pack planet) found by sector {where}, was {known}");
             }
 
             // A planet with a moon that is also within reach, pack bodies first.
             var planets = FlightGlobals.Bodies
-                .Where(b => b != root && b.referenceBody == root && b != FlightGlobals.GetHomeBody())
+                // Not the planet found above: lowering a paid body again is not something play can do.
+                .Where(b => b != root && b != own && b.referenceBody == root && b != FlightGlobals.GetHomeBody())
                 .OrderBy(b => stock.Contains(b.bodyName) ? 1 : 0).ToList();
             CelestialBody planet = null, moon = null;
             var day = (double)KSPUtil.dateTimeFormatter.Day;
@@ -155,16 +173,20 @@ namespace Skywatch.TestDriver
             var candidates = SectorCandidates(sector);
             test.Check(candidates.Contains(planet.bodyName) && !candidates.Contains(moon.bodyName),
                 $"sector {sector} candidates: " + string.Join(", ", candidates));
-            yield return SeedFor(new[] { planet.bodyName }, candidates.Where(n => n != planet.bodyName).ToArray());
+            var others = SetAside(candidates, planet.bodyName);
+            yield return SeedFor(new[] { planet.bodyName }, new string[0]);
             yield return SurveySectorNow(test, sector);
+            Restore(others);
             test.Check(Mod.Ledger.Get(planet.bodyName) == DiscoveryState.Resolved, planet.bodyName + " found by sector");
             ActivityController.Instance.StartOnBody(planet.bodyName, BodyAction.Observe);
             yield return FinishNow(test, 1);
             yield return Refresh(test);
             test.Check(Window.Companions.Contains(planet.bodyName), "faint companions");
             sector = SectorNow(planet.bodyName);
-            yield return SeedFor(new[] { moon.bodyName }, SectorCandidates(sector).Where(n => n != moon.bodyName).ToArray());
+            others = SetAside(SectorCandidates(sector), moon.bodyName);
+            yield return SeedFor(new[] { moon.bodyName }, new string[0]);
             yield return SurveySectorNow(test, sector);
+            Restore(others);
             test.Check(Mod.Ledger.Get(moon.bodyName) == DiscoveryState.Resolved, moon.bodyName + " found after Observe");
             yield return Refresh(test);
             Window.SelectRegion(sector);

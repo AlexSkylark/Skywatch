@@ -40,6 +40,7 @@ namespace Skywatch.TestDriver
 
             IEnumerator steps = null;
             if (_scenario == "smoke") steps = Scenarios.Smoke(_context);
+            else if (_scenario == "archive") steps = Scenarios.Archive(_context);
             else if (_scenario == "building") steps = Scenarios.Building(_context);
             else if (_scenario == "rbconflict") steps = Scenarios.ResearchBodiesConflict(_context);
             else if (_scenario == "survey") steps = Scenarios.Survey(_context);
@@ -51,6 +52,7 @@ namespace Skywatch.TestDriver
             else if (_scenario == "checklist") steps = Scenarios.Checklist(_context);
             else if (_scenario == "gaps") steps = Scenarios.Gaps(_context);
             else if (_scenario == "clicks") steps = Scenarios.Clicks(_context);
+            else if (_scenario == "archive-clicks") steps = Scenarios.ArchiveClicks(_context);
             else if (_scenario == "cc") steps = Scenarios.ContractConfigurator(_context);
             else if (_scenario == "nofilter") steps = Scenarios.NoFilter(_context);
             else if (_scenario == "renamed") steps = Scenarios.Renamed(_context);

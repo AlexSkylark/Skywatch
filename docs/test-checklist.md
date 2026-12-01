@@ -15,6 +15,8 @@ Skywatch warning, error or exception.
 | `dotnet test tests/Skywatch.Core.Tests` | game rules |
 | `bash tools/check-release.sh` | no Debug-only code in the Release DLL |
 | `bash tools/autotest.sh checklist` | defaults and Reset to defaults, saved states (scene change, main menu, saves without Skywatch data, old dev saves), each visible state in the Tracking Station, Space Center and Flight, focus rules, moon caps, vessel rule, Observatory button and catalog, UI scale position, window hidden by building screens, contracts after some days, info panel on focus, no flash while a scene loads, the map context menu per state, target cleared when hidden again. Debug only; works on copies of `skywatch-career-early` and `skywatch-sandbox` |
+| `bash tools/autotest.sh archive` | R&D science archive: new game, old results about hidden bodies (kept, unseen), a moon appearing with its campaign, neutral icon then the game's, moon cap, lowering and raising, quickload and reload, both patches failing (Debug), Science mode; Sandbox has no archive |
+| `bash tools/autotest.sh archive-clicks` | Real clicks in the science archive (takes over the mouse): every body row, sort button and filter entry, no hidden name after any of them, rows evenly spaced, a state changed with the R&D open showing at the next opening |
 | `bash tools/autotest.sh building` | KSC building: placement on the ground, no overlap with stock buildings at any level, click, buying from the stock menu and the window, reasons, Science and Sandbox, save and reload, forced failure, `toolbarButton = always`, flight, older saves |
 | `bash tools/autotest.sh rbconflict` | with a stub assembly named ResearchBodies (installed only for the run): the message, no patch, nothing of Skywatch runs, saved data unchanged |
 | `bash tools/autotest.sh survey` | cost, alarm, cancel, failed roll, discovery, quickload and reload, completion in other scenes, Science, Sandbox |
@@ -28,13 +30,13 @@ Skywatch warning, error or exception.
 | `bash tools/autotest.sh window-manual` | not a check: prepares the save `autotest-manual-window` (Career, level 2, bodies in every state) and leaves the game open for the manual part |
 | `bash tools/autotest.sh gaps` | survey over capacity, older saves and reports, no contracts line in Science mode, other mods' contract types, completing an accepted contract about a hidden body, asteroids and vessels at hidden bodies, a vessel warping into a hidden sphere of influence in the Tracking Station |
 | `bash tools/autotest.sh nofilter` | `filterContracts = false` (temporary patch) |
-| `bash tools/autotest.sh renamed` | planet pack install with a temporary patch: bodies renamed by `displayName` and by `cbNameLater`, a body drawn as invisible |
+| `bash tools/autotest.sh renamed` | planet pack install with a temporary patch: bodies renamed by `displayName` and by `cbNameLater` (also in the science archive), a body drawn as invisible |
 | `bash tools/autotest.sh cc` | Contract Configurator's own offers (install `<KSP_ROOT>-CC`, see below) |
-| `bash tools/autotest.sh planets` | discovery and contract filter with a planet pack (setup below), a pack planet found by sector, a moon after Observe, the strip's colours, catalog order and roles |
+| `bash tools/autotest.sh planets` | discovery and contract filter with a planet pack (setup below), a pack planet found by sector, a moon after Observe, the strip's colours, catalog order and roles, the science archive |
 
-Before a release, also run `building`, `survey`, `observe` and `contracts` with `--release`.
+Before a release, also run `archive`, `building`, `survey`, `observe` and `contracts` with `--release`.
 
-After a run, or after playing: `bash tools/lastlog.sh` shows `Skywatch 0.0.1.0 loaded`, thirteen `Patched` lines,
+After a run, or after playing: `bash tools/lastlog.sh` shows `Skywatch 0.0.1.0 loaded`, fifteen `Patched` lines,
 no `Patch not installed` and no Skywatch errors.
 
 ## 2. Manual
@@ -90,6 +92,13 @@ By hand, in a Career game at level 3 with a few bodies known (DevWindow for leve
 - [x] The slightly transparent window is readable over the Space Center (buildings, snow) and the Tracking Station, and
   text is sharp at your usual UI scale.
 
+### Science archive
+Clicks, spacing, a change made with the R&D open and the pack's nesting are covered by `archive-clicks` and `planets`.
+With the pack, some gas giants have a white or black picture; the game's unfiltered archive shows the same.
+
+By eye (screenshots `02-archive-clicks-minmus` of `archive-clicks`, or the R&D building):
+- [x] The grey disc of a body whose orbit is only determined, next to the game's pictures: does it read well?
+
 ## 3. Not covered
 - Kerbal Konstructs and Kerbal Construction Time with the Observatory building.
 - A custom `model` path and a fourth `LEVEL` node in game (parsing is unit tested).
@@ -119,6 +128,7 @@ on demand with DevWindow → **Run self-tests**.
 | `sky-strip-no-unknown` | Space Center (button), Tracking Station, once the window has built the strip | every name drawn on the band and in the eyepiece, and the models behind them (moon marks, the home planet's view), hold only known bodies; nothing of the home system on the band or eyepiece; companions only on Surveyed or above |
 | `report-variants-complete` | Tracking Station (auto), Space Center (button) | every report sentence set and closing set is complete |
 | `campaign-subjects-visible` | Space Center, Tracking Station, when a campaign exists | every observing campaign belongs to a visible body |
+| `archive-lists-visible-bodies` | Space Center, each time the R&D archive is built, and the button while it is open | Career and Science: every body row is visible Resolved or above, every such body has a row (not checked with Kopernicus, which can hide bodies itself) and every result belongs to a listed body or to none |
 | `offers-reference-known-bodies` | Space Center (button), Tracking Station, Flight | Career: no contract offer references a hidden body |
 
 The four state checks log nothing when no body has that state. Orbit line and name are only observed while a map is
@@ -141,4 +151,4 @@ makes `observation-log-no-unknown` and `campaign-subjects-visible` fail.
 - **DevWindow helpers:** set any body's state, **Reset to defaults**, **Run self-tests**, **Apply visibility now**,
   **Log presentation**, **Log catalog**, **Log survey odds**, **Log observe/study**, **Log contracts**,
   **Generate contracts**, **Finish activity now**, **Log sky** (names hidden bodies), **Clear history**, Observatory
-  level, building placement (**Log building offset**), **Force building failure**.
+  level, building placement (**Log building offset**), **Force building failure**, **Log archive** (names hidden bodies), **Fail archive patch**.

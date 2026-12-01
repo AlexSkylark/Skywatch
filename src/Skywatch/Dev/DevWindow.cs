@@ -187,6 +187,17 @@ namespace Skywatch.Dev
                 Log.Info($"[DEV] Generate contracts: {GenerateContracts(1)} new offers.");
             GUILayout.EndHorizontal();
 
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Log archive"))
+                Archive.ArchiveFilter.LogArchive();
+            var fail = Archive.ArchiveFilter.ForceFailure;
+            if (GUILayout.Button(fail ? "Fail archive patch: ON" : "Fail archive patch: off"))
+            {
+                Archive.ArchiveFilter.ForceFailure = !fail;
+                Log.Info($"[DEV] Archive patches forced to fail: {!fail} (from the next time the R&D is opened).");
+            }
+            GUILayout.EndHorizontal();
+
             _scroll = GUILayout.BeginScrollView(_scroll);
             foreach (var name in new System.Collections.Generic.List<string>(ledger.BodyNames))
             {

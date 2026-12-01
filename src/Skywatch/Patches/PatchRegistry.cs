@@ -32,6 +32,8 @@ namespace Skywatch.Patches
             ContractGeneratePatch.Target(),
             KscFacilityContextMenuValuesPatch.Target(),
             KscFacilityContextMenuPreviewPatch.Target(),
+            ArchiveRowsPatch.Target(),
+            ArchiveSubjectsPatch.Target(),
         };
 
         public static void ApplyAll()

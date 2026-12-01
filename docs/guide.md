@@ -65,6 +65,9 @@ All the science earned for a body is kept in one entry of the science archive in
 campaign**. It fills as the body advances (a tenth when its orbit is determined, 40% once observed, full once studied),
 and each step pays only once.
 
+The archive lists a body once its orbit is determined. Results you already had about a body that is still undiscovered
+stay in your save and appear when the body is found.
+
 ## Contracts
 Mission Control only offers contracts about bodies the Observatory has studied (or that a vessel has reached).
 Contracts you already accepted stay as they are.
