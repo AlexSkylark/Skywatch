@@ -23,9 +23,30 @@ public static partial class BuildKspedia
     private const int Height = 600;
 
     private static readonly Color Back = new Color(0.07f, 0.09f, 0.12f);
-    private static readonly Color Bright = new Color32(234, 240, 236, 255);
-    private static readonly Color Dim = new Color32(184, 200, 202, 255);
     private static readonly Color Accent = new Color32(139, 190, 192, 255);
+    private static readonly Color HeadingColour = new Color32(0xDC, 0xCF, 0xA8, 255);
+    private static readonly Color TextColour = new Color32(0xC8, 0xD4, 0xD2, 255);
+
+    private enum Role { Heading, Intro, Caption, Small }
+
+    // Where the fonts come from: EB Garamond is this project's own; the window's fonts are read from their project.
+    private const string OwnFonts = "Fonts";
+    private const string WindowFonts = "../fonts/Assets/Fonts";
+    private static readonly Dictionary<Role, string> FontFiles = new Dictionary<Role, string>
+    {
+        { Role.Heading, OwnFonts + "/EBGaramond-Regular.ttf" },
+        { Role.Intro, OwnFonts + "/EBGaramond-Regular.ttf" },
+        { Role.Caption, WindowFonts + "/SairaRegular.ttf" },
+        { Role.Small, WindowFonts + "/NunitoRegular.ttf" },
+    };
+
+    // Small labels inside the diagrams; every other text of 15 to 17 pt is a caption, every 18 pt text an intro.
+    private static readonly HashSet<string> SmallLabels = new HashSet<string>
+    {
+        "Brighter", "Fainter", "Reach", "Now", "Best", "Example", "Code",
+    };
+
+    private static readonly Dictionary<Role, Font> Fonts = new Dictionary<Role, Font>();
 
     private sealed class Page
     {
@@ -151,15 +172,18 @@ public static partial class BuildKspedia
     }
 
     /// <summary>A text the page database also holds, under the object's name in the page.</summary>
-    private static void Label(Page page, string name, string text, int size, Color color, float x, float y,
-        float width, float height, TextAnchor anchor = TextAnchor.UpperLeft)
+    private static void Label(Page page, string name, string text, int size, float x, float y, float width,
+        float height, TextAnchor anchor = TextAnchor.UpperLeft, Color? colour = null)
     {
+        // The state names of page 1 are captions even though they are larger.
+        var role = name == "Heading" ? Role.Heading : SmallLabels.Contains(name) ? Role.Small
+            : size >= 18 && !name.StartsWith("State") ? Role.Intro : Role.Caption;
         var rect = Child(page.Root, name, x, y, width, height,
             typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
         var label = rect.GetComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        label.font = FontFor(role);
         label.fontSize = size;
-        label.color = color;
+        label.color = colour ?? (role == Role.Heading ? HeadingColour : TextColour);
         label.alignment = anchor;
         label.verticalOverflow = VerticalWrapMode.Overflow; // never drop a line silently
         label.raycastTarget = false;
@@ -167,7 +191,34 @@ public static partial class BuildKspedia
         page.Texts.Add(new KeyValuePair<string, string>(name, text));
     }
 
-    private static void Heading(Page page) => Label(page, "Heading", page.Title, 34, Accent, 40, 28, 720, 42);
+    /// <summary>The role's font, imported once; the game's own font when the file is missing.</summary>
+    private static Font FontFor(Role role)
+    {
+        Font font;
+        if (Fonts.TryGetValue(role, out font)) return font;
+
+        var source = FontFiles[role];
+        var path = Folder + "/" + Path.GetFileName(source);
+        if (File.Exists(source))
+        {
+            if (!File.Exists(path)) File.Copy(source, path);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TrueTypeFontImporter)AssetImporter.GetAtPath(path);
+            // A glyph the font lacks falls back to the game's default font instead of dropping out.
+            importer.fontNames = new[] { "Arial" };
+            importer.SaveAndReimport();
+            font = AssetDatabase.LoadAssetAtPath<Font>(path);
+        }
+        if (font == null)
+        {
+            Debug.LogWarning("Font not found: " + source + "; the page keeps the default font.");
+            font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        }
+        Fonts[role] = font;
+        return font;
+    }
+
+    private static void Heading(Page page) => Label(page, "Heading", page.Title, 34, 40, 28, 720, 48);
 
     // ---------------- The two XML files ----------------
 

@@ -145,8 +145,9 @@ In code, game rules go into `Skywatch.Core` with a unit test, and logic never de
 
 Skywatch is released under the [MIT License](LICENSE).
 
-The fonts Michroma, Nunito and Saira are distributed under the SIL Open Font License; their license texts are in
-[`GameData/Skywatch/Fonts`](GameData/Skywatch/Fonts).
+The fonts EB Garamond, Michroma, Nunito and Saira are distributed under the SIL Open Font License; their license
+texts are in [`GameData/Skywatch/Fonts`](GameData/Skywatch/Fonts) and, for EB Garamond,
+[`GameData/Skywatch/KSPedia`](GameData/Skywatch/KSPedia).
 
 The photographic plate on the KSPedia page "What a survey finds" is William Pickering's plate B02312 (Harvard College
 Observatory), from Wikimedia Commons under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, inverted

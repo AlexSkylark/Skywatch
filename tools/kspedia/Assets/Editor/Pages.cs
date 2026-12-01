@@ -30,8 +30,8 @@ public static partial class BuildKspedia
         var page = Begin("skywatch-discovery", "How a celestial body is discovered");
         var d = page.Diagrams;
         Heading(page);
-        Label(page, "Intro1", "Most of the sky starts unknown.", 18, Bright, 40, 78, 720, 24);
-        Label(page, "Intro2", "The Observatory, next to the Tracking Station, reveals it step by step.", 18, Bright,
+        Label(page, "Intro1", "Most of the sky starts unknown.", 18, 40, 78, 720, 24);
+        Label(page, "Intro2", "The Observatory, next to the Tracking Station, reveals it step by step.", 18,
             40, 102, 720, 24);
 
         var states = new[] { "Unknown", "Resolved", "Surveyed", "Characterized" };
@@ -41,7 +41,8 @@ public static partial class BuildKspedia
             var x = 40 + i * 190;
             d.Fill(x, 195, 150, 150, Shade);
             d.Box(x, 195, 150, 150, 1.5f, Frame);
-            Label(page, "State" + i, states[i], 19, Bright, x - 5, 356, 160, 26, TextAnchor.UpperCenter);
+            Label(page, "State" + i, states[i], 19, x - 5, 356, 160, 26, TextAnchor.UpperCenter,
+                i == 0 ? (Color?)null : i == 1 ? Amber : i == 2 ? Blue : Green);
 
             if (i == 0)
             {
@@ -66,21 +67,21 @@ public static partial class BuildKspedia
             }
 
             d.Arrow(x - 34, 270, x - 6, 270, 2.5f, Accent);
-            Label(page, "Action" + i, actions[i - 1], 17, Accent, x - 75, 168, 110, 24, TextAnchor.UpperCenter);
+            Label(page, "Action" + i, actions[i - 1], 17, x - 75, 168, 110, 24, TextAnchor.UpperCenter);
         }
 
-        Label(page, "Gives0", "Hidden everywhere.", 15, Dim, 40, 386, 150, 40, TextAnchor.UpperCenter);
-        Label(page, "Gives1", "Its orbit is determined: you know its name and path.", 15, Dim, 230, 386, 150, 60,
+        Label(page, "Gives0", "Hidden everywhere.", 15, 40, 386, 150, 40, TextAnchor.UpperCenter);
+        Label(page, "Gives1", "Its orbit is determined: you know its name and path.", 15, 230, 386, 150, 80,
             TextAnchor.UpperCenter);
-        Label(page, "Gives2a", "You know what kind of body it is.", 15, Dim, 420, 386, 150, 40,
+        Label(page, "Gives2a", "You know what kind of body it is.", 15, 420, 386, 150, 40,
             TextAnchor.UpperCenter);
-        Label(page, "Gives2b", "It is on the map.", 15, Dim, 420, 424, 150, 20, TextAnchor.UpperCenter);
-        Label(page, "Gives3", "Charted for flights: it can be targeted.", 15, Dim, 610, 386, 150, 40,
+        Label(page, "Gives2b", "It is on the map.", 15, 420, 424, 150, 20, TextAnchor.UpperCenter);
+        Label(page, "Gives3", "Charted for flights: it can be targeted.", 15, 610, 386, 150, 40,
             TextAnchor.UpperCenter);
 
-        Label(page, "Vessel", "A vessel that enters a body's sphere of influence charts it at once.", 17, Bright,
+        Label(page, "Vessel", "A vessel that enters a body's sphere of influence charts it at once.", 17,
             40, 480, 720, 24);
-        Label(page, "Moons", "Moons are found after their planet.", 17, Bright, 40, 510, 720, 24);
+        Label(page, "Moons", "Moons are found after their planet.", 17, 40, 510, 720, 24);
         return End(page);
     }
 
@@ -91,9 +92,9 @@ public static partial class BuildKspedia
         var page = Begin("skywatch-magnitude", "Magnitude and reach");
         var d = page.Diagrams;
         Heading(page);
-        Label(page, "Intro1", "Magnitude says how bright a celestial body looks from home.", 18, Bright,
+        Label(page, "Intro1", "Magnitude says how bright a celestial body looks from home.", 18,
             40, 78, 720, 24);
-        Label(page, "Intro2", "The higher the number, the fainter it is.", 18, Bright, 40, 102, 720, 24);
+        Label(page, "Intro2", "The higher the number, the fainter it is.", 18, 40, 102, 720, 24);
 
         // The scale, bright at the top; what is below the reach line is dimmed.
         d.Line(72, 160, 72, 420, 1.5f, Frame);
@@ -104,9 +105,9 @@ public static partial class BuildKspedia
             d.Disc(72, y, radii[i], y < 310 ? Starlight : new Color(Faded.r, Faded.g, Faded.b, 0.45f));
         }
         d.Line(46, 309, 180, 309, 2.5f, Accent);
-        Label(page, "Brighter", "brighter", 15, Dim, 98, 162, 100, 20);
-        Label(page, "Reach", "reach", 15, Accent, 130, 287, 80, 20);
-        Label(page, "Fainter", "fainter", 15, Dim, 98, 396, 100, 20);
+        Label(page, "Brighter", "brighter", 15, 98, 162, 100, 20);
+        Label(page, "Reach", "reach", 15, 130, 287, 80, 20);
+        Label(page, "Fainter", "fainter", 15, 98, 396, 100, 20);
 
         // Three things that make a body fainter: size, distance from home, distance from the star.
         for (var i = 0; i < 3; i++) d.Box(240 + i * 178, 148, 164, 90, 1.5f, Frame);
@@ -123,7 +124,7 @@ public static partial class BuildKspedia
         d.Disc(660, 172, 9, Starlight);
         d.Line(634, 198, 718, 215, 1.5f, Frame, 5f);
         d.Disc(732, 218, 7, Faded);
-        Label(page, "Fainter3", "Smaller, farther from home or farther from its star: fainter.", 15, Dim,
+        Label(page, "Fainter3", "Smaller, farther from home or farther from its star: fainter.", 15,
             240, 246, 520, 20, TextAnchor.UpperCenter);
 
         // One body over time: below the reach line now, above it at its best.
@@ -138,15 +139,15 @@ public static partial class BuildKspedia
         d.Path(2.5f, Ink, 0f, wave);
         d.Disc(wave[7].x, wave[7].y, 7, Faded);
         d.Disc(wave[34].x, wave[34].y, 8, Starlight);
-        Label(page, "Now", "now", 15, Bright, wave[7].x - 30, wave[7].y - 32, 60, 20, TextAnchor.UpperCenter);
-        Label(page, "Best", "best", 15, Bright, wave[34].x - 30, wave[34].y - 30, 60, 20, TextAnchor.UpperCenter);
+        Label(page, "Now", "now", 15, wave[7].x - 30, wave[7].y - 32, 60, 20, TextAnchor.UpperCenter);
+        Label(page, "Best", "best", 15, wave[34].x - 30, wave[34].y - 30, 60, 20, TextAnchor.UpperCenter);
 
-        Label(page, "Limit", "The Observatory sees only bodies brighter than its reach.", 16, Bright,
+        Label(page, "Limit", "The Observatory sees only bodies brighter than its reach.", 16,
             40, 442, 720, 22);
-        Label(page, "Move", "Bodies move.", 16, Bright, 40, 468, 720, 22);
-        Label(page, "Closest", "One too faint today may come within reach at its closest.", 16, Bright,
+        Label(page, "Move", "Bodies move.", 16, 40, 468, 720, 22);
+        Label(page, "Closest", "One too faint today may come within reach at its closest.", 16,
             40, 494, 720, 22);
-        Label(page, "Moment", "Each known body shows its best moment: how bright, and in how many days.", 16, Bright,
+        Label(page, "Moment", "Each known body shows its best moment: how bright, and in how many days.", 16,
             40, 520, 720, 22);
         return End(page);
     }
@@ -159,10 +160,10 @@ public static partial class BuildKspedia
         var d = page.Diagrams;
         Heading(page);
         Label(page, "Intro",
-            "A survey looks in one place: the home world's surroundings, or one of 8 sectors of the sky.", 18, Bright,
+            "A survey looks in one place: the home world's surroundings, or one of 8 sectors of the sky.", 18,
             40, 74, 720, 44);
-        Label(page, "Surroundings", "The surroundings can always be surveyed.", 15, Dim, 40, 122, 720, 20);
-        Label(page, "Greyed", "A greyed sky strip means sectors are not available yet: upgrade the Observatory.", 15, Dim,
+        Label(page, "Surroundings", "The surroundings can always be surveyed.", 15, 40, 122, 720, 20);
+        Label(page, "Greyed", "A greyed sky strip means sectors are not available yet: upgrade the Observatory.", 15,
             40, 146, 440, 40);
         // Beside it: a small greyed strip, an arrow, the same strip lit.
         MiniStrip(d, 520, 150, false);
@@ -186,10 +187,10 @@ public static partial class BuildKspedia
         d.Ring(starX + 134, starY, 13, 2f, Accent);
         d.Line(homeX + 10, starY, starX + 118, starY, 1.5f, Accent, 5f);
 
-        Label(page, "Inner", "Inner planets never stray far from the star.", 15, Bright, 460, 202, 300, 40);
-        Label(page, "Outer", "Outer planets are closest, and brightest, opposite it: the dashed line.", 15, Bright,
+        Label(page, "Inner", "Inner planets never stray far from the star.", 15, 460, 202, 300, 40);
+        Label(page, "Outer", "Outer planets are closest, and brightest, opposite it: the dashed line.", 15,
             460, 256, 300, 40);
-        Label(page, "Moon", "A moon is in its planet's sector.", 15, Bright, 460, 318, 300, 20);
+        Label(page, "Moon", "A moon is in its planet's sector.", 15, 460, 318, 300, 20);
 
         // The strip, as the window draws it, tied to the wedges.
         const float stripX = 80, stripY = 438, cell = 80;
@@ -204,9 +205,9 @@ public static partial class BuildKspedia
         d.Disc(stripX + 6.5f * cell, stripY + 30, 8, Blue);
         d.Wave(stripX + 2.5f * cell, stripY - 12, 26, 5, 1f, 2.5f, Ink);
 
-        Label(page, "Ring", "Ring: orbit known.", 15, Bright, 80, 502, 200, 20);
-        Label(page, "Dot", "Dot: observed.", 15, Bright, 290, 502, 200, 20);
-        Label(page, "Hint", "~: the sector's last survey left a hint.", 15, Bright, 80, 526, 640, 20);
+        Label(page, "Ring", "Ring: orbit known.", 15, 80, 502, 200, 20);
+        Label(page, "Dot", "Dot: observed.", 15, 290, 502, 200, 20);
+        Label(page, "Hint", "~: the sector's last survey left a hint.", 15, 80, 526, 640, 20);
         return End(page);
     }
 
@@ -217,9 +218,9 @@ public static partial class BuildKspedia
         var page = Begin("skywatch-survey", "What a survey finds");
         var d = page.Diagrams;
         Heading(page);
-        Label(page, "Intro1", "Each celestial body within reach has its own chance to be found.", 18, Bright,
+        Label(page, "Intro1", "Each celestial body within reach has its own chance to be found.", 18,
             40, 78, 720, 24);
-        Label(page, "Intro2", "The brighter it is, the better.", 18, Bright, 40, 102, 720, 24);
+        Label(page, "Intro2", "The brighter it is, the better.", 18, 40, 102, 720, 24);
 
         // One sky cell with a reach line.
         d.Fill(60, 144, 240, 314, Shade);
@@ -245,16 +246,16 @@ public static partial class BuildKspedia
         }
         d.Plus(508, 255, 22, 3f, Ink);
 
-        Label(page, "Confirms", "A survey confirms a few objects, brightest first.", 15, Bright, 388, 156, 372, 20);
-        Label(page, "Capacity", "A better Observatory confirms more.", 15, Bright, 388, 180, 372, 20);
-        Label(page, "More", "More objects detected: survey the same place again.", 15, Bright, 388, 284, 372, 20);
-        Label(page, "Near", "Near the reach, a survey can miss a body.", 15, Dim, 316, 320, 444, 20);
-        Label(page, "Within", "Well within it, almost never.", 15, Dim, 316, 342, 444, 20);
-        Label(page, "Signals", "Faint signals: something is just beyond reach.", 15, Bright, 316, 378, 444, 20);
-        Label(page, "Wait", "Wait for a better moment or a better instrument.", 15, Bright, 316, 400, 444, 20);
+        Label(page, "Confirms", "A survey confirms a few objects, brightest first.", 15, 388, 156, 372, 20);
+        Label(page, "Capacity", "A better Observatory confirms more.", 15, 388, 180, 372, 20);
+        Label(page, "More", "More objects detected: survey the same place again.", 15, 388, 284, 372, 20);
+        Label(page, "Near", "Near the reach, a survey can miss a body.", 15, 316, 320, 444, 20);
+        Label(page, "Within", "Well within it, almost never.", 15, 316, 342, 444, 20);
+        Label(page, "Signals", "Faint signals: something is just beyond reach.", 15, 316, 378, 444, 20);
+        Label(page, "Wait", "Wait for a better moment or a better instrument.", 15, 316, 400, 444, 20);
 
-        Label(page, "Paid", "Every survey is paid.", 16, Bright, 40, 488, 720, 22);
-        Label(page, "Remembers", "Each place remembers what its last survey found.", 16, Bright, 40, 514, 720, 22);
+        Label(page, "Paid", "Every survey is paid.", 16, 40, 488, 720, 22);
+        Label(page, "Remembers", "Each place remembers what its last survey found.", 16, 40, 514, 720, 22);
         return End(page);
     }
 
@@ -265,7 +266,7 @@ public static partial class BuildKspedia
         var page = Begin("skywatch-moons", "Moons");
         var d = page.Diagrams;
         Heading(page);
-        Label(page, "Intro", "A moon is found after its planet, in the same part of the sky.", 18, Bright,
+        Label(page, "Intro", "A moon is found after its planet, in the same part of the sky.", 18,
             40, 78, 720, 24);
 
         for (var i = 0; i < 3; i++)
@@ -295,18 +296,18 @@ public static partial class BuildKspedia
         d.Ring(660 + 54 * 0.766f, 222 - 54 * 0.643f, 7, 2.5f, Amber);
 
         Label(page, "Halo",
-            "Once a planet is observed, a dashed halo means faint companions: moons within reach.", 15, Bright,
+            "Once a planet is observed, a dashed halo means faint companions: moons within reach.", 15,
             40, 332, 200, 80, TextAnchor.UpperCenter);
-        Label(page, "Find", "To find them, survey the planet's sector.", 15, Bright, 300, 332, 200, 40,
+        Label(page, "Find", "To find them, survey the planet's sector.", 15, 300, 332, 200, 40,
             TextAnchor.UpperCenter);
-        Label(page, "Traces", "Faint traces: something may be there, but it needs a better instrument.", 15, Bright,
+        Label(page, "Traces", "Faint traces: something may be there, but it needs a better instrument.", 15,
             560, 332, 200, 60, TextAnchor.UpperCenter);
 
-        Label(page, "Study", "Studying the planet first makes its moons easier to confirm.", 16, Bright,
+        Label(page, "Study", "Studying the planet first makes its moons easier to confirm.", 16,
             40, 456, 720, 22);
-        Label(page, "Home", "Moons of the home world are found by surveying its surroundings.", 16, Bright,
+        Label(page, "Home", "Moons of the home world are found by surveying its surroundings.", 16,
             40, 484, 720, 22);
-        Label(page, "Order", "Observe a planet before its moons, and study it before studying them.", 16, Bright,
+        Label(page, "Order", "Observe a planet before its moons, and study it before studying them.", 16,
             40, 512, 720, 22);
         return End(page);
     }
@@ -318,14 +319,14 @@ public static partial class BuildKspedia
         var page = Begin("skywatch-observe-study", "Observe and study");
         var d = page.Diagrams;
         Heading(page);
-        Label(page, "Intro1", "Select a known celestial body in the Observatory to observe it.", 18, Bright,
+        Label(page, "Intro1", "Select a known celestial body in the Observatory to observe it.", 18,
             40, 74, 720, 24);
-        Label(page, "Intro2", "Then study it.", 18, Bright, 40, 98, 720, 24);
-        Label(page, "Observing", "Observing tells what kind of body it is: its classification code.", 15, Bright,
+        Label(page, "Intro2", "Then study it.", 18, 40, 98, 720, 24);
+        Label(page, "Observing", "Observing tells what kind of body it is: its classification code.", 15,
             40, 128, 720, 20);
 
-        Label(page, "Example", "Example", 15, Dim, 40, 158, 120, 20);
-        Label(page, "Code", "R4a", 34, Bright, 40, 178, 120, 42);
+        Label(page, "Example", "Example", 15, 40, 154, 120, 24);
+        Label(page, "Code", "R4a", 34, 40, 180, 120, 48);
 
         // One pictogram per part of the code: rocky or gaseous, size, atmosphere, ocean (dimmed: not in the example).
         d.Fill(40, 228, 380, 62, Shade);
@@ -338,15 +339,15 @@ public static partial class BuildKspedia
         d.Arc(292, 259, 23, 0, 360, 2.5f, Faded, 5f);
         for (var i = -1; i <= 1; i++) d.Wave(375, 259 + i * 11, 56, 4, 2f, 2f, new Color(1f, 1f, 1f, 0.3f));
 
-        Label(page, "Rocky", "R: rocky.", 15, Bright, 448, 154, 312, 20);
-        Label(page, "Gaseous", "G: gaseous.", 15, Bright, 448, 176, 312, 20);
-        Label(page, "Digit", "Digit: size.", 15, Bright, 448, 198, 312, 20);
-        Label(page, "Size", "The home world is 5; each step doubles or halves the radius.", 15, Bright,
+        Label(page, "Rocky", "R: rocky.", 15, 448, 154, 312, 20);
+        Label(page, "Gaseous", "G: gaseous.", 15, 448, 176, 312, 20);
+        Label(page, "Digit", "Digit: size.", 15, 448, 198, 312, 20);
+        Label(page, "Size", "The home world is 5; each step doubles or halves the radius.", 15,
             448, 220, 312, 40);
-        Label(page, "Atmosphere", "a: atmosphere.", 15, Bright, 448, 262, 312, 20);
-        Label(page, "Ocean", "o: ocean.", 15, Bright, 448, 284, 312, 20);
+        Label(page, "Atmosphere", "a: atmosphere.", 15, 448, 262, 312, 20);
+        Label(page, "Ocean", "o: ocean.", 15, 448, 284, 312, 20);
 
-        Label(page, "Charts", "Studying charts it for flights.", 16, Bright, 40, 306, 420, 22);
+        Label(page, "Charts", "Studying charts it for flights.", 16, 40, 306, 420, 22);
 
         // Time: one track with one activity and a second waiting, then what makes activities long.
         d.Fill(40, 336, 420, 108, Shade);
@@ -361,15 +362,15 @@ public static partial class BuildKspedia
         d.Disc(77, 429, 3, Ink);
         d.Fill(96, 424, 300, 10, Accent);
 
-        Label(page, "OneThing", "The Observatory does one thing at a time.", 15, Bright, 480, 336, 280, 40);
-        Label(page, "Long", "Faint bodies take longer; long orbits make long studies.", 15, Bright,
+        Label(page, "OneThing", "The Observatory does one thing at a time.", 15, 480, 336, 280, 40);
+        Label(page, "Long", "Faint bodies take longer; long orbits make long studies.", 15,
             480, 386, 280, 40);
 
-        Label(page, "Finishes", "An activity finishes unless you cancel it, with no refund.", 15, Bright,
+        Label(page, "Finishes", "An activity finishes unless you cancel it, with no refund.", 15,
             40, 458, 720, 20);
-        Label(page, "Warp", "Time warp stops when it ends.", 15, Bright, 40, 482, 720, 20);
+        Label(page, "Warp", "Time warp stops when it ends.", 15, 40, 482, 720, 20);
         Label(page, "Vessel", "If a vessel reaches the body first, the activity stops: it is already charted.", 15,
-            Bright, 40, 506, 720, 40);
+            40, 506, 720, 40);
         return End(page);
     }
 
@@ -380,10 +381,10 @@ public static partial class BuildKspedia
         var page = Begin("skywatch-rewards", "Rewards");
         var d = page.Diagrams;
         Heading(page);
-        Label(page, "Intro1", "Each step pays science once.", 18, Bright, 40, 74, 720, 24);
-        Label(page, "Intro2", "In Career, actions cost funds and surveys also pay reputation.", 18, Bright,
+        Label(page, "Intro1", "Each step pays science once.", 18, 40, 74, 720, 24);
+        Label(page, "Intro2", "In Career, actions cost funds and surveys also pay reputation.", 18,
             40, 98, 720, 24);
-        Label(page, "ScienceMode", "In Science mode, actions cost only time.", 15, Dim, 40, 126, 720, 20);
+        Label(page, "ScienceMode", "In Science mode, actions cost only time.", 15, 40, 126, 720, 20);
 
         // The campaign: three growing segments under their state symbols, filling from the left.
         d.Ring(65, 186, 9, 3f, Amber);
@@ -401,9 +402,9 @@ public static partial class BuildKspedia
         d.Arrow(40, 248, 370, 248, 2f, Faded);
 
         Label(page, "Campaign",
-            "A celestial body's science all goes into one R&D archive entry: its observing campaign.", 15, Bright,
+            "A celestial body's science all goes into one R&D archive entry: its observing campaign.", 15,
             420, 168, 340, 60);
-        Label(page, "Fills", "It fills as the body advances.", 15, Bright, 420, 232, 340, 20);
+        Label(page, "Fills", "It fills as the body advances.", 15, 420, 232, 340, 20);
 
         // The archive row: a grey disc first, a picture (a generic disc too) later.
         foreach (var x in new[] { 40, 228 })
@@ -418,9 +419,9 @@ public static partial class BuildKspedia
         d.Disc(248, 296, 6, new Color32(196, 178, 156, 255));
         d.Arrow(190, 302, 220, 302, 2.5f, Accent);
 
-        Label(page, "Listed", "The archive lists a body once its orbit is determined.", 15, Bright,
+        Label(page, "Listed", "The archive lists a body once its orbit is determined.", 15,
             420, 276, 340, 40);
-        Label(page, "Earlier", "Results you already had about a hidden body appear when it is found.", 15, Bright,
+        Label(page, "Earlier", "Results you already had about a hidden body appear when it is found.", 15,
             420, 320, 340, 40);
 
         // Contracts: closed, then open for a charted body or one a vessel reached.
@@ -431,8 +432,8 @@ public static partial class BuildKspedia
         Vessel(d, 336, 440);
 
         Label(page, "Offers", "Mission Control offers contracts only for bodies you have studied or reached.", 15,
-            Bright, 420, 390, 340, 40);
-        Label(page, "Accepted", "Contracts you already accepted are not changed.", 15, Bright, 420, 440, 340, 40);
+            420, 390, 340, 40);
+        Label(page, "Accepted", "Contracts you already accepted are not changed.", 15, 420, 440, 340, 40);
         return End(page);
     }
 
@@ -443,11 +444,11 @@ public static partial class BuildKspedia
         var page = Begin("skywatch-observatory", "The Observatory");
         var d = page.Diagrams;
         Heading(page);
-        Label(page, "Intro1", "At the Space Center, left-click the Observatory to open it.", 18, Bright,
+        Label(page, "Intro1", "At the Space Center, left-click the Observatory to open it.", 18,
             40, 74, 720, 24);
-        Label(page, "Intro2", "Right-click for its menu.", 18, Bright, 40, 98, 720, 24);
-        Label(page, "Tracking", "In the Tracking Station, use its toolbar button.", 15, Dim, 40, 126, 720, 20);
-        Label(page, "Improves", "Each upgrade improves three things.", 18, Bright, 40, 164, 720, 24);
+        Label(page, "Intro2", "Right-click for its menu.", 18, 40, 98, 720, 24);
+        Label(page, "Tracking", "In the Tracking Station, use its toolbar button.", 15, 40, 126, 720, 20);
+        Label(page, "Improves", "Each upgrade improves three things.", 18, 40, 164, 720, 24);
 
         // Three before -> after panels, each reusing a mark from another page.
         var captions = new[]
@@ -461,7 +462,7 @@ public static partial class BuildKspedia
             d.Fill(x, 200, 220, 160, Shade);
             d.Box(x, 200, 220, 160, 1.5f, Frame);
             d.Arrow(x + 98, 280, x + 122, 280, 2.5f, Accent);
-            Label(page, "Caption" + names[i], captions[i], 15, Bright, x, 372, 220, 40, TextAnchor.UpperCenter);
+            Label(page, "Caption" + names[i], captions[i], 15, x, 372, 220, 40, TextAnchor.UpperCenter);
         }
 
         // 1. The scale of page 2: the reach line drops and one more mark is lit.
@@ -474,7 +475,8 @@ public static partial class BuildKspedia
             for (var mark = 0; mark < radii.Length; mark++)
                 d.Disc(x, 226 + mark * 26, radii[mark],
                     mark < lit ? Starlight : new Color(Faded.r, Faded.g, Faded.b, 0.45f));
-            var reach = state == 0 ? 281f : 307f;
+            // Halfway between the last lit mark and the first dimmed one, so the line never touches a mark.
+            var reach = 226 + (lit - 0.5f) * 26f;
             d.Line(x - 28, reach, x + 28, reach, 2.5f, Accent);
         }
 
@@ -496,8 +498,8 @@ public static partial class BuildKspedia
         }
 
         Label(page, "Upgrade", "Upgrade from its window or its menu: funds in Career, science in Science mode.", 15,
-            Bright, 40, 462, 720, 20);
-        Label(page, "Running", "An activity already running keeps the level it started with.", 15, Bright,
+            40, 462, 720, 20);
+        Label(page, "Running", "An activity already running keeps the level it started with.", 15,
             40, 488, 720, 20);
         return End(page);
     }
