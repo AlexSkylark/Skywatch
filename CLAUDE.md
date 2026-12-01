@@ -14,7 +14,7 @@ em três fatias com spec próprio, na ordem do roadmap: as fatias 1 (`docs/specs
 (`docs/specs/v0.1-observe-study.md`) e, em paralelo, o filtro de contratos (`docs/specs/v0.1-contract-filter.md`)
 o prédio do Observatório na KSC (`docs/specs/v0.1-ksc-building.md`, dono da compra de níveis) e a fatia 3
 (`docs/specs/v0.1-sky-sectors.md`) estão implementados (os números de balanceamento são provisórios, ver
-`docs/decisions.md`); falta o arquivo de ciência do R&D (`v0.1-archive-visibility.md`), ainda sem spec.
+`docs/decisions.md`); falta implementar o arquivo de ciência do R&D (`docs/specs/v0.1-archive-visibility.md`).
 A v0.01 "First Light" está concluída e validada no jogo.
 Não implemente nada de fases posteriores sem eu pedir. Atualize esta linha quando a fase mudar.
 

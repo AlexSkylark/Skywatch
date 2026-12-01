@@ -879,3 +879,13 @@ their short form (one decimal only when they have one).
 **Why:** whole numbers hid how far a body was from the reach. Rounding before the rules use it means a body never reads
 as within reach while the rules say otherwise.
 
+## 2026-12-01 — The R&D archive hides Unknown bodies, fails open, and shows a neutral icon at Resolved
+The archive lists a body when it is visible Resolved or above, and shows a subject only when its body is listed; the rule
+is in Core and the stock screen is filtered by patches that fail open. Subjects of hidden bodies (old saves, other mods,
+bodies lowered with the DevWindow) are never changed or removed: they appear once the body is Resolved. Stock science in
+a save does not reveal its body. At Resolved the row's icon is neutral; the stock icon appears from Surveyed. No setting.
+Spec: `docs/specs/v0.1-archive-visibility.md`.
+**Why:** "hidden" here is Unknown, not below Characterized as for contracts: the archive only names a place, and the name
+is known from Resolved, when the observing campaign starts. The stock icon is a picture of the body, which Resolved has
+not seen. Revealing bodies from old science would be a new discovery rule; it belongs with importing ResearchBodies saves
+(v0.3). Failing open keeps the R&D usable when a patch breaks; a leaked name costs less than a broken screen.
