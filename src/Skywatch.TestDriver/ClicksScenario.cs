@@ -80,7 +80,8 @@ namespace Skywatch.TestDriver
                 CloseWindow();
                 yield return Wait(1f);
             }
-            GameSettings.UI_SCALE = scale;
+            // At scale 1: at larger scales the window can fill the screen's height and has no room to be dragged down.
+            GameSettings.UI_SCALE = 1f;
             yield return Wait(1f);
 
             yield return OpenWindow(test, false, false);
@@ -96,6 +97,7 @@ namespace Skywatch.TestDriver
             yield return RealMouse.Click(new Vector2(closing.center.x, closing.yMax - CloseFromBottom));
             if (!Clicked(test)) yield break;
             test.Check(!open.IsOpen, "the Close button closes it");
+            GameSettings.UI_SCALE = scale;
         }
 
         private static int _facilitiesOpened;
