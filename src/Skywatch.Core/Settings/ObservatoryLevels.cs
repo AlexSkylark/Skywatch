@@ -11,9 +11,17 @@ namespace Skywatch.Core.Settings
         /// <summary>The model reference of the built-in placeholder; any other value is a GameData model path.</summary>
         public const string PlaceholderModel = "placeholder";
 
+        /// <summary>The <c>reach</c> that is taken from the loaded system (see SystemReach).</summary>
+        public const string AutoReachText = "auto";
+
+        /// <summary>The reach of an automatic level until the system is read: the stock system's.</summary>
+        public const double AutoReachFallback = 13;
+
         public LevelSettings(double reach, double speed, int capacity, double surveyCost, double upgradeFunds = 0,
-            double upgradeScience = 0, string model = PlaceholderModel, double modelScale = 1, bool sectors = false)
+            double upgradeScience = 0, string model = PlaceholderModel, double modelScale = 1, bool sectors = false,
+            bool autoReach = false)
         {
+            AutoReach = autoReach;
             Sectors = sectors;
             Reach = reach;
             Speed = speed;
@@ -26,6 +34,10 @@ namespace Skywatch.Core.Settings
         }
 
         public double Reach { get; }
+
+        /// <summary>The reach comes from the loaded system, not from a number in the settings.</summary>
+        public bool AutoReach { get; }
+
         public double Speed { get; }
         public int Capacity { get; }
 
@@ -43,6 +55,9 @@ namespace Skywatch.Core.Settings
 
         /// <summary>The level surveys the sky in sectors.</summary>
         public bool Sectors { get; }
+
+        internal LevelSettings WithReach(double reach) => new LevelSettings(reach, Speed, Capacity, SurveyCost,
+            UpgradeFunds, UpgradeScience, Model, ModelScale, Sectors, AutoReach);
     }
 
     /// <summary>
@@ -60,7 +75,8 @@ namespace Skywatch.Core.Settings
         {
             new LevelSettings(1, 1.0, 1, 1000, 0, 0, LevelSettings.PlaceholderModel, 0.8),
             new LevelSettings(6, 1.5, 2, 1500, 75000, 100, LevelSettings.PlaceholderModel, 1.0, true),
-            new LevelSettings(12.8, 2.0, 3, 2000, 300000, 250, LevelSettings.PlaceholderModel, 1.2, true),
+            new LevelSettings(LevelSettings.AutoReachFallback, 2.0, 3, 2000, 300000, 250, LevelSettings.PlaceholderModel,
+                1.2, true, autoReach: true),
         };
 
         public static LevelSettings[] Load(IList<DataNode> nodes, IList<string> warnings)
@@ -93,7 +109,7 @@ namespace Skywatch.Core.Settings
 
             var reader = new Reader(node, number, fallback != null, warnings);
             var first = number == 1;
-            var reach = reader.Number("reach", fallback?.Reach, double.MinValue, double.MaxValue);
+            var reach = reader.Reach("reach", fallback, out var autoReach);
             var speed = reader.Number("speed", fallback?.Speed, 1e-6, 1e6);
             var capacity = reader.Integer("capacity", fallback?.Capacity, 1, 1000);
             var surveyCost = reader.Number("surveyCost", fallback?.SurveyCost, 0, 1e12);
@@ -107,7 +123,7 @@ namespace Skywatch.Core.Settings
 
             return reader.Failed
                 ? null
-                : new LevelSettings(reach, speed, capacity, surveyCost, funds, science, model, scale, sectors);
+                : new LevelSettings(reach, speed, capacity, surveyCost, funds, science, model, scale, sectors, autoReach);
         }
 
         private static bool IsModelReference(string text) =>
@@ -139,6 +155,20 @@ namespace Skywatch.Core.Settings
                     return value;
                 Reject(key, text, fallback?.ToString(CultureInfo.InvariantCulture));
                 return fallback ?? 0;
+            }
+
+            /// <summary>A number, or <c>auto</c>.</summary>
+            public double Reach(string key, LevelSettings fallback, out bool auto)
+            {
+                var text = _node.Get(key);
+                auto = string.Equals(text, LevelSettings.AutoReachText, StringComparison.OrdinalIgnoreCase);
+                if (auto) return LevelSettings.AutoReachFallback;
+                if (text != null && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
+                    !double.IsNaN(value) && !double.IsInfinity(value))
+                    return value;
+                auto = fallback != null && fallback.AutoReach;
+                Reject(key, text, auto ? LevelSettings.AutoReachText : fallback?.Reach.ToString(CultureInfo.InvariantCulture));
+                return fallback?.Reach ?? 0;
             }
 
             public int Integer(string key, int? fallback, int min, int max)

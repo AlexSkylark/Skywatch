@@ -17,7 +17,7 @@ namespace Skywatch.Core.Settings
         private static readonly Regex OldLevelKey =
             new Regex("^level[0-9]+(Reach|Speed|Capacity|SurveyCost)$", RegexOptions.IgnoreCase);
 
-        private readonly LevelSettings[] _levels;
+        private LevelSettings[] _levels;
 
         private SkywatchSettings(LevelSettings[] levels)
         {
@@ -80,6 +80,25 @@ namespace Skywatch.Core.Settings
             if (level < 1) level = 1;
             if (level > LevelCount) level = LevelCount;
             return _levels[level - 1];
+        }
+
+        /// <summary>
+        /// A copy with every automatic level set to the loaded system's reach (the stock system's when there is none),
+        /// never below the level before it.
+        /// </summary>
+        public SkywatchSettings ResolveReach(double? systemReach)
+        {
+            var levels = (LevelSettings[])_levels.Clone();
+            for (var i = 0; i < levels.Length; i++)
+            {
+                if (!levels[i].AutoReach) continue;
+                var reach = systemReach ?? LevelSettings.AutoReachFallback;
+                if (i > 0) reach = Math.Max(reach, levels[i - 1].Reach);
+                levels[i] = levels[i].WithReach(reach);
+            }
+            var copy = (SkywatchSettings)MemberwiseClone();
+            copy._levels = levels;
+            return copy;
         }
 
         /// <summary>

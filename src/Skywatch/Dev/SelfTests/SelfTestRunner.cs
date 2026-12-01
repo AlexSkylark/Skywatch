@@ -40,6 +40,7 @@ namespace Skywatch.Dev.SelfTests
             new ObservatoryButtonRegisteredTest(),
             new ObservatoryEntryPointTest(),
             new ObservatoryBuildingLevelTest(),
+            new TopReachCoversSystemTest(),
             new ObservatoryActivityValidTest(),
             new ObservationLogNoUnknownTest(),
             new SkyStripNoUnknownTest(),

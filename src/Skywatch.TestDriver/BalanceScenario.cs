@@ -127,6 +127,11 @@ namespace Skywatch.TestDriver
             }
             Write(test, "strategies.csv", csv.ToString());
 
+            // The top level's automatic reach must cover whatever system is loaded.
+            var never = measured.Where(b => b.OpenedBy == 0).Select(b => $"{b.Name} ({Num(b.Best)})").ToArray();
+            test.Check(never.Length == 0, $"every body comes within reach of some level (top {Num(settings.Level(settings.LevelCount).Reach)}) " +
+                                          string.Join(", ", never));
+
             if (!targets)
             {
                 test.Note("planet pack: no targets");

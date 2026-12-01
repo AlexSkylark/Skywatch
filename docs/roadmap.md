@@ -101,13 +101,13 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 |---|---|---|---|---|
 | 1 | 1 | surroundings only | 1 | 1× |
 | 2 | 6 | surroundings and sectors | 2 | 1.5× |
-| 3 | 12.8 | surroundings and sectors | 3 | 2× |
+| 3 | from the system (13 in stock) | surroundings and sectors | 3 | 2× |
 
   In stock: level 1 finds the hidden home moon; level 2 the inner planets, Duna and Jool, Ike most of the time and Gilly
   near its best; level 3 everything else: Dres, the moons of Jool and Eeloo, with Pol, the faintest, near Jool's best.
-  **v0.1 is the first public release and aims at parity with ResearchBodies, so level 3 provisionally reaches every stock
-  body;** v0.2 decides whether the faintest go back to telescopes (see v0.2). (To be confirmed by the balancing run.) The
-  levels are a list in `Settings.cfg`; a fourth level is left for planet packs (v0.8).
+  **v0.1 is the first public release and aims at parity with ResearchBodies, so level 3 reaches every body of the loaded
+  system, stock or planet pack:** its reach is the faintest body's magnitude at its closest plus 0.5, rounded up. v0.2
+  decides whether the faintest go back to telescopes (see v0.2). The levels are a list in `Settings.cfg`.
 - **Game modes:** Career pays funds and earns reputation and science; Science mode pays only time, earns science and buys
   levels with science; Sandbox and other modes have no discovery activities.
 - **Contracts:** offered stock contracts that reference a body below Characterized are withdrawn; accepted ones

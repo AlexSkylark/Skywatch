@@ -20,7 +20,7 @@ One `LEVEL` node per level inside `SKYWATCH_SETTINGS`, in order: the first node 
 
 | Key | Defaults (levels 1 / 2 / 3) | Valid range | Meaning |
 |---|---|---|---|
-| `reach` | 1 / 6 / 12.8 | any number | Limiting magnitude: a body fainter than this is never found by the Observatory at that level. |
+| `reach` | 1 / 6 / `auto` | any number, or `auto` | Limiting magnitude: a body fainter than this is never found by the Observatory at that level. `auto` is read from the loaded system (see below). |
 | `speed` | 1 / 1.5 / 2 | above 0 | Multiplier on activity durations (higher is faster). |
 | `capacity` | 1 / 2 / 3 | 1 to 1000 | How many objects one survey can confirm. |
 | `surveyCost` | 1000 / 1500 / 2000 | 0 or more | Funds paid when a survey starts (Career only). |
@@ -30,6 +30,10 @@ One `LEVEL` node per level inside `SKYWATCH_SETTINGS`, in order: the first node 
 | `modelScale` | 0.8 / 1 / 1.2 | 0.1 to 10 | Size of the model. |
 | `sectors` | false / true / true | true or false | The level surveys the sky in 8 sectors. |
 
+- `reach = auto` takes the magnitude of the loaded system's faintest body at its closest, adds 0.5 and rounds up to a
+  whole number (13 in the stock system), so the level finds everything whatever planet pack is installed. It is computed
+  from the orbits each time the game starts, never saved, and never below the level before it. Points a pack does not
+  draw (barycenters) are not counted. Write a number to fix the reach instead.
 - With no `LEVEL` node, the three default levels are used.
 - A missing or invalid value in one of the first three nodes takes that level's default, with a warning.
 - A fourth node (or later) has no defaults: every key must be there and valid, or it and the nodes after it are ignored.

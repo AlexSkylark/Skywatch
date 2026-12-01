@@ -906,3 +906,14 @@ the R&D is open shows the next time it is opened: the game is paused there and s
 **Why:** recovery results are the likeliest old data about a hidden body, and stock's own reading misses them. A prefix
 that replaced the list building would have to follow every game and planet pack change of a large method.
 
+## 2026-12-01 — The top level's reach is read from the loaded system
+`reach = auto`, the default of level 3: the faintest body's magnitude at its closest plus 0.5, rounded up to a whole
+number. Distances come from the orbits' semi-major axes, so it does not depend on the date; it is computed each time the
+game starts and never saved (a running activity keeps the reach it started with). Stars, the home world and bodies with
+an inactive scaled body (a pack's barycenters) do not count, and the level is never below the one before. One rule for
+stock and planet packs: stock gives **13** (was 12.8). Levels 1 and 2 stay 1 and 6.
+Accepted trade-off for v0.1: in a pack with very faint bodies level 3 is strong, since everything brighter gets the
+highest survey chance and the shortest observations. Orbital telescopes (v0.2) can take that role back. Replaces the
+level 3 number of "v0.1 lets level 3 discover every stock body" and the fourth level planned for packs.
+**Why:** with a fixed 12.8, 10 of the 32 bodies of the test planet pack (best magnitudes 13.65 to 21.45) could never be
+discovered. The mod must not name bodies or ship per-pack numbers.
