@@ -149,8 +149,8 @@ The fonts Michroma, Nunito and Saira are distributed under the SIL Open Font Lic
 [`GameData/Skywatch/Fonts`](GameData/Skywatch/Fonts).
 
 The photographic plate on the KSPedia page "What a survey finds" is William Pickering's plate B02312 (Harvard College
-Observatory), from Wikimedia Commons under CC BY 4.0, cropped, inverted and toned. The other KSPedia pictures are in the
-public domain or CC0.
+Observatory), from Wikimedia Commons under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, inverted
+and toned. The other KSPedia pictures are in the public domain or CC0. These pictures are not covered by the MIT License.
 
 Thanks to the authors of ResearchBodies for the idea that inspired this mod. Skywatch is an independent project and is
 not affiliated with it.
