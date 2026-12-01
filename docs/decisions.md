@@ -917,3 +917,11 @@ highest survey chance and the shortest observations. Orbital telescopes (v0.2) c
 level 3 number of "v0.1 lets level 3 discover every stock body" and the fourth level planned for packs.
 **Why:** with a fixed 12.8, 10 of the 32 bodies of the test planet pack (best magnitudes 13.65 to 21.45) could never be
 discovered. The mod must not name bodies or ship per-pack numbers.
+
+## 2026-12-01 — What v0.1 still needs before publishing
+`docs/specs/v0.1-release-readiness.md`, plus the Observatory's final art and placement. In v0.1: every text translated
+(`en-us`, `es-es`, `es-mx`, `fr-fr`, `ja`, `ru`, `zh-cn`, `pt-br`), a few structural options per save (moved from v0.3),
+KSPedia pages, the release package and a short closed beta. Translations other than `en-us` say how they were made and
+ask native speakers to review them.
+**Why:** it is the first public release and a successor to ResearchBodies, which ships those languages; the KSPedia is
+where a player is expected to learn how discovery works.

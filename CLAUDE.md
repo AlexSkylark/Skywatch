@@ -102,3 +102,6 @@ e `mono-runtime.md` (limites do runtime Mono) para `src/**/*.cs`.
 - O objetivo é discrição, não ocultação: nunca negue ou disfarce o uso de IA se eu perguntar ou se for relevante.
 - **Exceção:** arquivos do ferramental de desenvolvimento (`CLAUDE.md`, `.claude/`, `docs/development.md`)
   podem falar da IA normalmente.
+- **Exceção (traduções):** as traduções que não são `en-us` são feitas com IA e **devem dizer isso** no README, no
+  texto de divulgação e num comentário no topo de cada arquivo, convidando falantes nativos a revisar e contribuir.
+  Vale só para o aviso sobre as traduções; o resto da regra continua, inclusive nas mensagens de commit.
