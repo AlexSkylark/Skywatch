@@ -279,12 +279,13 @@ public static partial class BuildKspedia
             d.Ring(column + 17 + i * 42, 229, 9, 3f, Amber);
         }
         d.Plus(column + 102, 229, 18, 3f, Ink);
-        Label(page, "More", "More objects detected: survey the same place again.", 15, column + 126, 209, 340, 40);
+        Label(page, "More", "More moving objects await follow-up: survey the same place again.", 15,
+            column + 126, 209, 340, 40);
 
         Label(page, "Near", "Near the reach, a survey can miss a body.", 15, column, 294, 468, 20);
         Label(page, "Within", "Well within it, almost never.", 15, column, 316, 468, 20);
 
-        Label(page, "Signals", "Faint signals: something is just beyond reach.", 15, column, 364, 468, 20);
+        Label(page, "Signals", "Faint traces: something is just beyond reach.", 15, column, 364, 468, 20);
         Label(page, "Wait", "Wait for a better moment or a better instrument.", 15, column, 386, 468, 20);
 
         Notes(page, 458,

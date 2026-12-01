@@ -17,6 +17,14 @@ is out of sight until it comes closer, or for good with this instrument.
 | Resolved → Surveyed | **Observe** | What kind of world it is. The body appears on the map. |
 | Surveyed → Characterized | **Study** | A chart good enough for a flight: the body can be targeted. |
 
+A survey is a chance, not a guarantee. Every body within reach has its own chance to be found: the brighter it is, the
+better. Near the reach a survey can miss a body; well within it, almost never. A survey confirms a few objects,
+brightest first, and a better Observatory confirms more. The report says what to try next: "More moving objects await
+follow-up" means more were detected than could be confirmed, so survey the same place again; "Faint traces near the limit"
+means something is just beyond reach, so wait for a better moment or a better instrument.
+
+A vessel that enters a body's sphere of influence charts it at once.
+
 Select a body in the Observatory to Observe or Study it. A moon waits for its planet: observe the planet before its
 moons, and study it before studying them.
 
@@ -37,7 +45,8 @@ moons.
 ## Moons
 A moon is found after its planet. Once you have observed a planet, '· faint companions' means it has moons within the
 Observatory's reach: survey its sector again. Studying the planet first makes them easier to confirm. Small or distant
-moons need a better instrument.
+moons need a better instrument: "Faint traces near it" means something may be there, but seeing it will need one.
+Moons of the home world are found by surveying its surroundings, which can always be surveyed.
 
 ## Upgrading the Observatory
 Click the Observatory at the KSC, or use its window, to buy the next level: funds in Career, science in Science mode.
