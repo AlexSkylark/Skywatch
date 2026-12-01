@@ -50,8 +50,8 @@ namespace Skywatch.TestDriver
                     window.Select(body);
                     yield return new WaitForSecondsRealtime(1.2f);
                     CheckWindowOnScreen(test);
-                    if (body != null && window.DetailsCut > 0f)
-                        test.Note($"{tag} {body}: details cut by {window.DetailsCut:0}");
+                    if (body != null && window.DetailsOverflow > 0f)
+                        test.Note($"{tag} {body}: details scroll by {window.DetailsOverflow:0}");
                     yield return test.Screenshot(tag + "-" + (body ?? "none"));
                 }
 
@@ -65,6 +65,13 @@ namespace Skywatch.TestDriver
                 window.SelectRegion(SectorNow("Jool"));
                 yield return new WaitForSecondsRealtime(1.2f);
                 yield return test.Screenshot(tag + "-sky-level3");
+                if (window.DetailsOverflow > 0f)
+                {
+                    test.Note($"{tag} sky level 3: details scroll by {window.DetailsOverflow:0}");
+                    window.ScrollDetailsToEnd();
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    yield return test.Screenshot(tag + "-details-end");
+                }
 
                 Observatory.Level = 1;
                 window.Select(null);

@@ -868,3 +868,8 @@ The window's title and Close bars are darker than its body and nearly opaque; th
 before (alpha 224 against 247 for the bars). Both are part of the window's texture.
 **Why:** the bars frame the content while the scene shows through a bit more.
 
+## 2026-11-30 — The details column scrolls when it has to
+The body details get a scrollbar only when they do not fit their column, after the eyepiece has shrunk as far as it does;
+choosing another body returns them to the top.
+**Why:** at 140% UI scale a body with faint companions and a full profile left its action button out of reach.
+

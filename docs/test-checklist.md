@@ -78,6 +78,8 @@ By hand, in a Career game at level 3 with a few bodies known (DevWindow for leve
 - [ ] Only the catalog (when long) and the log / How it works area scroll; no scroll inside a scroll, no horizontal bar.
 - [ ] Details: the eyepiece beside the lines reads well; **Observe** / **Study** work; **Survey its sector** and
   **Survey surroundings** show only under a "Faint companions" line, and work.
+- [ ] Details at 140% UI scale, a planet with "Faint companions": the scrollbar appears, the wheel works over the column,
+  and the action button at the end can be clicked.
 - [ ] A planet with a moon just beyond reach (Eve Surveyed, Gilly Unknown, level 2) shows the "Faint traces near it" sentence,
   without a button; otherwise "No companions seen."
 - [ ] Spacing: the sections are clearly apart, tabs read as tabs.

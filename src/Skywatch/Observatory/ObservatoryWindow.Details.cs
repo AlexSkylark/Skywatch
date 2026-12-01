@@ -319,8 +319,16 @@ namespace Skywatch.Observatory
             return y;
         }
 
-        /// <summary>How much of the details did not fit in their column on the last draw.</summary>
-        internal float DetailsCut { get; private set; }
+        // The details scroll only when they do not fit their column: their height on the last draw, and whose they were.
+        private Vector2 _detailsScroll;
+        private float _detailsHeight;
+        private string _scrolledBody;
+
+        /// <summary>How much of the details is out of sight until scrolled to.</summary>
+        internal float DetailsOverflow { get; private set; }
+
+        /// <summary>Scrolls the details to their end (the automated tests screenshot it).</summary>
+        internal void ScrollDetailsToEnd() => _detailsScroll.y = 100000f;
 
         /// <summary>The height of what the details draw below the eyepiece: profile and actions.</summary>
         private float HeightUnderEyepiece(float width)
@@ -344,13 +352,36 @@ namespace Skywatch.Observatory
 
         private void DrawDetails(Rect area, Row selected)
         {
-            GUI.BeginGroup(area);
-            var width = area.width;
+            if (selected?.BodyName != _scrolledBody)
+            {
+                _scrolledBody = selected?.BodyName;
+                _detailsScroll = Vector2.zero;
+                _detailsHeight = 0f;
+            }
+
+            var scrolls = _detailsHeight > area.height;
+            var width = scrolls ? area.width - ScrollbarSpace : area.width;
+            if (scrolls)
+                _detailsScroll = BeginVerticalScroll(area, _detailsScroll, new Rect(0f, 0f, width, _detailsHeight));
+            else
+                GUI.BeginGroup(area);
+            var height = DrawDetailsContent(width, area.height, selected);
+            if (scrolls) GUI.EndScrollView();
+            else GUI.EndGroup();
+
+            if (Event.current.type != EventType.Repaint) return;
+            _detailsHeight = height;
+            DetailsOverflow = Mathf.Max(0f, height - area.height);
+        }
+
+        /// <summary>Draws the details at this width and returns the height they take.</summary>
+        private float DrawDetailsContent(float width, float room, Row selected)
+        {
             if (selected == null)
             {
-                if (_rows.Count > 0) Wrapped(0f, 0f, width, ObservatoryText.SelectHint, _secondaryNoteStyle);
-                GUI.EndGroup();
-                return;
+                return _rows.Count > 0
+                    ? Wrapped(0f, 0f, width, ObservatoryText.SelectHint, _secondaryNoteStyle)
+                    : 0f;
             }
 
             var built = _detailBody == selected.BodyName; // otherwise it is built on the next Update
@@ -364,15 +395,11 @@ namespace Skywatch.Observatory
             Line(new Rect(x, 0f, nameWidth, 22f), selected.DisplayName, _headingStyle);
             var state = _stateStyles[(int)selected.VisibleState];
             Line(new Rect(x + nameWidth + Gap, 0f, WidthFor(selected.StateText, state), 22f), selected.StateText, state);
-            if (!built)
-            {
-                GUI.EndGroup();
-                return;
-            }
+            if (!built) return 0f;
 
             if (eyepiece)
             {
-                SizeEyepiece(area.height - HeightUnderEyepiece(width));
+                SizeEyepiece(room - HeightUnderEyepiece(width));
                 DrawEyepiece(new Rect(width - EyepieceWidth, 0f, EyepieceWidth, _eyepieceHeight));
             }
             var y = 24f;
@@ -384,13 +411,13 @@ namespace Skywatch.Observatory
                 y += Wrapped(0f, y, narrow ? beside : width, _detailLines[i], i == 0 ? _noteStyle : _secondaryNoteStyle);
                 if (_bodyRegion < 0 || _detailLines[i] != ObservatoryText.CompanionsLine) continue;
                 // A button too wide to sit beside the eyepiece goes under it, never over it.
-                var room = eyepiece && y < _eyepieceHeight ? beside : width;
-                if (RegionButtonWidth() > room)
+                var space = eyepiece && y < _eyepieceHeight ? beside : width;
+                if (RegionButtonWidth() > space)
                 {
                     y = Mathf.Max(y, _eyepieceHeight);
-                    room = width;
+                    space = width;
                 }
-                y = DrawRegionSurvey(y, room);
+                y = DrawRegionSurvey(y, space);
                 offered = true;
             }
             if (_profileLater) y += Wrapped(0f, y, eyepiece && y < _eyepieceHeight ? beside : width,
@@ -416,8 +443,7 @@ namespace Skywatch.Observatory
                 }
                 y += ButtonHeight;
             }
-            if (Event.current.type == EventType.Repaint) DetailsCut = Mathf.Max(0f, y - area.height);
-            GUI.EndGroup();
+            return y;
         }
     }
 }
