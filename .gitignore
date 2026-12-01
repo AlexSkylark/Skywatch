@@ -13,10 +13,6 @@ GameData/Skywatch/*.version
 *.user
 *.DotSettings.user
 
-# Machine-specific local settings
-.claude/settings.local.json
-CLAUDE.local.md
-
 # Never commit decompiled game code or other mods' sources
 reference/
 ksp-decompiled*/
@@ -57,15 +53,3 @@ project.lock.json
 *.pidb.meta
 *.pdb.meta
 *.mdb.meta
-
-# Automated in-game test output
-.autotest/
-
-# Local test driver, not part of the repository
-src/Skywatch.TestDriver/
-
-# Local testing tools and notes, not part of the repository
-tools/autotest.sh
-tools/autotest.d/
-tools/rbstub/
-docs/test-checklist.md
