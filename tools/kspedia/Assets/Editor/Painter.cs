@@ -89,6 +89,22 @@ public sealed class Painter
             p => Mathf.Max(Mathf.Max(x - p.x, p.x - x - width), Mathf.Max(y - p.y, p.y - y - height)));
     }
 
+    /// <summary>A filled slice of a ring around the point; angles as in <see cref="Arc"/>.</summary>
+    public void Wedge(float x, float y, float inner, float outer, float from, float to, Color color)
+    {
+        var middle = (from + to) / 2f * Mathf.Deg2Rad;
+        var half = Mathf.Abs(to - from) / 2f * Mathf.Deg2Rad;
+        var axis = new Vector2(Mathf.Cos(middle), Mathf.Sin(middle));
+        var centre = new Vector2(x, y);
+        Shape(x - outer, y - outer, x + outer, y + outer, color, p =>
+        {
+            var offset = p - centre;
+            var radius = offset.magnitude;
+            var angle = Vector2.Angle(axis, offset) * Mathf.Deg2Rad;
+            return Mathf.Max(Mathf.Max(radius - outer, inner - radius), (angle - half) * radius);
+        });
+    }
+
     public void Box(float x, float y, float width, float height, float thickness, Color color, float dash = 0f)
     {
         Path(thickness, color, dash, new Vector2(x, y), new Vector2(x + width, y), new Vector2(x + width, y + height),
