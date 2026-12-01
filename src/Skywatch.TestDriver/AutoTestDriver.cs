@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Skywatch.TestDriver
 {
     /// <summary>
-    /// Runs one test scenario from the main menu and quits the game. Active only when KSP is started with
+    /// Runs one test scenario from the main menu and quits the game (window-manual stays open). Active only when KSP is started with
     /// -skywatch-autotest=&lt;scenario&gt; -skywatch-out=&lt;directory&gt;. Only save folders named autotest-* are touched.
     /// Writes screenshots and result.txt ("PASS" or "FAIL: reason", then one line per check) to the output directory.
     /// </summary>
@@ -56,6 +56,7 @@ namespace Skywatch.TestDriver
             else if (_scenario == "renamed") steps = Scenarios.Renamed(_context);
             else if (_scenario == "contracts") steps = Scenarios.Contracts_(_context);
             else if (_scenario == "contracts-manual") steps = Scenarios.ContractsManualSave(_context);
+            else if (_scenario == "window-manual") steps = Scenarios.WindowManualSave(_context);
 #if DEBUG
             else if (_scenario == "balance") steps = Scenarios.Balance(_context, true);
             else if (_scenario == "balance-planets") steps = Scenarios.Balance(_context, false);
@@ -109,7 +110,8 @@ namespace Skywatch.TestDriver
             var result = failure == null ? "PASS" : "FAIL: " + failure;
             TestContext.Info("Result: " + result);
             _context?.WriteResult(result);
-            Application.Quit();
+            // The manual setup leaves the game running for the person testing, unless the setup itself failed.
+            if (failure != null || _scenario != "window-manual") Application.Quit();
         }
 
         private static string Argument(string prefix)

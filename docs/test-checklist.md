@@ -19,12 +19,13 @@ Skywatch warning, error or exception.
 | `bash tools/autotest.sh rbconflict` | with a stub assembly named ResearchBodies (installed only for the run): the message, no patch, nothing of Skywatch runs, saved data unchanged |
 | `bash tools/autotest.sh survey` | cost, alarm, cancel, failed roll, discovery, quickload and reload, completion in other scenes, Science, Sandbox |
 | `bash tools/autotest.sh observe` | Observe and Study: cost, duration, reports, observing campaign, gating, too faint, closest approach, stopped activities |
-| `bash tools/autotest.sh sky` | sky sectors: level 1 reasons and home chip companions, finding a planet by its sector, charges, report, history, empty sector, faint companions and the Observe line, a moon found on the second survey, eyepiece, planet and moon never together, quickload, completion in other scenes, level 3, Science, Sandbox, a save without history |
+| `bash tools/autotest.sh sky` | sky sectors: level 1 reasons and the home planet's faint companions, finding a planet by its sector, charges, report, history, empty sector, faint companions and the Observe line, a moon found on the second survey, eyepiece, planet and moon never together, quickload, completion in other scenes, level 3, Science, Sandbox, a save without history |
 | `bash tools/autotest.sh balance` | not a release check; run when numbers change. Measures the stock system against the balancing targets (CSVs in `.autotest/balance/`). `balance-planets` writes the same report for the planet pack, without targets |
 | `bash tools/autotest.sh flight` | completion in flight, message app, targeting before and after the Study |
 | `bash tools/autotest.sh layout` | window states at UI scales 80–140% (sky band at levels 1 and 3, details with the eyepiece, running activity, both tabs), in the Space Center and the Tracking Station; `result.txt` lists texts that wrap: report paragraphs, profile and reason sentences in the details, the lines beside the eyepiece and the level 1 summary line are expected |
 | `bash tools/autotest.sh contracts` | contract filter: refusals, removals without trace, accepted contracts, saved offers, Study report line |
 | `bash tools/autotest.sh clicks` | real mouse clicks: Observatory rows at two UI scales, drag, Close, click-through over a building and a body, Tracking Station and flight map clicks per state, the context menu not jumping. Debug only; **takes over the mouse**: leave it alone, the game window must stay in front |
+| `bash tools/autotest.sh window-manual` | not a check: prepares the save `autotest-manual-window` (Career, level 2, bodies in every state) and leaves the game open for the manual part |
 | `bash tools/autotest.sh gaps` | survey over capacity, older saves and reports, no contracts line in Science mode, other mods' contract types, completing an accepted contract about a hidden body, asteroids and vessels at hidden bodies, a vessel warping into a hidden sphere of influence in the Tracking Station |
 | `bash tools/autotest.sh nofilter` | `filterContracts = false` (temporary patch) |
 | `bash tools/autotest.sh renamed` | planet pack install with a temporary patch: bodies renamed by `displayName` and by `cbNameLater`, a body drawn as invisible |
@@ -38,11 +39,12 @@ no `Patch not installed` and no Skywatch errors.
 
 ## 2. Manual
 
-Only judgement. The save `autotest-manual-contracts` (`bash tools/autotest.sh contracts-manual`) helps with the
-Mission Control and report items.
-- [ ] Text is sharp at your usual UI scale and one other.
-- [ ] Profile, legend, closest-approach phrasing ("best: …") and the reasons a button is disabled read well.
-- [ ] Observe and Study reports read well.
+Only judgement. The save `autotest-manual-window` (`bash tools/autotest.sh window-manual`) is for the window and
+building items; `autotest-manual-contracts` (`bash tools/autotest.sh contracts-manual`) helps with the Mission
+Control and report items.
+- [x] Text is sharp at your usual UI scale and one other.
+- [x] Profile, legend, closest-approach phrasing ("best: …") and the reasons a button is disabled read well.
+- [x] Observe and Study reports read well.
 - [x] Window layout on first open.
 - [x] Survey reports, with the screen message and message-app entry on completion.
 - [x] Study report: the line "Mission Control can now plan missions to <body>."
@@ -53,39 +55,39 @@ Mission Control and report items.
 By hand, in a Career game (DevWindow Ctrl+Alt+W for the level):
 - [x] Hover the building: highlight and name. Left click: the window. Right click: the menu; texts, price, the preview over
   **Upgrade**, and the reason when funds are short read well.
-- [ ] The confirmation dialog reads well; Upgrade and Cancel with the mouse.
+- [x] The confirmation dialog reads well; Upgrade and Cancel with the mouse.
 - [x] The placeholder at levels 1, 2 and 3 from the usual Space Center camera, and from the launch pad in Flight.
 - [x] The spot is good (otherwise move it with the DevWindow building buttons and **Log building offset**).
 - [x] The building list on the left: the Observatory's icon at the end; left click opens the window.
-- [ ] The ResearchBodies message in the main menu (`.autotest/rbconflict/01-main-menu.png`) reads well.
+- [x] The ResearchBodies message in the main menu (`.autotest/rbconflict/01-main-menu.png`) reads well.
 
 ### Observatory window
 By hand, in a Career game at level 3 with a few bodies known (DevWindow for level and states), then at level 1:
-- [ ] Sky band: reads as one night sky; the background stars are clearly decoration (fainter and smaller than any body);
+- [x] Sky band: reads as one night sky; the background stars are clearly decoration (fainter and smaller than any body);
   ecliptic, sector dividers, numbers and longitudes are legible; nothing flickers or blurs while dragging the window.
-- [ ] Warp in the Space Center: the marks, the star and the opposition line move smoothly with time.
-- [ ] Level 1: the band is clearly disabled (greyed) with its notice readable over it.
-- [ ] **Survey the surroundings** only in the home planet's details (not on its moons, not on the summary line).
-- [ ] Home planet's box: moons around it on rings, names next to them; they move with warp. A planet with several known
+- [x] Warp in the Space Center: the marks, the star and the opposition line move smoothly with time.
+- [x] Level 1: the band is clearly disabled (greyed) with its notice readable over it.
+- [x] **Survey the surroundings** only in the home planet's details (not on its moons, not on the summary line).
+- [x] Home planet's box: moons around it on rings, names next to them; they move with warp. A planet with several known
   moons (Jool): every name readable and clearly of its dot.
-- [ ] Opposition line: 180° from the star (half the band away), thin and labelled "opposition", visible also when it
+- [x] Opposition line: 180° from the star (half the band away), thin and labelled "opposition", visible also when it
   falls next to a sector divider; after warping some days, the star and the line move together.
-- [ ] Click sectors: border and fill follow, the summary line and its Survey button follow; the
+- [x] Click sectors: border and fill follow, the summary line and its Survey button follow; the
   sector holding the star has its warm tint.
-- [ ] Hover bodies, moons and the summary line: tooltips (moons, full history sentence) stay inside the window.
-- [ ] No Unknown body anywhere on the band: no dot, name, moon mark or tooltip (compare with a new game).
-- [ ] State colours: Resolved amber, Surveyed blue, Characterized green, each with its word; readable on the selected row.
-- [ ] Only the catalog (when long) and the log / How it works area scroll; no scroll inside a scroll, no horizontal bar.
-- [ ] Details: the eyepiece beside the lines reads well; **Observe** / **Study** work; **Survey its sector** and
+- [x] Hover bodies, moons and the summary line: tooltips (moons, full history sentence) stay inside the window.
+- [x] No Unknown body anywhere on the band: no dot, name, moon mark or tooltip (compare with a new game).
+- [x] State colours: Resolved amber, Surveyed blue, Characterized green, each with its word; readable on the selected row.
+- [x] Only the catalog (when long) and the log / How it works area scroll; no scroll inside a scroll, no horizontal bar.
+- [x] Details: the eyepiece beside the lines reads well; **Observe** / **Study** work; **Survey its sector** and
   **Survey surroundings** show only under a "Faint companions" line, and work.
-- [ ] Details at 140% UI scale, a planet with "Faint companions": the scrollbar appears, the wheel works over the column,
+- [x] Details at 140% UI scale, a planet with "Faint companions": the scrollbar appears, the wheel works over the column,
   and the action button at the end can be clicked.
-- [ ] A planet with a moon just beyond reach (Eve Surveyed, Gilly Unknown, level 2) shows the "Faint traces near it" sentence,
+- [x] A planet with a moon just beyond reach (Eve Surveyed, Gilly Unknown, level 2) shows the "Faint traces near it" sentence,
   without a button; otherwise "No companions seen."
-- [ ] Spacing: the sections are clearly apart, tabs read as tabs.
-- [ ] Texts: header line, "faint companions" in the catalog, the short prices on buttons (full sentence on hover),
+- [x] Spacing: the sections are clearly apart, tabs read as tabs.
+- [x] Texts: header line, "faint companions" in the catalog, the short prices on buttons (full sentence on hover),
   history lines, the six How it works lines and the legend.
-- [ ] The slightly transparent window is readable over the Space Center (buildings, snow) and the Tracking Station, and
+- [x] The slightly transparent window is readable over the Space Center (buildings, snow) and the Tracking Station, and
   text is sharp at your usual UI scale.
 
 ## 3. Not covered
@@ -114,7 +116,7 @@ on demand with DevWindow → **Run self-tests**.
 | `observatory-activity-valid` | Tracking Station and Flight (auto), Space Center (button) | at most one activity per instrument; end not before start; every instrument exists; none past its end; a sector survey names a sector 1–8 and its instrument surveys sectors |
 | `observation-log-no-unknown` | Tracking Station (auto), Space Center (button) | every body named in the observation log (and what it orbits) and in the region history is visible as Resolved or above |
 | `observatory-fonts-loaded` | the first time the window builds its skin | the four fonts of the bundle loaded |
-| `sky-strip-no-unknown` | Space Center (button), Tracking Station, once the window has built the strip | every name drawn on the band and in the eyepiece, and the models behind them (moon marks, home chip), hold only known bodies; nothing of the home system on the band or eyepiece; companions only on Surveyed or above |
+| `sky-strip-no-unknown` | Space Center (button), Tracking Station, once the window has built the strip | every name drawn on the band and in the eyepiece, and the models behind them (moon marks, the home planet's view), hold only known bodies; nothing of the home system on the band or eyepiece; companions only on Surveyed or above |
 | `report-variants-complete` | Tracking Station (auto), Space Center (button) | every report sentence set and closing set is complete |
 | `campaign-subjects-visible` | Space Center, Tracking Station, when a campaign exists | every observing campaign belongs to a visible body |
 | `offers-reference-known-bodies` | Space Center (button), Tracking Station, Flight | Career: no contract offer references a hidden body |

@@ -12,6 +12,7 @@
 #     layout   Observatory window at several UI scales, listing texts that do not fit on one line
 #     contracts  v0.1 contract filter in the stock install
 #     contracts-manual  leaves the save autotest-manual-contracts ready for the manual contract checks
+#     window-manual  prepares the save autotest-manual-window and leaves the game open for manual checks
 #     checklist  mechanical steps of docs/test-checklist.md, on copies of the skywatch-* dev saves
 #     clicks   real mouse clicks (Debug; takes over the mouse, do not touch it while it runs)
 #     cc       Contract Configurator offers (install: KSP_CC_ROOT, default <KSP_ROOT>-CC)
@@ -34,6 +35,8 @@ SCENARIO="${1:?usage: bash tools/autotest.sh <scenario> [--release]}"
 CONFIG=Debug
 [ "${2:-}" = "--release" ] && CONFIG=Release
 TIMEOUT="${AUTOTEST_TIMEOUT:-960}"
+# The game stays open for a person: no timeout, the script ends when they quit.
+[ "$SCENARIO" = "window-manual" ] && TIMEOUT=86400
 SOURCE_SAVE="${AUTOTEST_SOURCE_SAVE:-skywatch-career-early}"
 
 [ -n "${KSP_ROOT:-}" ] || { echo "KSP_ROOT is not set." >&2; exit 1; }
