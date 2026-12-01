@@ -59,9 +59,10 @@ namespace Skywatch.Observatory
             var star = Body(System.StarOf(bodyName));
             if (star == null) return null;
             var position = body.getTruePositionAtUT(ut);
-            return Core.Observation.Magnitude.Apparent(body.Radius, (position - Home.getTruePositionAtUT(ut)).magnitude,
+            return Core.Observation.Magnitude.Rounded(Core.Observation.Magnitude.Apparent(body.Radius,
+                (position - Home.getTruePositionAtUT(ut)).magnitude,
                 (position - star.getTruePositionAtUT(ut)).magnitude, HomeOrbitRadius,
-                SettingsLoader.Current.Theta0Arcseconds);
+                SettingsLoader.Current.Theta0Arcseconds));
         }
 
         /// <summary>The next closest approach; null when there is nothing to say (or it cannot be computed).</summary>

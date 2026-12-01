@@ -242,12 +242,17 @@ namespace Skywatch.TestDriver
             window.Select("Ike");
             yield return new WaitForSecondsRealtime(1.5f);
             test.Check(window.ActionReason == "Observe Duna first.", "Ike: " + window.ActionReason);
+            // The highest level reaches every stock body, so the too-faint reason is checked one level below.
+            Observatory.Level = 2;
+            window.MarkDirty();
             window.Select("Eeloo");
             yield return new WaitForSecondsRealtime(1.5f);
             test.Check(window.ActionReason != null && window.ActionReason.StartsWith("Too faint now: magnitude", StringComparison.Ordinal) &&
                        window.ActionReason.EndsWith("Beyond this instrument's reach, even at its brightest.", StringComparison.Ordinal),
                 "Eeloo: " + window.ActionReason);
             yield return test.Screenshot("too-faint");
+            Observatory.Level = 3;
+            window.MarkDirty();
             Mod.Ledger.ForceSet("Duna", DiscoveryState.Surveyed);
             Mod.Ledger.ForceSet("Ike", DiscoveryState.Surveyed);
             window.Select("Ike");

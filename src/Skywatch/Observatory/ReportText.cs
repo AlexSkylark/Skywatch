@@ -197,10 +197,10 @@ namespace Skywatch.Observatory
         }
 
         public static string Magnitude(double magnitude) =>
-            ReportRules.IsVeryBright(magnitude) ? "very bright" : "magnitude " + Whole(magnitude);
+            ReportRules.IsVeryBright(magnitude) ? "very bright" : "magnitude " + TwoDecimals(magnitude);
 
-        private static string Whole(double value) =>
-            Math.Round(value).ToString("0", CultureInfo.InvariantCulture).Replace("-", "−");
+        private static string TwoDecimals(double value) =>
+            value.ToString("0.00", CultureInfo.InvariantCulture).Replace("-", "−");
 
         /// <summary>Whole game days, at least 1.</summary>
         public static int WholeDays(double seconds) =>

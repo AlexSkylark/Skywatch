@@ -20,7 +20,7 @@ One `LEVEL` node per level inside `SKYWATCH_SETTINGS`, in order: the first node 
 
 | Key | Defaults (levels 1 / 2 / 3) | Valid range | Meaning |
 |---|---|---|---|
-| `reach` | 1 / 4.5 / 8.8 | any number | Limiting magnitude: a body fainter than this is never found by the Observatory at that level. |
+| `reach` | 1 / 6 / 12.8 | any number | Limiting magnitude: a body fainter than this is never found by the Observatory at that level. |
 | `speed` | 1 / 1.5 / 2 | above 0 | Multiplier on activity durations (higher is faster). |
 | `capacity` | 1 / 2 / 3 | 1 to 1000 | How many objects one survey can confirm. |
 | `surveyCost` | 1000 / 1500 / 2000 | 0 or more | Funds paid when a survey starts (Career only). |

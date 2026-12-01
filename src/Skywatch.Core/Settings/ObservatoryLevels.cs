@@ -59,8 +59,8 @@ namespace Skywatch.Core.Settings
         private static LevelSettings[] Defaults() => new[]
         {
             new LevelSettings(1, 1.0, 1, 1000, 0, 0, LevelSettings.PlaceholderModel, 0.8),
-            new LevelSettings(4.5, 1.5, 2, 1500, 75000, 100, LevelSettings.PlaceholderModel, 1.0, true),
-            new LevelSettings(8.8, 2.0, 3, 2000, 300000, 250, LevelSettings.PlaceholderModel, 1.2, true),
+            new LevelSettings(6, 1.5, 2, 1500, 75000, 100, LevelSettings.PlaceholderModel, 1.0, true),
+            new LevelSettings(12.8, 2.0, 3, 2000, 300000, 250, LevelSettings.PlaceholderModel, 1.2, true),
         };
 
         public static LevelSettings[] Load(IList<DataNode> nodes, IList<string> warnings)

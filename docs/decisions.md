@@ -873,3 +873,9 @@ The body details get a scrollbar only when they do not fit their column, after t
 choosing another body returns them to the top.
 **Why:** at 140% UI scale a body with faint companions and a full profile left its action button out of reach.
 
+## 2026-12-01 — Magnitudes have two decimals, in the rules and on screen
+A body's apparent magnitude is rounded to two decimals as soon as it is computed, and every text shows both. Reaches keep
+their short form (one decimal only when they have one).
+**Why:** whole numbers hid how far a body was from the reach. Rounding before the rules use it means a body never reads
+as within reach while the rules say otherwise.
+

@@ -157,8 +157,8 @@ namespace Skywatch.TestDriver
                     var any = set.Any(b =>
                     {
                         var s = table.Samples[b.Name][d];
-                        var m = Magnitude.Apparent(byName[b.Name].Radius, s.ObserverDistance, s.StarDistance,
-                            table.HomeOrbitRadius, settings.Theta0Arcseconds);
+                        var m = Magnitude.Rounded(Magnitude.Apparent(byName[b.Name].Radius, s.ObserverDistance,
+                            s.StarDistance, table.HomeOrbitRadius, settings.Theta0Arcseconds));
                         return m.HasValue && m.Value <= settings.Level(level).Reach;
                     });
                     if (!any) empty++;
@@ -178,11 +178,23 @@ namespace Skywatch.TestDriver
                 test.Check(timed.Count > 0, $"E4 level {level}: bodies where timing matters: {names(timed)}");
             }
 
-            foreach (var name in new[] { "Eeloo", "Bop", "Pol" })
+            // E5: every body comes within reach of the highest level at least once in every home year.
+            var yearDays = table.Days / (double)MeasuredYears;
+            foreach (var body in measured)
             {
-                var body = measured.First(b => b.Name == name);
-                test.Check(body.WithinReach[top - 1] == 0,
-                    $"E5 {name}: best magnitude {Num(body.Best)}, highest reach {Num(settings.Level(top).Reach)}");
+                var gap = 0;
+                var longest = 0;
+                for (var d = 0; d < table.Days; d++)
+                {
+                    var s = table.Samples[body.Name][d];
+                    var m = Magnitude.Rounded(Magnitude.Apparent(byName[body.Name].Radius, s.ObserverDistance,
+                        s.StarDistance, table.HomeOrbitRadius, settings.Theta0Arcseconds));
+                    gap = m.HasValue && m.Value <= settings.Level(top).Reach ? 0 : gap + 1;
+                    longest = Math.Max(longest, gap);
+                }
+                test.Check(longest <= yearDays,
+                    $"E5 {body.Name}: longest {longest} days beyond reach {Num(settings.Level(top).Reach)} " +
+                    $"(at most {Num(yearDays)})");
             }
 
             for (var level = 1; level < top; level++)
@@ -245,8 +257,8 @@ namespace Skywatch.TestDriver
                 foreach (var name in sampled)
                 {
                     var s = table.Samples[name][d];
-                    var m = Magnitude.Apparent(radius[name], s.ObserverDistance, s.StarDistance, table.HomeOrbitRadius,
-                        settings.Theta0Arcseconds);
+                    var m = Magnitude.Rounded(Magnitude.Apparent(radius[name], s.ObserverDistance, s.StarDistance,
+                        table.HomeOrbitRadius, settings.Theta0Arcseconds));
                     csv.Append(d).Append(',').Append(name).Append(',').Append(m.HasValue ? Num(m.Value) : "")
                         .Append(',').Append(s.Sector).Append('\n');
                 }

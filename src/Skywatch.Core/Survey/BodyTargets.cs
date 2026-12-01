@@ -147,8 +147,8 @@ namespace Skywatch.Core.Survey
                         double? magnitude = null;
                         if (snapshot.DistanceToInstrument.TryGetValue(instrument.Id, out var distance))
                         {
-                            magnitude = Magnitude.Apparent(descriptor.Radius, distance, snapshot.StarDistance,
-                                homeOrbitRadius, settings.Theta0Arcseconds);
+                            magnitude = Magnitude.Rounded(Magnitude.Apparent(descriptor.Radius, distance, snapshot.StarDistance,
+                                homeOrbitRadius, settings.Theta0Arcseconds));
                         }
                         target.WithMagnitude(instrument.Id, magnitude);
                     }

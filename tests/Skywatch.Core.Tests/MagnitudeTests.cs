@@ -36,6 +36,22 @@ namespace Skywatch.Core.Tests
             Assert.Equal(2.5 * Math.Log10(4), M(Theta0 * observer, observer, 2 * A), 9); // +1.505
         }
 
+        [Theory]
+        [InlineData(6.004, 6.00)]
+        [InlineData(6.005001, 6.01)]
+        [InlineData(-1.505149, -1.51)]
+        [InlineData(double.NegativeInfinity, double.NegativeInfinity)]
+        public void The_rules_and_screens_use_two_decimals(double exact, double expected)
+        {
+            Assert.Equal(expected, Magnitude.Rounded(exact));
+        }
+
+        [Fact]
+        public void No_magnitude_stays_none()
+        {
+            Assert.Null(Magnitude.Rounded(null));
+        }
+
         [Fact]
         public void Observer_inside_the_body_counts_as_maximally_bright()
         {

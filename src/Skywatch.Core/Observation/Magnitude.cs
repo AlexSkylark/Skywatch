@@ -10,6 +10,9 @@ namespace Skywatch.Core.Observation
     /// </summary>
     public static class Magnitude
     {
+        /// <summary>Decimal places of a magnitude, in the rules and on screen.</summary>
+        public const int Decimals = 2;
+
         private const double RadiansPerArcsecond = Math.PI / (180.0 * 3600.0);
 
         /// <summary>
@@ -32,6 +35,13 @@ namespace Skywatch.Core.Observation
             var lightRatio = homeOrbitRadius / starDistance;
             return -2.5 * Math.Log10(sizeRatio * sizeRatio * lightRatio * lightRatio);
         }
+
+        /// <summary>
+        /// The magnitude as the rules and the screens use it, so that a body never reads as within reach while the
+        /// rules say otherwise. Callers of <see cref="Apparent"/> round their result with this.
+        /// </summary>
+        public static double? Rounded(double? magnitude) =>
+            magnitude.HasValue ? Math.Round(magnitude.Value, Decimals, MidpointRounding.AwayFromZero) : (double?)null;
 
         /// <summary>Margin M = reach − magnitude; within reach when M ≥ 0.</summary>
         public static double Margin(double reach, double magnitude) => reach - magnitude;

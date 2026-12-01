@@ -262,7 +262,7 @@ namespace Skywatch.Observatory
                 : "Beyond this instrument's reach, even at its brightest.";
 
         /// <summary>
-        /// The details' magnitude line: "mag 0 now · best −1 on Y1 D104 (in 39 d)". The best part only for bodies
+        /// The details' magnitude line: "mag 0.42 now · best −1.07 on Y1 D104 (in 39 d)". The best part only for bodies
         /// still to be studied (<paramref name="outlook"/> null otherwise).
         /// </summary>
         public static string MagnitudeLine(double magnitude, Core.Observation.ApproachOutlook? outlook, double ut)
@@ -282,7 +282,7 @@ namespace Skywatch.Observatory
         }
 
         private static string Number(double value) =>
-            System.Math.Round(value).ToString("0", System.Globalization.CultureInfo.InvariantCulture).Replace("-", "−");
+            value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace("-", "−");
 
         public static string State(DiscoveryState state)
         {

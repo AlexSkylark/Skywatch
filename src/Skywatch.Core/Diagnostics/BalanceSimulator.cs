@@ -135,8 +135,8 @@ namespace Skywatch.Core.Diagnostics
 
         private static double? MagnitudeOf(BalanceSky sky, BodyDescriptor body, BalanceSample sample,
             SkywatchSettings settings) =>
-            Magnitude.Apparent(body.Radius, sample.ObserverDistance, sample.StarDistance, sky.HomeOrbitRadius,
-                settings.Theta0Arcseconds);
+            Magnitude.Rounded(Magnitude.Apparent(body.Radius, sample.ObserverDistance, sample.StarDistance,
+                sky.HomeOrbitRadius, settings.Theta0Arcseconds));
 
         /// <summary>Runs one strategy at one level from <paramref name="runs"/> start days spread over the sample.</summary>
         public static StrategyResult Play(BalanceSky sky, IList<BalanceBody> measured, int level, bool informed,
