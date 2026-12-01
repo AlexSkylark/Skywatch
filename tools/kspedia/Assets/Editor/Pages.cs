@@ -161,8 +161,13 @@ public static partial class BuildKspedia
         Label(page, "Intro",
             "A survey looks in one place: the home world's surroundings, or one of 8 sectors of the sky.", 18, Bright,
             40, 74, 720, 44);
-        Label(page, "Surroundings", "The surroundings can be surveyed from the start.", 15, Dim, 40, 122, 720, 20);
-        Label(page, "Sectors", "Sectors need an upgraded Observatory.", 15, Dim, 40, 142, 720, 20);
+        Label(page, "Surroundings", "The surroundings can always be surveyed.", 15, Dim, 40, 122, 720, 20);
+        Label(page, "Greyed", "A greyed sky strip means sectors are not available yet: upgrade the Observatory.", 15, Dim,
+            40, 146, 440, 40);
+        // Beside it: a small greyed strip, an arrow, the same strip lit.
+        MiniStrip(d, 520, 150, false);
+        d.Arrow(610, 160, 636, 160, 2.5f, Accent);
+        MiniStrip(d, 646, 150, true);
 
         // Seen from above: the star, the home world, one inner and one outer example orbit, 8 wedges.
         const float starX = 190, starY = 292, homeX = 262;
@@ -442,49 +447,58 @@ public static partial class BuildKspedia
             40, 74, 720, 24);
         Label(page, "Intro2", "Right-click for its menu.", 18, Bright, 40, 98, 720, 24);
         Label(page, "Tracking", "In the Tracking Station, use its toolbar button.", 15, Dim, 40, 126, 720, 20);
+        Label(page, "Improves", "Each upgrade improves three things.", 18, Bright, 40, 164, 720, 24);
 
-        // A staircase: each higher step reaches fainter (a lower line), confirms more and works faster.
+        // Three before -> after panels, each reusing a mark from another page.
+        var captions = new[]
+        {
+            "Reaches fainter celestial bodies.", "Confirms more objects per survey.", "Finishes activities faster.",
+        };
+        var names = new[] { "Reach", "Confirms", "Speed" };
         for (var i = 0; i < 3; i++)
         {
-            var x = 40 + i * 164;
-            var top = 400 - i * 56;
-            d.Fill(x, top, 152, 440 - top, Shade);
-            d.Box(x, top, 152, 440 - top, 2f, Faded);
-
-            var y = top - 104;
-            d.Line(x + 24, y + 4, x + 24, y + 92, 1.5f, Frame);
-            for (var mark = 0; mark < 5; mark++) d.Disc(x + 24, y + 10 + mark * 19, 7f - mark * 1.2f, Starlight);
-            d.Line(x + 10, y + 38 + i * 22, x + 44, y + 38 + i * 22, 2.5f, Accent);
-
-            for (var slot = 0; slot <= i; slot++) d.Ring(x + 62 + slot * 26, y + 20, 9, 2.5f, Amber);
-
-            d.Ring(x + 92, y + 66, 17, 2.5f, Ink);
-            d.Path(2.5f, Ink, 0f, new Vector2(x + 92, y + 55), new Vector2(x + 92, y + 66),
-                new Vector2(x + 100, y + 70));
-            for (var line = 0; line < i; line++)
-                d.Line(x + 56, y + 60 + line * 11, x + 68, y + 60 + line * 11, 2f, Ink);
+            var x = 40 + i * 250;
+            d.Fill(x, 200, 220, 160, Shade);
+            d.Box(x, 200, 220, 160, 1.5f, Frame);
+            d.Arrow(x + 98, 280, x + 122, 280, 2.5f, Accent);
+            Label(page, "Caption" + names[i], captions[i], 15, Bright, x, 372, 220, 40, TextAnchor.UpperCenter);
         }
 
-        // The sky band, closed and then open, tied to no step.
-        for (var i = 0; i < 8; i++)
+        // 1. The scale of page 2: the reach line drops and one more mark is lit.
+        for (var state = 0; state < 2; state++)
         {
-            d.Fill(570 + i * 23, 214, 23, 34, new Color32(33, 43, 48, 210));
-            d.Box(570 + i * 23, 214, 23, 34, 1f, new Color32(90, 100, 105, 140));
-            d.Fill(570 + i * 23, 306, 23, 34, new Color32(21, 35, 43, 235));
-            d.Box(570 + i * 23, 306, 23, 34, 1f, Accent);
+            var x = 40 + 6 + state * 118 + 40;
+            d.Line(x, 214, x, 346, 1.5f, Frame);
+            var radii = new[] { 8f, 6.5f, 5f, 4f, 3f };
+            var lit = state == 0 ? 3 : 4;
+            for (var mark = 0; mark < radii.Length; mark++)
+                d.Disc(x, 226 + mark * 26, radii[mark],
+                    mark < lit ? Starlight : new Color(Faded.r, Faded.g, Faded.b, 0.45f));
+            var reach = state == 0 ? 281f : 307f;
+            d.Line(x - 28, reach, x + 28, reach, 2.5f, Accent);
         }
-        d.Disc(570 + 2.5f * 23, 323, 4, Starlight);
-        d.Disc(570 + 6.5f * 23, 318, 3, Starlight);
-        d.Arrow(662, 258, 662, 296, 3f, Accent);
-        Label(page, "SkyBand", "Surveying the sky in sectors needs an upgraded Observatory.", 15, Bright,
-            560, 348, 200, 60, TextAnchor.UpperCenter);
 
-        Label(page, "Better", "Each level reaches fainter celestial bodies, confirms more per survey and works faster.",
-            15, Bright, 40, 456, 720, 20);
+        // 2. The slots of page 4: one more is filled.
+        for (var state = 0; state < 2; state++)
+        for (var slot = 0; slot < 3; slot++)
+        {
+            var x = 290 + 6 + state * 118 + slot * 30;
+            d.Box(x, 266, 28, 28, 1.5f, Frame);
+            if (slot < 2 + state) d.Ring(x + 14, 280, 7, 2.5f, Amber);
+        }
+
+        // 3. The activity bar of page 6: the same bar, shorter.
+        for (var state = 0; state < 2; state++)
+        {
+            var x = 540 + 6 + state * 118;
+            d.Line(x, 280, x + 90, 280, 1.5f, Frame);
+            d.Fill(x, 272, state == 0 ? 86 : 48, 16, Accent);
+        }
+
         Label(page, "Upgrade", "Upgrade from its window or its menu: funds in Career, science in Science mode.", 15,
-            Bright, 40, 482, 720, 20);
+            Bright, 40, 462, 720, 20);
         Label(page, "Running", "An activity already running keeps the level it started with.", 15, Bright,
-            40, 508, 720, 20);
+            40, 488, 720, 20);
         return End(page);
     }
 
@@ -501,6 +515,21 @@ public static partial class BuildKspedia
             d.Line(x + direction.x * radius, y + direction.y * radius, x + direction.x * radius * 1.5f,
                 y + direction.y * radius * 1.5f, 2f, Starlight);
         }
+    }
+
+    /// <summary>A small copy of the sky strip: 8 cells, greyed or lit.</summary>
+    private static void MiniStrip(Painter d, float x, float y, bool lit)
+    {
+        Color fill = lit ? new Color32(21, 35, 43, 235) : new Color32(33, 43, 48, 210);
+        Color line = lit ? Accent : (Color)new Color32(90, 100, 105, 160);
+        for (var i = 0; i < 8; i++)
+        {
+            d.Fill(x + i * 11, y, 11, 20, fill);
+            d.Box(x + i * 11, y, 11, 20, 1f, line);
+        }
+        if (!lit) return;
+        d.Disc(x + 2.5f * 11, y + 10, 2.5f, Starlight);
+        d.Disc(x + 6.5f * 11, y + 8, 2f, Starlight);
     }
 
     /// <summary>A small vessel: nose, hull, fins and exhaust.</summary>

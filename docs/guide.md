@@ -28,7 +28,8 @@ If a vessel reaches a body while you are observing or studying it, the activity 
 ## The sky
 From level 2 the Observatory surveys the sky in 8 sectors. The sky strip shows the star and every body you know where
 it is today. Inner planets never stray far from the star; outer planets are closest, and brightest, opposite it (the
-dashed line). Each sector remembers its last survey: a '~' means it left a hint worth following.
+dashed line). Each sector remembers its last survey: a '~' means it left a hint worth following. While the strip is greyed,
+sectors are not available yet: the Observatory surveys only the home world's surroundings until it is upgraded.
 
 A hollow ring is a body whose orbit you know; a filled dot is one you have observed. Hover a mark for its name and
 moons.
