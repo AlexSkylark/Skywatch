@@ -27,7 +27,7 @@ public static partial class BuildKspedia
 
     private static Page Discovery()
     {
-        var page = Begin("skywatch-discovery", "How a celestial body is discovered");
+        var page = Begin("skywatch-discovery", "How a celestial body is discovered", 0);
         var d = page.Diagrams;
         Heading(page);
         Label(page, "Intro1", "Most of the sky starts unknown.", 18, 40, 78, 720, 24);
@@ -89,7 +89,7 @@ public static partial class BuildKspedia
 
     private static Page Magnitude()
     {
-        var page = Begin("skywatch-magnitude", "Magnitude and reach");
+        var page = Begin("skywatch-magnitude", "Magnitude and reach", 16);
         var d = page.Diagrams;
         Heading(page);
         Label(page, "Intro1", "Magnitude says how bright a celestial body looks from home.", 18,
@@ -156,7 +156,7 @@ public static partial class BuildKspedia
 
     private static Page Sky()
     {
-        var page = Begin("skywatch-sky", "The sky");
+        var page = Begin("skywatch-sky", "The sky", 14);
         var d = page.Diagrams;
         Heading(page);
         Label(page, "Intro",
@@ -215,7 +215,7 @@ public static partial class BuildKspedia
 
     private static Page Survey()
     {
-        var page = Begin("skywatch-survey", "What a survey finds");
+        var page = Begin("skywatch-survey", "What a survey finds", 18);
         var d = page.Diagrams;
         Heading(page);
         Label(page, "Intro1", "Each celestial body within reach has its own chance to be found.", 18,
@@ -263,7 +263,7 @@ public static partial class BuildKspedia
 
     private static Page Moons()
     {
-        var page = Begin("skywatch-moons", "Moons");
+        var page = Begin("skywatch-moons", "Moons", 16);
         var d = page.Diagrams;
         Heading(page);
         Label(page, "Intro", "A moon is found after its planet, in the same part of the sky.", 18,
@@ -316,7 +316,7 @@ public static partial class BuildKspedia
 
     private static Page ObserveStudy()
     {
-        var page = Begin("skywatch-observe-study", "Observe and study");
+        var page = Begin("skywatch-observe-study", "Observe and study", 30);
         var d = page.Diagrams;
         Heading(page);
         Label(page, "Intro1", "Select a known celestial body in the Observatory to observe it.", 18,
@@ -378,7 +378,7 @@ public static partial class BuildKspedia
 
     private static Page Rewards()
     {
-        var page = Begin("skywatch-rewards", "Rewards");
+        var page = Begin("skywatch-rewards", "Rewards", 32);
         var d = page.Diagrams;
         Heading(page);
         Label(page, "Intro1", "Each step pays science once.", 18, 40, 74, 720, 24);
@@ -441,7 +441,7 @@ public static partial class BuildKspedia
 
     private static Page Observatory()
     {
-        var page = Begin("skywatch-observatory", "The Observatory");
+        var page = Begin("skywatch-observatory", "The Observatory", 32);
         var d = page.Diagrams;
         Heading(page);
         Label(page, "Intro1", "At the Space Center, left-click the Observatory to open it.", 18,

@@ -52,6 +52,8 @@ public static partial class BuildKspedia
     {
         public string Name;
         public string Title;
+        // How far the body (captions and diagrams) sits below where it was drawn, to leave air under the heading and intro.
+        public float Shift;
         public RectTransform Root;
         public readonly Painter Diagrams = new Painter(Width, Height);
         public readonly List<KeyValuePair<string, string>> Texts = new List<KeyValuePair<string, string>>();
@@ -91,9 +93,9 @@ public static partial class BuildKspedia
     // ---------------- Pieces ----------------
 
     /// <summary>Starts a page: the root object and its art layer.</summary>
-    private static Page Begin(string name, string title)
+    private static Page Begin(string name, string title, float shift)
     {
-        var page = new Page { Name = name, Title = title };
+        var page = new Page { Name = name, Title = title, Shift = shift };
         var root = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         page.Root = (RectTransform)root.transform;
         page.Root.anchorMin = page.Root.anchorMax = page.Root.pivot = new Vector2(0, 1);
@@ -108,7 +110,9 @@ public static partial class BuildKspedia
     {
         var path = Folder + "/" + page.Name + "-diagrams.png";
         File.WriteAllBytes(path, page.Diagrams.Png());
-        Layer(page, "Diagrams", Import(path)).SetSiblingIndex(1);
+        var diagrams = Layer(page, "Diagrams", Import(path));
+        diagrams.SetSiblingIndex(1);
+        diagrams.anchoredPosition = new Vector2(0, -page.Shift);
         PrefabUtility.SaveAsPrefabAsset(page.Root.gameObject, page.PrefabPath);
         Object.DestroyImmediate(page.Root.gameObject);
         return page;
@@ -178,7 +182,9 @@ public static partial class BuildKspedia
         // The state names of page 1 are captions even though they are larger.
         var role = name == "Heading" ? Role.Heading : SmallLabels.Contains(name) ? Role.Small
             : size >= 18 && !name.StartsWith("State") ? Role.Intro : Role.Caption;
-        var rect = Child(page.Root, name, x, y, width, height,
+        // The heading and the intro lines stay put; everything else moves down with the diagrams.
+        var header = name == "Heading" || name.StartsWith("Intro");
+        var rect = Child(page.Root, name, x, header ? y : y + page.Shift, width, height,
             typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
         var label = rect.GetComponent<Text>();
         label.font = FontFor(role);
