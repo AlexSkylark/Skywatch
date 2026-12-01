@@ -63,3 +63,9 @@ project.lock.json
 
 # Local test driver, not part of the repository
 src/Skywatch.TestDriver/
+
+# Local testing tools and notes, not part of the repository
+tools/autotest.sh
+tools/autotest.d/
+tools/rbstub/
+docs/test-checklist.md
