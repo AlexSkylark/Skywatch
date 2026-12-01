@@ -1,71 +1,152 @@
 # Skywatch
 
-A mod for **Kerbal Space Program 1.12.5**. Celestial bodies start out hidden and are discovered
-progressively through observation — a spiritual successor to ResearchBodies — later expanded with
-deep-sky observation. Works with stock and planet-pack systems.
+[![CI](https://github.com/AlexSkylark/Skywatch/actions/workflows/ci.yml/badge.svg)](https://github.com/AlexSkylark/Skywatch/actions/workflows/ci.yml)
+![KSP 1.12.5](https://img.shields.io/badge/KSP-1.12.5-brightgreen)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-> **Status:** early development (Phase 1, v0.1 "Galileo", in progress). Not yet released.
-> License: [MIT](LICENSE).
+**You can't fly to what you haven't found.**
 
-See the [player guide](docs/guide.md), the [settings reference](docs/settings.md) and the [roadmap](docs/roadmap.md).
+Skywatch is a mod for **Kerbal Space Program 1.12.5** that hides the solar system and makes you discover it. In Career
+and Science games most of the sky starts unknown: you survey it from a new Observatory at the Space Center, observe
+what turns up, and study it until you know enough to send a mission there.
 
-## For players
+It is a spiritual successor to ResearchBodies, built from the ground up, and it works with the stock system and with
+planet packs.
 
-There is no release yet. When there is, installation will be the usual: copy `GameData/Skywatch`
-into your KSP `GameData` folder (or install through CKAN).
+> **Status:** in development, **not yet released**. The first public release will be **v0.1 "Galileo"**.
 
-## For contributors
+## Features
 
-### Requirements
-- A KSP 1.12.5 install used only for development, with the `KSP_ROOT` environment variable pointing to it.
-- .NET SDK 8 (builds the net472 plugin through KSPBuildTools and runs the tests).
-- Git for Windows (Git Bash runs the scripts in `tools/`).
-- Optional: an IDE with Unity debugging (e.g. Rider) and a Development Build of KSP for attaching the debugger.
+- **A sky to uncover.** At the start you know the star, your home world and its most prominent moon. Everything else
+  is out there waiting.
+- **Discovery in three steps.** Each one tells you more:
 
-### First-time setup
+  | Step | What you do | What you get |
+  |---|---|---|
+  | **Resolved** | Survey the surroundings or a sector of the sky | A name and an orbit |
+  | **Surveyed** | Observe the body | The world on your map, and its observation profile |
+  | **Characterized** | Study it | A target you can fly to |
+
+- **An Observatory at the KSC.** A new building with three levels. Higher levels see fainter bodies, confirm more
+  objects per survey and work faster, and unlock the sky in eight sectors.
+- **A sky that moves.** Brightness changes as planets travel. A body too faint today may be within reach at its next
+  closest approach, and the Observatory tells you when that is.
+- **Clues, not dice rolls in the dark.** Survey reports hint at faint signals and unseen companions, so you know where
+  to look next.
+- **Science that counts.** Discoveries pay science and reputation, and each body gets its own observing campaign in
+  the R&D archive.
+- **No spoilers.** Hidden bodies stay out of the Tracking Station, the map view, the science archive and new
+  contracts.
+- **Planet pack friendly.** Nothing is hard-coded to the stock bodies, and the top Observatory level adjusts to reach
+  everything in the system you installed.
+- **Safe for existing saves.** A body one of your vessels is already visiting is revealed automatically.
+- **Tunable.** Costs, rewards, durations and Observatory levels live in one config file that
+  [ModuleManager](https://github.com/sarbian/ModuleManager) can patch.
+
+Sandbox games start with everything visible.
+
+## Installation
+
+There is no download yet. Once v0.1 is out:
+
+1. Install [HarmonyKSP](https://github.com/KSPModdingLibs/HarmonyKSP) (required).
+2. Copy the `GameData/Skywatch` folder from the release into your KSP `GameData` folder.
+
+CKAN support is planned for the first release.
+
+### Compatibility
+
+| Mod | Status |
+|---|---|
+| Kopernicus and planet packs | Supported |
+| Contract Configurator | Supported: offers about undiscovered bodies are withdrawn too |
+| ModuleManager | Optional, for patching the settings |
+| ResearchBodies | **Not compatible.** Skywatch stays off while it is installed |
+
+### Uninstalling
+
+Delete `GameData/Skywatch`. As with any mod, back up your save first.
+
+## Documentation
+
+- [Player guide](docs/guide.md): how discovery works
+- [Settings reference](docs/settings.md): every number you can change
+- [Roadmap](docs/roadmap.md): the full design
+
+In game, the KSPedia has a Skywatch page.
+
+## Roadmap
+
+Finding worlds is only the beginning. Versions are named after the instruments and people that changed how we see the
+sky.
+
+### Chapter 1: Find your solar system
+
+- **v0.1 "Galileo"** *(in progress)*: the Observatory, sky surveys, and the full path from unknown to ready for flight.
+- **v0.2 "Hubble"**: build your own discovery telescopes and put them in orbit, or send them to another planet to scout
+  its surroundings. Several instruments can work together.
+- **v0.3 "Pioneer"**: discovery contracts worth taking, deeper career progression and more difficulty settings.
+
+At the end of this chapter, Skywatch covers the core experience of ResearchBodies.
+
+### Chapter 2: Look beyond
+
+- **v0.4 "Kepler"**: deep sky observation. Chart regions of the sky, chase strange readings and find out what they
+  are.
+- **v0.5 "VLA"**: ground observatories you can build as bases.
+- **v0.6 "Gaia"**: more to find, more kinds of stars, a full-screen Observatory with a sky map, and discovery in other
+  star systems.
+
+### Chapter 3: Better together
+
+- **v0.7 "Magellan"**: deeper intel on the worlds you know, working alongside SCANsat.
+- **v0.8**: CactEye optics as Skywatch telescopes, and tuning for popular planet packs.
+- **v0.9 and later**: polish.
+
+Plans can change with feedback. Asteroids and comets are left to the stock game.
+
+## Building from source
+
+You need a KSP 1.12.5 install kept for development, with HarmonyKSP in it, the .NET 8 SDK, and Git for Windows to run
+the scripts in `tools/`.
+
 ```powershell
 setx KSP_ROOT "D:\path\to\KSP-Dev"        # then reopen the terminal and the IDE
 cmd /c mklink /J "%KSP_ROOT%\GameData\Skywatch" "%CD%\GameData\Skywatch"
 dotnet build Skywatch.sln
 dotnet test tests\Skywatch.Core.Tests
 ```
-The `mklink` line, run from the repository folder, links the mod folder into the development
-KSP. Start KSP and look for `[Skywatch] Skywatch ... loaded` in `KSP.log`.
 
-### Everyday commands
+Run the `mklink` line from the repository folder: it links the mod into the development install. When the game starts,
+`KSP.log` should show `[Skywatch] Skywatch ... loaded`.
 
-| Task | How |
-|---|---|
-| Build and install into the dev KSP | `dotnet build Skywatch.sln` (close KSP first; it locks the DLL) |
-| Build without copying the DLL | `dotnet build Skywatch.sln -p:KSPBT_CopyDLLsToPluginFolder=false` |
-| Core unit tests | `dotnet test tests\Skywatch.Core.Tests` |
-| Debugger | With KSP running → Rider: *Run → Attach to Unity Process → WindowsPlayer* |
-| In-game dev window | **Ctrl+Alt+W** (Debug builds only) |
-| Last KSP session log | `KSP.log` in the KSP folder; Skywatch lines start with `[Skywatch]` |
-
-### Project layout
+- Close KSP before building, since it locks the DLL. To build without copying it, add
+  `-p:KSPBT_CopyDLLsToPluginFolder=false`.
+- If KSPBuildTools picks the wrong KSP install, `KSP_ROOT` is not set in the terminal or IDE you are using.
+- Debug builds have a development window on **Ctrl+Alt+W**.
 
 ```
-src/Skywatch.Core/        pure game rules (no KSP/Unity) — net472 + net8.0
-src/Skywatch/             KSP layer (ScenarioModule, addons, Harmony, UI) → Skywatch.dll
-tests/Skywatch.Core.Tests xUnit tests for the Core
-GameData/Skywatch/        mod content (Plugins/ is generated by the build)
-tools/                    scripts that build the font and KSPedia bundles
-docs/                     player guide, settings reference and roadmap
+src/Skywatch.Core/         game rules, with no KSP or Unity references
+src/Skywatch/              KSP layer (scenario, addons, Harmony patches, UI) → Skywatch.dll
+tests/Skywatch.Core.Tests/ unit tests for the rules
+GameData/Skywatch/         mod content (Plugins/ is generated by the build)
+tools/                     scripts that build the font and KSPedia bundles
+docs/                      player guide, settings reference and roadmap
 ```
 
-Every new game rule goes into `Skywatch.Core` with a unit test; the KSP layer only translates between
-the game and the Core. Never hard-code stock body names (Kerbin, Mun, …) in logic — the mod must work with
-planet packs.
+## Contributing
 
-### Troubleshooting
+Bug reports and suggestions are welcome in the [issues](https://github.com/AlexSkylark/Skywatch/issues). For a bug,
+please attach `KSP.log` and list your installed mods.
 
-- **`reference assemblies for .NETFramework,Version=v4.7.2 were not found`** when building `src/Skywatch`:
-  add to `Skywatch.csproj` the same `Microsoft.NETFramework.ReferenceAssemblies` `PackageReference`
-  that `Skywatch.Core.csproj` has.
-- **KSPBuildTools can't find KSP / uses the Steam install:** `KSP_ROOT` is not set in the process.
-  Run `setx KSP_ROOT "<path>"` and reopen the terminal **and** the IDE.
-- **Build fails copying the DLL (file in use):** KSP is running. Close it, or build without copying
-  (see the table above).
-- **`$'\r': command not found`** in a `.sh` script: the file got CRLF line endings. `.gitattributes`
-  prevents this after the first commit; to fix it now: `git add --renormalize .`.
+In code, game rules go into `Skywatch.Core` with a unit test, and logic never depends on stock body names.
+
+## Credits and license
+
+Skywatch is released under the [MIT License](LICENSE).
+
+The fonts Michroma, Nunito and Saira are distributed under the SIL Open Font License; their license texts are in
+[`GameData/Skywatch/Fonts`](GameData/Skywatch/Fonts).
+
+Thanks to the authors of ResearchBodies for the idea that inspired this mod. Skywatch is an independent project and is
+not affiliated with it.
