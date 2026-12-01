@@ -60,3 +60,6 @@ project.lock.json
 
 # Automated in-game test output
 .autotest/
+
+# Local test driver, not part of the repository
+src/Skywatch.TestDriver/
