@@ -466,7 +466,7 @@ namespace Skywatch.Observatory
             return lines;
         }
 
-        /// <summary>The plain-language reading of the code: "rocky, about a quarter of Kerbin's radius, no atmosphere".</summary>
+        /// <summary>The plain-language reading of the code: "rocky, about a quarter the radius of Kerbin, no atmosphere".</summary>
         private static string Reading(BodyProfile profile)
         {
             var type = Loc.Text(profile.HasSolidSurface ? KeyRocky : KeyGaseous);
