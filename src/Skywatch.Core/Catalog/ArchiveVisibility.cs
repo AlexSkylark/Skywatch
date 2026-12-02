@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 
 namespace Skywatch.Core.Catalog
 {
@@ -68,9 +69,10 @@ namespace Skywatch.Core.Catalog
     /// </summary>
     public static class ArchiveVisibility
     {
-        public static ArchiveBody Judge(string bodyName, DiscoveryLedger ledger, BodyHierarchy hierarchy, GameModeKind mode)
+        public static ArchiveBody Judge(string bodyName, DiscoveryLedger ledger, BodyHierarchy hierarchy, GameModeKind mode,
+            GameOptions options)
         {
-            if (!DiscoveryDefaults.HidesBodies(mode)) return new ArchiveBody(true, true, false);
+            if (!DiscoveryDefaults.HidesBodies(mode, options)) return new ArchiveBody(true, true, false);
             if (!hierarchy.Contains(bodyName)) return new ArchiveBody(true, true, true);
             var visible = DiscoveryVisibility.VisibleState(ledger, hierarchy, bodyName);
             return new ArchiveBody(visible >= DiscoveryState.Resolved, visible >= DiscoveryState.Surveyed, false);
@@ -79,7 +81,7 @@ namespace Skywatch.Core.Catalog
         /// <param name="rows">The body rows of the archive. A row nested under a removed row goes with it.</param>
         /// <param name="subjectBodies">The body of each subject; null where it could not be determined.</param>
         public static ArchiveView Evaluate(IList<ArchiveRow> rows, IList<string> subjectBodies, DiscoveryLedger ledger,
-            BodyHierarchy hierarchy, GameModeKind mode)
+            BodyHierarchy hierarchy, GameModeKind mode, GameOptions options)
         {
             rows = rows ?? new List<ArchiveRow>();
             subjectBodies = subjectBodies ?? new List<string>();
@@ -90,7 +92,7 @@ namespace Skywatch.Core.Catalog
             var realIcon = new bool[rows.Count];
             for (var i = 0; i < rows.Count; i++)
             {
-                var body = Judge(rows[i].BodyName, ledger, hierarchy, mode);
+                var body = Judge(rows[i].BodyName, ledger, hierarchy, mode, options);
                 own[i] = body.Listed;
                 realIcon[i] = body.RealIcon;
                 if (body.NotInHierarchy) Flag(flagged, rows[i].BodyName);
@@ -108,7 +110,7 @@ namespace Skywatch.Core.Catalog
             }
 
             var shown = new bool[subjectBodies.Count];
-            var active = DiscoveryDefaults.HidesBodies(mode);
+            var active = DiscoveryDefaults.HidesBodies(mode, options);
             for (var i = 0; i < subjectBodies.Count; i++)
             {
                 var name = subjectBodies[i];
@@ -118,7 +120,7 @@ namespace Skywatch.Core.Catalog
                     if (active) unmapped.Add(i);
                     continue;
                 }
-                var body = Judge(name, ledger, hierarchy, mode);
+                var body = Judge(name, ledger, hierarchy, mode, options);
                 shown[i] = body.Listed;
                 if (body.NotInHierarchy) Flag(flagged, name);
             }

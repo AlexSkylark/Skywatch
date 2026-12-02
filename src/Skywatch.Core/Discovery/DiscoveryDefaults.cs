@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Skywatch.Core.Options;
 
 namespace Skywatch.Core.Discovery
 {
@@ -17,12 +18,58 @@ namespace Skywatch.Core.Discovery
     public static class DiscoveryDefaults
     {
         /// <summary>
-        /// True if the mode hides bodies. Only Career and Science do; unknown modes do not,
-        /// because hiding bodies in a mode we did not plan for is the riskier failure.
+        /// True if the mode hides bodies. Only Career and Science do, and only with the save's discovery option on;
+        /// unknown modes do not, because hiding bodies in a mode we did not plan for is the riskier failure.
         /// </summary>
-        public static bool HidesBodies(GameModeKind mode)
+        public static bool HidesBodies(GameModeKind mode, GameOptions options)
         {
-            return mode == GameModeKind.Career || mode == GameModeKind.Science;
+            return (options ?? GameOptions.Defaults).DiscoveryOn &&
+                   (mode == GameModeKind.Career || mode == GameModeKind.Science);
+        }
+
+        /// <summary>
+        /// The planets of the home star, in body order: bodies whose parent is the home star (the nearest star among the
+        /// home world's ancestors), other than the home world, stars and points the system does not draw. Their moons
+        /// are not included. Empty if the home world or its star cannot be found.
+        /// </summary>
+        public static IList<string> HomeStarPlanets(IEnumerable<BodyDescriptor> bodies, string homeWorldName)
+        {
+            var result = new List<string>();
+            if (bodies == null || string.IsNullOrEmpty(homeWorldName)) return result;
+
+            var byName = new Dictionary<string, BodyDescriptor>(System.StringComparer.Ordinal);
+            var list = new List<BodyDescriptor>();
+            foreach (var body in bodies)
+            {
+                if (body == null || byName.ContainsKey(body.Name)) continue;
+                byName.Add(body.Name, body);
+                list.Add(body);
+            }
+            if (!byName.TryGetValue(homeWorldName, out var home)) return result;
+
+            // Bounded walk: a malformed chain of parents must not loop.
+            BodyDescriptor star = null;
+            var current = home;
+            for (var steps = 0; steps <= list.Count && current != null; steps++)
+            {
+                if (current.IsRoot || current.ParentName == null ||
+                    !byName.TryGetValue(current.ParentName, out var parent)) break;
+                if (parent.IsStar || parent.IsRoot)
+                {
+                    star = parent;
+                    break;
+                }
+                current = parent;
+            }
+            if (star == null) return result;
+
+            foreach (var body in list)
+            {
+                if (body.IsRoot || body.ParentName != star.Name || body.IsHomeWorld || body.IsStar || body.IsPoint)
+                    continue;
+                result.Add(body.Name);
+            }
+            return result;
         }
 
         /// <summary>
@@ -63,27 +110,33 @@ namespace Skywatch.Core.Discovery
 
         /// <summary>Initial state of every body, in input order.</summary>
         public static IList<KeyValuePair<BodyDescriptor, DiscoveryState>> InitialStates(
-            IEnumerable<BodyDescriptor> bodies, string homeWorldName, GameModeKind mode)
+            IEnumerable<BodyDescriptor> bodies, string homeWorldName, GameModeKind mode, GameOptions options)
         {
             var result = new List<KeyValuePair<BodyDescriptor, DiscoveryState>>();
             if (bodies == null) return result;
 
             var list = new List<BodyDescriptor>(bodies);
             var prominentMoon = MostProminentHomeMoon(list, homeWorldName);
+            options = options ?? GameOptions.Defaults;
+            var known = options.HomeStarPlanetsKnown
+                ? new HashSet<string>(HomeStarPlanets(list, homeWorldName), System.StringComparer.Ordinal)
+                : null;
             foreach (var body in list)
             {
                 if (body == null) continue;
                 result.Add(new KeyValuePair<BodyDescriptor, DiscoveryState>(
-                    body, InitialState(body, homeWorldName, mode, prominentMoon)));
+                    body, InitialState(body, homeWorldName, mode, prominentMoon, options, known)));
             }
             return result;
         }
 
         /// <param name="prominentMoonName">Result of <see cref="MostProminentHomeMoon"/> for the same system.</param>
+        /// <param name="homeStarPlanets">Names from <see cref="HomeStarPlanets"/> when the save starts with them
+        /// known; null otherwise.</param>
         public static DiscoveryState InitialState(BodyDescriptor body, string homeWorldName, GameModeKind mode,
-            string prominentMoonName)
+            string prominentMoonName, GameOptions options, ISet<string> homeStarPlanets = null)
         {
-            if (!HidesBodies(mode))
+            if (!HidesBodies(mode, options))
                 return DiscoveryState.Characterized;
 
             if (body.IsRoot || body.IsHomeWorld)
@@ -92,6 +145,9 @@ namespace Skywatch.Core.Discovery
             if (!string.IsNullOrEmpty(homeWorldName) && body.ParentName == homeWorldName &&
                 body.Name == prominentMoonName)
                 return DiscoveryState.Characterized;
+
+            if (homeStarPlanets != null && homeStarPlanets.Contains(body.Name))
+                return DiscoveryState.Resolved;
 
             return DiscoveryState.Unknown;
         }

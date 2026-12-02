@@ -1,4 +1,5 @@
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Settings;
 
 namespace Skywatch.Core.Survey
@@ -20,6 +21,7 @@ namespace Skywatch.Core.Survey
     public sealed class SurveyRequest
     {
         public GameModeKind Mode { get; set; }
+        public GameOptions Options { get; set; } = GameOptions.Defaults;
         public bool ObservatoryAvailable { get; set; } = true;
         public bool IsSector { get; set; }
 
@@ -34,13 +36,17 @@ namespace Skywatch.Core.Survey
     /// <summary>When a survey of the surroundings or of a sector is possible, and what it costs.</summary>
     public static class SurveyStartRules
     {
-        /// <summary>The same for the surroundings and every sector: the level's survey cost, free outside Career.</summary>
-        public static double Cost(GameModeKind mode, int level, SkywatchSettings settings) =>
-            mode == GameModeKind.Career ? settings.Level(level).SurveyCost : 0;
+        /// <summary>
+        /// The same for the surroundings and every sector: the level's survey cost times the funds penalty and the save's
+        /// price option, free outside Career.
+        /// </summary>
+        public static double Cost(GameModeKind mode, int level, SkywatchSettings settings, double fundsPenalty,
+            GameOptions options) =>
+            mode == GameModeKind.Career ? Prices.Funds(settings.Level(level).SurveyCost, fundsPenalty, options) : 0;
 
         public static SurveyBlock Check(SurveyRequest request)
         {
-            if (!DiscoveryDefaults.HidesBodies(request.Mode)) return SurveyBlock.DiscoveryOff;
+            if (!DiscoveryDefaults.HidesBodies(request.Mode, request.Options)) return SurveyBlock.DiscoveryOff;
             if (!request.ObservatoryAvailable) return SurveyBlock.Unavailable;
             if (request.IsSector && !request.HasSectors) return SurveyBlock.NoSectors;
             if (request.Busy) return SurveyBlock.Busy;

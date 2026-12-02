@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Xunit;
 
 namespace Skywatch.Core.Tests
@@ -30,20 +31,20 @@ namespace Skywatch.Core.Tests
         public void Home_world_starts_Characterized(string home, string star)
         {
             var body = new BodyDescriptor(home, star, isHomeWorld: true, isRoot: false);
-            Assert.Equal(DiscoveryState.Characterized, DiscoveryDefaults.InitialState(body, home, GameModeKind.Career, null));
+            Assert.Equal(DiscoveryState.Characterized, DiscoveryDefaults.InitialState(body, home, GameModeKind.Career, null, GameOptions.Defaults));
         }
 
         [Fact]
         public void Root_star_starts_Characterized()
         {
             var star = new BodyDescriptor("Ciro", null, isHomeWorld: false, isRoot: true);
-            Assert.Equal(DiscoveryState.Characterized, DiscoveryDefaults.InitialState(star, "Rhode", GameModeKind.Career, null));
+            Assert.Equal(DiscoveryState.Characterized, DiscoveryDefaults.InitialState(star, "Rhode", GameModeKind.Career, null, GameOptions.Defaults));
         }
 
         [Fact]
         public void Stock_system_starts_with_Mun_Characterized_and_Minmus_Unknown()
         {
-            var states = DiscoveryDefaults.InitialStates(StockHome(), "Kerbin", GameModeKind.Career);
+            var states = DiscoveryDefaults.InitialStates(StockHome(), "Kerbin", GameModeKind.Career, GameOptions.Defaults);
 
             Assert.Equal(DiscoveryState.Characterized, StateOf(states, "Sun"));
             Assert.Equal(DiscoveryState.Characterized, StateOf(states, "Kerbin"));
@@ -66,7 +67,7 @@ namespace Skywatch.Core.Tests
             };
 
             Assert.Equal("Pico", DiscoveryDefaults.MostProminentHomeMoon(bodies, "Rhode"));
-            var states = DiscoveryDefaults.InitialStates(bodies, "Rhode", GameModeKind.Science);
+            var states = DiscoveryDefaults.InitialStates(bodies, "Rhode", GameModeKind.Science, GameOptions.Defaults);
             Assert.Equal(DiscoveryState.Characterized, StateOf(states, "Pico"));
             Assert.Equal(DiscoveryState.Unknown, StateOf(states, "Vasto"));
         }
@@ -83,7 +84,7 @@ namespace Skywatch.Core.Tests
             };
 
             Assert.Null(DiscoveryDefaults.MostProminentHomeMoon(bodies, "Rhode"));
-            var states = DiscoveryDefaults.InitialStates(bodies, "Rhode", GameModeKind.Career);
+            var states = DiscoveryDefaults.InitialStates(bodies, "Rhode", GameModeKind.Career, GameOptions.Defaults);
             Assert.Equal(DiscoveryState.Characterized, StateOf(states, "Rhode"));
             Assert.Equal(DiscoveryState.Unknown, StateOf(states, "Gael"));
             Assert.Equal(DiscoveryState.Unknown, StateOf(states, "Iota"));
@@ -99,7 +100,7 @@ namespace Skywatch.Core.Tests
                 new BodyDescriptor("Luma", "Rhode", false, false),
             };
 
-            var states = DiscoveryDefaults.InitialStates(bodies, "Rhode", GameModeKind.Career);
+            var states = DiscoveryDefaults.InitialStates(bodies, "Rhode", GameModeKind.Career, GameOptions.Defaults);
             Assert.Equal(DiscoveryState.Characterized, StateOf(states, "Luma"));
         }
 
@@ -152,7 +153,7 @@ namespace Skywatch.Core.Tests
         public void Everything_else_starts_Unknown(string name, string parent)
         {
             var body = new BodyDescriptor(name, parent, isHomeWorld: false, isRoot: false);
-            Assert.Equal(DiscoveryState.Unknown, DiscoveryDefaults.InitialState(body, "Kerbin", GameModeKind.Career, "Mun"));
+            Assert.Equal(DiscoveryState.Unknown, DiscoveryDefaults.InitialState(body, "Kerbin", GameModeKind.Career, "Mun", GameOptions.Defaults));
         }
 
         [Theory]
@@ -161,8 +162,8 @@ namespace Skywatch.Core.Tests
         public void Career_and_Science_hide_bodies(GameModeKind mode)
         {
             var body = new BodyDescriptor("Sarnus", "Sun", isHomeWorld: false, isRoot: false);
-            Assert.True(DiscoveryDefaults.HidesBodies(mode));
-            Assert.Equal(DiscoveryState.Unknown, DiscoveryDefaults.InitialState(body, "Kerbin", mode, "Mun"));
+            Assert.True(DiscoveryDefaults.HidesBodies(mode, GameOptions.Defaults));
+            Assert.Equal(DiscoveryState.Unknown, DiscoveryDefaults.InitialState(body, "Kerbin", mode, "Mun", GameOptions.Defaults));
         }
 
         [Theory]
@@ -170,8 +171,8 @@ namespace Skywatch.Core.Tests
         [InlineData(GameModeKind.Other)]
         public void Sandbox_and_other_modes_start_everything_Characterized(GameModeKind mode)
         {
-            Assert.False(DiscoveryDefaults.HidesBodies(mode));
-            var states = DiscoveryDefaults.InitialStates(StockHome(), "Kerbin", mode);
+            Assert.False(DiscoveryDefaults.HidesBodies(mode, GameOptions.Defaults));
+            var states = DiscoveryDefaults.InitialStates(StockHome(), "Kerbin", mode, GameOptions.Defaults);
             Assert.All(states, s => Assert.Equal(DiscoveryState.Characterized, s.Value));
         }
     }

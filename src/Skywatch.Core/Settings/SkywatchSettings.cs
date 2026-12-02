@@ -53,9 +53,6 @@ namespace Skywatch.Core.Settings
         public double ObserveCost { get; private set; } = 1000;
         public double StudyCost { get; private set; } = 2000;
 
-        /// <summary>Removes contract offers that name a body not yet Characterized.</summary>
-        public bool FilterContracts { get; private set; } = true;
-
         /// <summary>How the Observatory window is reached in the Space Center.</summary>
         public ToolbarButtonMode ToolbarButton { get; private set; } = ToolbarButtonMode.Auto;
 
@@ -145,7 +142,6 @@ namespace Skywatch.Core.Settings
             settings.MarginFactorFullFrom = reader.Number("marginFactorFullFrom", settings.MarginFactorFullFrom, 1e-6, 1000);
             settings.ObserveCost = reader.Number("observeCost", settings.ObserveCost, 0, 1e12);
             settings.StudyCost = reader.Number("studyCost", settings.StudyCost, 0, 1e12);
-            settings.FilterContracts = reader.Flag("filterContracts", settings.FilterContracts);
 
             settings.ToolbarButton = reader.Choice("toolbarButton", settings.ToolbarButton);
             settings.BuildingOffsetX = reader.Number("buildingOffsetX", settings.BuildingOffsetX, -5000, 5000);

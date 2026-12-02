@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Compatibility;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Levels;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
@@ -22,7 +23,7 @@ namespace Skywatch.Core.Tests
         });
 
         private static PurchaseDecision Decide(GameModeKind mode, int level, double balance, double price) =>
-            LevelPurchase.Decide(mode, level, Settings, balance, price);
+            LevelPurchase.Decide(mode, level, Settings, GameOptions.Defaults, balance, price);
 
         [Theory]
         [InlineData(GameModeKind.Sandbox)]
@@ -140,7 +141,7 @@ namespace Skywatch.Core.Tests
         [InlineData(GameModeKind.Other, 3)]
         public void The_shown_level_depends_on_the_mode(GameModeKind mode, int expected)
         {
-            Assert.Equal(expected, LevelPurchase.DisplayLevel(mode, 2, Settings));
+            Assert.Equal(expected, LevelPurchase.DisplayLevel(mode, 2, Settings, GameOptions.Defaults));
         }
 
         [Theory]

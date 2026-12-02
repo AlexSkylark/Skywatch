@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Levels;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Sectors;
@@ -180,7 +181,7 @@ namespace Skywatch.Core.Tests
         private static DiscoveryLedger Ledger(List<BodyDescriptor> bodies)
         {
             var ledger = new DiscoveryLedger();
-            DiscoverySetup.Initialize(ledger, new BodyHierarchy(bodies), bodies, "Rhode", GameModeKind.Career, false, null);
+            DiscoverySetup.Initialize(ledger, new BodyHierarchy(bodies), bodies, "Rhode", GameModeKind.Career, GameOptions.Defaults, false, null);
             return ledger;
         }
 
@@ -280,8 +281,8 @@ namespace Skywatch.Core.Tests
         [Fact]
         public void Survey_cost_is_the_levels_and_free_outside_career()
         {
-            Assert.Equal(1500, SurveyStartRules.Cost(GameModeKind.Career, 2, Settings));
-            Assert.Equal(0, SurveyStartRules.Cost(GameModeKind.Science, 2, Settings));
+            Assert.Equal(1500, SurveyStartRules.Cost(GameModeKind.Career, 2, Settings, 1, GameOptions.Defaults));
+            Assert.Equal(0, SurveyStartRules.Cost(GameModeKind.Science, 2, Settings, 1, GameOptions.Defaults));
         }
 
         // ---- Level list (test 8) ----

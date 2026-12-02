@@ -5,6 +5,7 @@ using Skywatch.ContractFiltering;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Filtering;
 using Skywatch.Observatory;
+using Skywatch.PerSave;
 
 namespace Skywatch.Dev.SelfTests
 {
@@ -24,7 +25,7 @@ namespace Skywatch.Dev.SelfTests
         {
             var scenario = SkywatchScenario.Instance;
             var system = ContractSystem.Instance;
-            if (system == null || !ContractFilterRule.IsActive(scenario.Mode, SettingsLoader.Current.FilterContracts))
+            if (system == null || !ContractFilterRule.IsActive(scenario.Mode, OptionsReader.Current()))
                 return null;
 
             var bodies = ContractFilterController.Bodies();

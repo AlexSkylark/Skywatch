@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
@@ -154,23 +155,23 @@ namespace Skywatch.Core.Tests
         [Fact]
         public void Rewards_pay_the_stage_share_and_reputation_in_career()
         {
-            var r = Rewards.ForStage(DiscoveryState.Resolved, 7, GameModeKind.Career, 1, 1, Settings);
+            var r = Rewards.ForStage(DiscoveryState.Resolved, 7, GameModeKind.Career, 1, 1, Settings, GameOptions.Defaults);
             Assert.Equal(10.5, r.Science);      // 15 × 7 × 10%
             Assert.Equal(21, r.Reputation);     // 3 × 7
 
-            Assert.Equal(31.5, Rewards.ForStage(DiscoveryState.Surveyed, 7, GameModeKind.Career, 1, 1, Settings).Science);
-            Assert.Equal(63, Rewards.ForStage(DiscoveryState.Characterized, 7, GameModeKind.Career, 1, 1, Settings).Science);
-            Assert.Equal(0, Rewards.ForStage(DiscoveryState.Surveyed, 7, GameModeKind.Career, 1, 1, Settings).Reputation);
+            Assert.Equal(31.5, Rewards.ForStage(DiscoveryState.Surveyed, 7, GameModeKind.Career, 1, 1, Settings, GameOptions.Defaults).Science);
+            Assert.Equal(63, Rewards.ForStage(DiscoveryState.Characterized, 7, GameModeKind.Career, 1, 1, Settings, GameOptions.Defaults).Science);
+            Assert.Equal(0, Rewards.ForStage(DiscoveryState.Surveyed, 7, GameModeKind.Career, 1, 1, Settings, GameOptions.Defaults).Reputation);
         }
 
         [Fact]
         public void Science_mode_gets_science_only_and_sandbox_nothing()
         {
-            var science = Rewards.ForStage(DiscoveryState.Resolved, 7, GameModeKind.Science, 1, 1, Settings);
+            var science = Rewards.ForStage(DiscoveryState.Resolved, 7, GameModeKind.Science, 1, 1, Settings, GameOptions.Defaults);
             Assert.Equal(10.5, science.Science);
             Assert.Equal(0, science.Reputation);
 
-            var sandbox = Rewards.ForStage(DiscoveryState.Resolved, 7, GameModeKind.Sandbox, 1, 1, Settings);
+            var sandbox = Rewards.ForStage(DiscoveryState.Resolved, 7, GameModeKind.Sandbox, 1, 1, Settings, GameOptions.Defaults);
             Assert.Equal(0, sandbox.Science);
             Assert.Equal(0, sandbox.Reputation);
         }
@@ -182,7 +183,7 @@ namespace Skywatch.Core.Tests
         [InlineData(double.NaN)]
         public void Missing_science_value_uses_the_default(double? raw)
         {
-            var r = Rewards.ForStage(DiscoveryState.Resolved, raw, GameModeKind.Career, 1, 1, Settings);
+            var r = Rewards.ForStage(DiscoveryState.Resolved, raw, GameModeKind.Career, 1, 1, Settings, GameOptions.Defaults);
             Assert.Equal(1.5, r.Science);   // 15 × 1 × 10%
             Assert.Equal(3, r.Reputation);
         }
@@ -190,7 +191,7 @@ namespace Skywatch.Core.Tests
         [Fact]
         public void Difficulty_multipliers_scale_both_rewards()
         {
-            var r = Rewards.ForStage(DiscoveryState.Resolved, 7, GameModeKind.Career, 0.5, 2, Settings);
+            var r = Rewards.ForStage(DiscoveryState.Resolved, 7, GameModeKind.Career, 0.5, 2, Settings, GameOptions.Defaults);
             Assert.Equal(5.3, r.Science);   // 10.5 × 0.5 = 5.25, rounded to one decimal
             Assert.Equal(42, r.Reputation);
         }

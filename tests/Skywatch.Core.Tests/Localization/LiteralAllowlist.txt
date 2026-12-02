@@ -30,3 +30,8 @@ surroundings of
 shows a key: 
 shows an escape that was not read: 
 character U+{(int)c:X4} not in the fonts: {text}
+
+# Log text of the options (continuation lines of a log line)
+{entry.Refund} funds refunded.
+{cancelled.Count} activities cancelled
+, {refund} funds refunded.

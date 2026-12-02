@@ -3,6 +3,7 @@ using Skywatch.Building;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Levels;
 using Skywatch.Observatory;
+using Skywatch.PerSave;
 
 namespace Skywatch.Dev.SelfTests
 {
@@ -20,7 +21,8 @@ namespace Skywatch.Dev.SelfTests
         {
             var scenario = SkywatchScenario.Instance;
             var controller = BuildingController.Instance;
-            var expected = LevelPurchase.DisplayLevel(scenario.Mode, scenario.Observatory.Level, SettingsLoader.Current);
+            var expected = LevelPurchase.DisplayLevel(scenario.Mode, scenario.Observatory.Level, SettingsLoader.Current,
+                OptionsReader.Current());
             if (controller.Model == null) return SelfTestResult.Fail(Id, "no model");
             return controller.ModelLevel == expected
                 ? SelfTestResult.Pass(Id)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
 
@@ -104,8 +105,9 @@ namespace Skywatch.Core.Levels
             Math.Max(1, Math.Min(savedLevel, settings.LevelCount));
 
         /// <summary>The level shown: the saved one where there is discovery, otherwise the highest.</summary>
-        public static int DisplayLevel(GameModeKind mode, int savedLevel, SkywatchSettings settings) =>
-            DiscoveryDefaults.HidesBodies(mode) ? EffectiveLevel(savedLevel, settings) : settings.LevelCount;
+        public static int DisplayLevel(GameModeKind mode, int savedLevel, SkywatchSettings settings,
+            GameOptions options) =>
+            DiscoveryDefaults.HidesBodies(mode, options) ? EffectiveLevel(savedLevel, settings) : settings.LevelCount;
 
         /// <summary>The configured price of the next level for this mode, before the game's modifiers; 0 if none.</summary>
         public static double BasePrice(GameModeKind mode, int savedLevel, SkywatchSettings settings)
@@ -117,15 +119,31 @@ namespace Skywatch.Core.Levels
             return currency == PurchaseCurrency.Funds ? next.UpgradeFunds : next.UpgradeScience;
         }
 
+        /// <summary>
+        /// The amount handed to the game for the next level: <see cref="BasePrice"/> times the funds penalty (Career) and
+        /// the save's price option, rounded. The game then applies strategies to it by itself.
+        /// </summary>
+        public static double ChargeBase(GameModeKind mode, int savedLevel, SkywatchSettings settings, double fundsPenalty,
+            GameOptions options)
+        {
+            var configured = BasePrice(mode, savedLevel, settings);
+            switch (CurrencyOf(mode))
+            {
+                case PurchaseCurrency.Funds: return Prices.Funds(configured, fundsPenalty, options);
+                case PurchaseCurrency.Science: return Prices.Science(configured, options);
+                default: return 0;
+            }
+        }
+
         /// <param name="balance">Funds or science the player has, matching the mode.</param>
         /// <param name="finalPrice">What the game would actually take for the next level.</param>
         public static PurchaseDecision Decide(GameModeKind mode, int savedLevel, SkywatchSettings settings,
-            double balance, double finalPrice)
+            GameOptions options, double balance, double finalPrice)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             var currency = CurrencyOf(mode);
-            var level = DisplayLevel(mode, savedLevel, settings);
-            if (currency == PurchaseCurrency.None)
+            var level = DisplayLevel(mode, savedLevel, settings, options);
+            if (currency == PurchaseCurrency.None || !DiscoveryDefaults.HidesBodies(mode, options))
                 return new PurchaseDecision(PurchaseBlock.DiscoveryOff, level, 0, currency, 0, NoChanges);
             if (level >= settings.LevelCount)
                 return new PurchaseDecision(PurchaseBlock.HighestLevel, level, 0, currency, 0, NoChanges);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Sectors;
 using Skywatch.Core.Survey;
@@ -18,7 +19,7 @@ namespace Skywatch.Core.Tests
             var bodies = SkySectorTests.System();
             var hierarchy = new BodyHierarchy(bodies);
             var ledger = new DiscoveryLedger();
-            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, false, null);
+            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, GameOptions.Defaults, false, null);
             return (ledger, hierarchy, bodies);
         }
 
@@ -314,7 +315,7 @@ namespace Skywatch.Core.Tests
                 bodies.Add(new BodyDescriptor("Extra" + i, "Gael", false, false, radius: 1000, semiMajorAxis: 1e7 + i));
             var hierarchy = new BodyHierarchy(bodies);
             var ledger = new DiscoveryLedger();
-            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, false, null);
+            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, GameOptions.Defaults, false, null);
             ledger.TryAdvance("Gael", DiscoveryState.Surveyed);
             for (var i = 0; i < 7; i++) ledger.TryAdvance("Extra" + i, DiscoveryState.Resolved);
             var positions = SkySectorTests.Positions();

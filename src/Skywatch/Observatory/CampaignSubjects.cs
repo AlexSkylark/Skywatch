@@ -1,4 +1,6 @@
 using System;
+using Skywatch.Core.Options;
+using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
 
 namespace Skywatch.Observatory
@@ -49,6 +51,8 @@ namespace Skywatch.Observatory
                 subject.scienceCap = (float)cap;
             }
             subject.title = Title(body);
+            // The cap follows the rewards option, which can change between payments.
+            if (subject.scienceCap != (float)cap) subject.scienceCap = (float)cap;
 
             var pay = Rewards.Remaining(share, subject.scienceCap, subject.science);
             if (pay <= 0) return 0;
@@ -66,6 +70,29 @@ namespace Skywatch.Observatory
                 var body = BodyOf(subject);
                 if (body != null) subject.title = Title(body);
             }
+        }
+
+        /// <summary>
+        /// Writes the current cap into every campaign subject (the rewards option may have changed). Science already paid
+        /// is never taken back: a subject above its new cap simply pays nothing more.
+        /// </summary>
+        public static int RefreshCaps(SkywatchSettings settings, GameOptions options)
+        {
+            if (ResearchAndDevelopment.Instance == null || FlightGlobals.fetch == null) return 0;
+            var changed = 0;
+            foreach (var subject in ResearchAndDevelopment.GetSubjects())
+            {
+                if (!IsCampaignSubject(subject)) continue;
+                var body = BodyOf(subject);
+                if (body == null) continue;
+                var raw = body.scienceValues != null ? body.scienceValues.InSpaceHighDataValue : (double?)null;
+                var cap = (float)Rewards.CampaignCap(raw, settings, options);
+                if (!(cap > 0) || subject.scienceCap == cap) continue;
+                subject.scienceCap = cap;
+                subject.scientificValue = ResearchAndDevelopment.GetSubjectValue(subject.science, subject);
+                changed++;
+            }
+            return changed;
         }
 
         /// <summary>The body a campaign subject is about; null if it no longer exists.</summary>

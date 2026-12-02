@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Catalog;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Xunit;
 
 namespace Skywatch.Core.Tests
@@ -213,7 +214,7 @@ namespace Skywatch.Core.Tests
             };
             var ledger = new DiscoveryLedger();
             var hierarchy = new BodyHierarchy(bodies);
-            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, false, null);
+            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, GameOptions.Defaults, false, null);
 
             var entries = ObservatoryCatalog.Build(ledger, hierarchy, bodies);
 
@@ -236,7 +237,7 @@ namespace Skywatch.Core.Tests
             };
             var ledger = new DiscoveryLedger();
             var hierarchy = new BodyHierarchy(bodies);
-            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Kerbin", GameModeKind.Career, false, null);
+            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Kerbin", GameModeKind.Career, GameOptions.Defaults, false, null);
 
             Assert.Equal(new[] { "Sun", "Kerbin", "Mun" }, Names(ObservatoryCatalog.Build(ledger, hierarchy, bodies)));
         }

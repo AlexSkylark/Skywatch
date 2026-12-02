@@ -48,6 +48,8 @@ namespace Skywatch.Dev.SelfTests
             new LocalizationKeysPresentTest(),
             new CampaignSubjectsVisibleTest(),
             new OffersReferenceKnownBodiesTest(),
+            new OptionsNodePresentTest(),
+            new OptionsLockedTest(),
             ArchiveTest,
         };
 

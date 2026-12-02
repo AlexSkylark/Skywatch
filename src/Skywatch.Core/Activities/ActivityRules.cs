@@ -1,5 +1,6 @@
 using System;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
 
@@ -33,6 +34,7 @@ namespace Skywatch.Core.Activities
         public BodyAction Action { get; set; }
         public string BodyName { get; set; }
         public GameModeKind Mode { get; set; }
+        public GameOptions Options { get; set; } = GameOptions.Defaults;
         public bool ObservatoryAvailable { get; set; } = true;
         public bool IsHomeWorld { get; set; }
         public bool IsStar { get; set; }
@@ -48,6 +50,9 @@ namespace Skywatch.Core.Activities
 
         public double Reach { get; set; }
         public double Funds { get; set; }
+
+        /// <summary>The game's funds penalty (FundsLossMultiplier); 1 when unknown.</summary>
+        public double FundsPenalty { get; set; } = 1;
     }
 
     public readonly struct ActionCheck
@@ -90,10 +95,13 @@ namespace Skywatch.Core.Activities
             return null;
         }
 
-        public static double Cost(BodyAction action, GameModeKind mode, SkywatchSettings settings)
+        /// <summary>The configured cost times the funds penalty and the save's price option; free outside Career.</summary>
+        public static double Cost(BodyAction action, GameModeKind mode, SkywatchSettings settings, double fundsPenalty,
+            GameOptions options)
         {
             if (mode != GameModeKind.Career) return 0;
-            return action == BodyAction.Observe ? settings.ObserveCost : settings.StudyCost;
+            return Prices.Funds(action == BodyAction.Observe ? settings.ObserveCost : settings.StudyCost, fundsPenalty,
+                options);
         }
 
         public static ActionCheck Check(DiscoveryLedger ledger, BodyHierarchy hierarchy, ActionRequest request,
@@ -104,7 +112,7 @@ namespace Skywatch.Core.Activities
             if (request == null) throw new ArgumentNullException(nameof(request));
             if (settings == null) throw new ArgumentNullException(nameof(settings));
 
-            if (!DiscoveryDefaults.HidesBodies(request.Mode)) return new ActionCheck(ActionBlock.DiscoveryOff);
+            if (!DiscoveryDefaults.HidesBodies(request.Mode, request.Options)) return new ActionCheck(ActionBlock.DiscoveryOff);
             if (!request.ObservatoryAvailable) return new ActionCheck(ActionBlock.Unavailable);
 
             var source = SourceStage(request.Action);
@@ -134,7 +142,7 @@ namespace Skywatch.Core.Activities
                 margin = m;
             }
 
-            var cost = Cost(request.Action, request.Mode, settings);
+            var cost = Cost(request.Action, request.Mode, settings, request.FundsPenalty, request.Options);
             if (cost > 0 && request.Funds < cost) return new ActionCheck(ActionBlock.NotEnoughFunds, margin: margin);
             return new ActionCheck(ActionBlock.None, margin: margin);
         }

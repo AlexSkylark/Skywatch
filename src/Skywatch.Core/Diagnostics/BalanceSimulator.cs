@@ -193,7 +193,8 @@ namespace Skywatch.Core.Diagnostics
                 _run = run;
                 _hierarchy = new BodyHierarchy(sky.Bodies);
                 _system = new HomeSystem(_hierarchy, sky.Bodies);
-                DiscoverySetup.Initialize(_ledger, _hierarchy, sky.Bodies, sky.HomeWorld, GameModeKind.Career, false, null);
+                DiscoverySetup.Initialize(_ledger, _hierarchy, sky.Bodies, sky.HomeWorld, GameModeKind.Career,
+                    Options.GameOptions.Defaults, false, null);
                 // What the lower levels open has been found already.
                 foreach (var body in measured)
                 {

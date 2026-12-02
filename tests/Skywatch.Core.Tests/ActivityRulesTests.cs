@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Skywatch.Core.Activities;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
@@ -260,16 +261,16 @@ namespace Skywatch.Core.Tests
         [Fact]
         public void Costs_are_paid_in_career_only()
         {
-            Assert.Equal(1000, ActivityRules.Cost(BodyAction.Observe, GameModeKind.Career, Settings));
-            Assert.Equal(2000, ActivityRules.Cost(BodyAction.Study, GameModeKind.Career, Settings));
-            Assert.Equal(0, ActivityRules.Cost(BodyAction.Study, GameModeKind.Science, Settings));
+            Assert.Equal(1000, ActivityRules.Cost(BodyAction.Observe, GameModeKind.Career, Settings, 1, GameOptions.Defaults));
+            Assert.Equal(2000, ActivityRules.Cost(BodyAction.Study, GameModeKind.Career, Settings, 1, GameOptions.Defaults));
+            Assert.Equal(0, ActivityRules.Cost(BodyAction.Study, GameModeKind.Science, Settings, 1, GameOptions.Defaults));
         }
 
         [Fact]
         public void Observe_and_study_pay_their_shares_without_reputation()
         {
-            var surveyed = Rewards.ForStage(DiscoveryState.Surveyed, 2, GameModeKind.Career, 1, 1, Settings);
-            var characterized = Rewards.ForStage(DiscoveryState.Characterized, 2, GameModeKind.Science, 0.5, 1, Settings);
+            var surveyed = Rewards.ForStage(DiscoveryState.Surveyed, 2, GameModeKind.Career, 1, 1, Settings, GameOptions.Defaults);
+            var characterized = Rewards.ForStage(DiscoveryState.Characterized, 2, GameModeKind.Science, 0.5, 1, Settings, GameOptions.Defaults);
 
             Assert.Equal(9, surveyed.Science);
             Assert.Equal(0, surveyed.Reputation);
@@ -300,12 +301,12 @@ namespace Skywatch.Core.Tests
         /// <summary>Credits the three stages in order, as the game keeps the subject (single precision).</summary>
         private static float Fill(double? raw, double multiplier, out double paid)
         {
-            var cap = (float)Rewards.CampaignCap(raw, Settings);
+            var cap = (float)Rewards.CampaignCap(raw, Settings, GameOptions.Defaults);
             float earned = 0;
             paid = 0;
             foreach (var stage in new[] { DiscoveryState.Resolved, DiscoveryState.Surveyed, DiscoveryState.Characterized })
             {
-                var share = Rewards.CampaignShare(stage, raw, GameModeKind.Career, Settings);
+                var share = Rewards.CampaignShare(stage, raw, GameModeKind.Career, Settings, GameOptions.Defaults);
                 var pay = Rewards.Remaining(share, cap, earned);
                 earned += (float)pay;
                 paid += Rewards.Credited(pay, multiplier);
@@ -323,23 +324,23 @@ namespace Skywatch.Core.Tests
         [InlineData(null)]
         public void The_three_shares_fill_the_campaign_exactly(double? raw)
         {
-            var cap = Rewards.CampaignCap(raw, Settings);
+            var cap = Rewards.CampaignCap(raw, Settings, GameOptions.Defaults);
 
             var earned = Fill(raw, 1, out _);
 
             Assert.Equal(cap, earned, 3);
             Assert.Equal(0, Rewards.Remaining(
-                Rewards.CampaignShare(DiscoveryState.Resolved, raw, GameModeKind.Career, Settings), (float)cap, earned));
+                Rewards.CampaignShare(DiscoveryState.Resolved, raw, GameModeKind.Career, Settings, GameOptions.Defaults), (float)cap, earned));
         }
 
         [Fact]
         public void The_campaign_is_ten_thirty_and_sixty_percent_before_the_multiplier()
         {
-            Assert.Equal(30, Rewards.CampaignCap(2, Settings));
-            Assert.Equal(3, Rewards.CampaignShare(DiscoveryState.Resolved, 2, GameModeKind.Career, Settings), 10);
-            Assert.Equal(9, Rewards.CampaignShare(DiscoveryState.Surveyed, 2, GameModeKind.Science, Settings), 10);
-            Assert.Equal(18, Rewards.CampaignShare(DiscoveryState.Characterized, 2, GameModeKind.Career, Settings), 10);
-            Assert.Equal(0, Rewards.CampaignShare(DiscoveryState.Surveyed, 2, GameModeKind.Sandbox, Settings));
+            Assert.Equal(30, Rewards.CampaignCap(2, Settings, GameOptions.Defaults));
+            Assert.Equal(3, Rewards.CampaignShare(DiscoveryState.Resolved, 2, GameModeKind.Career, Settings, GameOptions.Defaults), 10);
+            Assert.Equal(9, Rewards.CampaignShare(DiscoveryState.Surveyed, 2, GameModeKind.Science, Settings, GameOptions.Defaults), 10);
+            Assert.Equal(18, Rewards.CampaignShare(DiscoveryState.Characterized, 2, GameModeKind.Career, Settings, GameOptions.Defaults), 10);
+            Assert.Equal(0, Rewards.CampaignShare(DiscoveryState.Surveyed, 2, GameModeKind.Sandbox, Settings, GameOptions.Defaults));
 
             Fill(2, 0.5, out var paid);
             Assert.Equal(15, paid, 10); // 1.5 + 4.5 + 9
@@ -350,8 +351,8 @@ namespace Skywatch.Core.Tests
         {
             foreach (var stage in new[] { DiscoveryState.Resolved, DiscoveryState.Surveyed, DiscoveryState.Characterized })
             {
-                var share = Rewards.CampaignShare(stage, 2.5, GameModeKind.Career, Settings);
-                Assert.Equal(Rewards.ForStage(stage, 2.5, GameModeKind.Career, 0.9, 1, Settings).Science,
+                var share = Rewards.CampaignShare(stage, 2.5, GameModeKind.Career, Settings, GameOptions.Defaults);
+                Assert.Equal(Rewards.ForStage(stage, 2.5, GameModeKind.Career, 0.9, 1, Settings, GameOptions.Defaults).Science,
                     Rewards.Credited(share, 0.9));
             }
         }
@@ -363,7 +364,7 @@ namespace Skywatch.Core.Tests
         [InlineData(DiscoveryState.Characterized, 30.0)]
         public void The_ceiling_follows_the_stages_reached(DiscoveryState reached, double expected)
         {
-            Assert.Equal(expected, Rewards.CampaignCeiling(reached, 2, Settings), 10);
+            Assert.Equal(expected, Rewards.CampaignCeiling(reached, 2, Settings, GameOptions.Defaults), 10);
         }
 
         [Fact]

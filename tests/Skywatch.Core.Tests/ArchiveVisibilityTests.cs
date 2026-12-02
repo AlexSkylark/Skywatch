@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Catalog;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Xunit;
 
 namespace Skywatch.Core.Tests
@@ -38,7 +39,7 @@ namespace Skywatch.Core.Tests
 
         private static ArchiveView Evaluate(DiscoveryLedger ledger, IList<ArchiveRow> rows, IList<string> subjects,
             GameModeKind mode = GameModeKind.Career) =>
-            ArchiveVisibility.Evaluate(rows, subjects, ledger, Hierarchy, mode);
+            ArchiveVisibility.Evaluate(rows, subjects, ledger, Hierarchy, mode, GameOptions.Defaults);
 
         private static string[] Listed(IList<ArchiveRow> rows, ArchiveView view) =>
             rows.Where((r, i) => view.RowListed[i]).Select(r => r.BodyName).ToArray();
@@ -64,7 +65,7 @@ namespace Skywatch.Core.Tests
         public void Modes_with_discovery_hide_unknown_bodies(GameModeKind mode)
         {
             var view = ArchiveVisibility.Evaluate(Rows("Ciro"), new[] { "Gael" }, Ledger(DiscoveryState.Unknown),
-                Hierarchy, mode);
+                Hierarchy, mode, GameOptions.Defaults);
 
             Assert.False(view.RowListed[0]);
             Assert.False(view.SubjectShown[0]);
@@ -80,7 +81,7 @@ namespace Skywatch.Core.Tests
             var ledger = Ledger(DiscoveryState.Characterized);
             ledger.ForceSet("Gael", state);
 
-            var body = ArchiveVisibility.Judge("Gael", ledger, Hierarchy, GameModeKind.Career);
+            var body = ArchiveVisibility.Judge("Gael", ledger, Hierarchy, GameModeKind.Career, GameOptions.Defaults);
 
             Assert.Equal(listed, body.Listed);
             if (listed) Assert.Equal(realIcon, body.RealIcon);
@@ -138,7 +139,7 @@ namespace Skywatch.Core.Tests
         public void The_star_and_a_home_world_that_is_a_moon_are_listed_in_a_new_game()
         {
             var ledger = new DiscoveryLedger();
-            DiscoverySetup.Initialize(ledger, Hierarchy, System_, "Rhode", GameModeKind.Career, overwrite: false,
+            DiscoverySetup.Initialize(ledger, Hierarchy, System_, "Rhode", GameModeKind.Career, GameOptions.Defaults, overwrite: false,
                 bodiesWithVessels: new string[0]);
             var rows = Rows(Names);
 

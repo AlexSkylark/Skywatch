@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Survey;
+using Skywatch.PerSave;
 using Skywatch.Visibility;
 using Observatory_ = Skywatch.Observatory;
 
@@ -38,6 +40,7 @@ namespace Skywatch
         private ContractFiltering.ContractFilterController _contracts;
         private Observatory_.ObservatoryWindow _observatory;
         private Observatory_.ActivityController _activities;
+        private OptionsController _options;
 #if DEBUG
         private Dev.SelfTests.SelfTestRunner _selfTests;
 #endif
@@ -58,6 +61,7 @@ namespace Skywatch
             _visibility = gameObject.AddComponent<VisibilityController>();
             _observatory = gameObject.AddComponent<Observatory_.ObservatoryWindow>();
             _activities = gameObject.AddComponent<Observatory_.ActivityController>();
+            _options = gameObject.AddComponent<OptionsController>();
             // Before the contract system loads, one frame after the scenarios, to hear its loaded event.
             _contracts = gameObject.AddComponent<ContractFiltering.ContractFilterController>();
 #if DEBUG
@@ -88,7 +92,8 @@ namespace Skywatch
 
                 var descriptors = BuildHierarchy();
                 // Vessel objects do not exist yet at OnLoad: the save's protovessels are the complete list.
-                var result = DiscoverySetup.Initialize(Ledger, Hierarchy, descriptors, HomeName(), Mode,
+                var options = OptionsReader.Current();
+                var result = DiscoverySetup.Initialize(Ledger, Hierarchy, descriptors, HomeName(), Mode, options,
                     overwrite: false, bodiesWithVessels: VesselBodies.FromProtoVessels());
                 LogSetup(result);
                 LedgerReady = true;
@@ -105,6 +110,10 @@ namespace Skywatch
                     Log.Warn("Save data: " + warning);
                 Log.Debug($"Observatory: level {Observatory.Level}, {Observatory.Activities.Count} activities, " +
                           $"{Observatory.Log.Count} reports.");
+
+                // A save with discovery off can still hold running activities (edited by hand, or written by a tool).
+                CancelledByOptions = DiscoveryOff.CancelRunning(Observatory, Mode, options);
+                LogOptions(options, result, CancelledByOptions);
             }
             catch (Exception e)
             {
@@ -133,6 +142,23 @@ namespace Skywatch
             }
         }
 
+        /// <summary>
+        /// Activities the save's options cancelled when it loaded; the activity controller gives back what they cost and
+        /// removes their alarms, once the funds and the alarm clock exist. Empty for a normal save.
+        /// </summary>
+        internal IList<CancelledActivity> CancelledByOptions { get; set; } = new List<CancelledActivity>();
+
+        /// <summary>One line per load: the options, and what they raised or cancelled in an edited save.</summary>
+        private void LogOptions(GameOptions options, SetupResult setup, IList<CancelledActivity> cancelled)
+        {
+            Log.Debug($"Options: {options} ({Mode}).");
+            if (setup.OptionRaises.Count == 0 && cancelled.Count == 0) return;
+            double refund = 0;
+            foreach (var c in cancelled) refund += c.Refund;
+            Log.Info($"Options ({options}) changed this save on load: {setup.OptionRaises.Count} bodies raised, " +
+                     $"{cancelled.Count} activities cancelled" + (refund > 0 ? $", {refund} funds refunded." : "."));
+        }
+
         private void WriteUntouched(ConfigNode node)
         {
             if (_untouched == null) return;
@@ -152,6 +178,7 @@ namespace Skywatch
             if (_visibility != null) Destroy(_visibility);
             if (_observatory != null) Destroy(_observatory);
             if (_activities != null) Destroy(_activities);
+            if (_options != null) Destroy(_options);
             if (_contracts != null) Destroy(_contracts);
 #if DEBUG
             if (_selfTests != null) Destroy(_selfTests);
@@ -168,7 +195,7 @@ namespace Skywatch
         {
             var descriptors = BuildHierarchy();
             var result = DiscoverySetup.Initialize(Ledger, Hierarchy, descriptors, HomeName(), Mode,
-                overwrite: true, bodiesWithVessels: VesselBodies.Current());
+                OptionsReader.Current(), overwrite: true, bodiesWithVessels: VesselBodies.Current());
             LogSetup(result);
             return result.Defaults.Count;
         }
@@ -196,7 +223,8 @@ namespace Skywatch
             if (!changed) return;
 
             var descriptors = BuildHierarchy();
-            var defaults = DiscoverySetup.ApplyDefaults(Ledger, descriptors, HomeName(), Mode, overwrite: false);
+            var defaults = DiscoverySetup.ApplyDefaults(Ledger, descriptors, HomeName(), Mode, OptionsReader.Current(),
+                overwrite: false);
             Log.Info($"Body set changed after load: hierarchy rebuilt, {defaults.Count} bodies registered.");
             foreach (var change in defaults)
                 Log.Debug(change.ToString());
@@ -283,8 +311,16 @@ namespace Skywatch
                 isRoot: isRoot,
                 radius: body.Radius,
                 semiMajorAxis: orbit != null ? orbit.semiMajorAxis : 0,
-                isStar: IsStar(body));
+                isStar: IsStar(body),
+                isPoint: IsPoint(body));
         }
+
+        /// <summary>
+        /// A point the system does not draw: a planet pack's barycenter. Its scaled body is inactive and it has no
+        /// surface (Kopernicus turns a body into a barycenter by switching the scaled body off and removing the PQS).
+        /// </summary>
+        private static bool IsPoint(CelestialBody body) =>
+            !IsStar(body) && (body.scaledBody == null || !body.scaledBody.activeSelf) && body.pqsController == null;
 
         /// <summary>
         /// The game's star flag, or a star shader on the scaled body: Kopernicus treats a body with a

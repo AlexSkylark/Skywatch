@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
@@ -81,7 +82,7 @@ namespace Skywatch.Core.Tests
         {
             var hierarchy = new BodyHierarchy(bodies);
             var ledger = new DiscoveryLedger();
-            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, false, null);
+            DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, GameOptions.Defaults, false, null);
             return (ledger, hierarchy, new HomeSystem(hierarchy, bodies));
         }
 

@@ -5,10 +5,12 @@ using Skywatch.Core.Activities;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Filtering;
 using Skywatch.Core.Observation;
+using Skywatch.Core.Options;
 using Skywatch.Core.Sectors;
 using Skywatch.Core.Survey;
 using Skywatch.Visibility;
 using UnityEngine;
+using Skywatch.PerSave;
 
 namespace Skywatch.Observatory
 {
@@ -49,10 +51,31 @@ namespace Skywatch.Observatory
                 // The vessel rule runs while loading, before the activities are read.
                 StopMovedTargets(scenario);
                 CampaignSubjects.RestoreTitles();
+                SettleCancelled(scenario);
+                CampaignSubjects.RefreshCaps(SettingsLoader.Current, OptionsReader.Current());
             }
             catch (Exception e)
             {
                 Log.Exception(e, "ActivityController.Start");
+            }
+        }
+
+        /// <summary>
+        /// Activities the save's options cancelled while loading: their alarms are removed and what they cost is given
+        /// back. Done here because the funds and the alarm clock exist only after the scenarios have loaded.
+        /// </summary>
+        private static void SettleCancelled(SkywatchScenario scenario)
+        {
+            var cancelled = scenario.CancelledByOptions;
+            if (cancelled == null || cancelled.Count == 0) return;
+            scenario.CancelledByOptions = null;
+            foreach (var entry in cancelled)
+            {
+                DeleteAlarm(entry.Activity);
+                if (entry.Refund > 0 && Funding.Instance != null)
+                    Funding.Instance.AddFunds(entry.Refund, TransactionReasons.Progression);
+                Log.Debug($"{Label(entry.Activity)} {entry.Activity.Number} cancelled by the save's options, " +
+                          $"{entry.Refund} funds refunded.");
             }
         }
 
@@ -115,7 +138,8 @@ namespace Skywatch.Observatory
         public static double SurveyCost(SkywatchScenario scenario)
         {
             if (scenario == null) return 0;
-            return SurveyStartRules.Cost(scenario.Mode, scenario.Observatory.Level, SettingsLoader.Current);
+            return SurveyStartRules.Cost(scenario.Mode, scenario.Observatory.Level, SettingsLoader.Current,
+                OptionsReader.FundsPenalty(), OptionsReader.Current());
         }
 
         public static double SurveyDurationSeconds(SkywatchScenario scenario)
@@ -143,6 +167,7 @@ namespace Skywatch.Observatory
             var block = SurveyStartRules.Check(new SurveyRequest
             {
                 Mode = scenario.Mode,
+                Options = OptionsReader.Current(),
                 ObservatoryAvailable = HomeOrbitRadius(scenario) > 0,
                 IsSector = sector,
                 HasSectors = KscObservatory.Current().Capability.Supports(ObservationTypes.SectorSurvey),
@@ -174,6 +199,8 @@ namespace Skywatch.Observatory
                 Action = action,
                 BodyName = bodyName,
                 Mode = scenario.Mode,
+                Options = OptionsReader.Current(),
+                FundsPenalty = OptionsReader.FundsPenalty(),
                 ObservatoryAvailable = sky.HomeOrbitRadius > 0,
                 IsHomeWorld = sky.Home != null && sky.Home.bodyName == bodyName,
                 IsStar = sky.IsStar(bodyName),
@@ -190,7 +217,8 @@ namespace Skywatch.Observatory
         }
 
         public static double Cost(SkywatchScenario scenario, BodyAction action) =>
-            ActivityRules.Cost(action, scenario.Mode, SettingsLoader.Current);
+            ActivityRules.Cost(action, scenario.Mode, SettingsLoader.Current, OptionsReader.FundsPenalty(),
+                OptionsReader.Current());
 
         /// <summary>How long the action would take, started now with this margin.</summary>
         public static double DurationSeconds(Sky sky, string bodyName, BodyAction action, double? margin)
@@ -252,6 +280,7 @@ namespace Skywatch.Observatory
                 Planetarium.GetUniversalTime(), SettingsLoader.Current.SurveyBaseDays, KSPUtil.dateTimeFormatter.Day);
             if (activity == null) return;
             Charge(cost);
+            activity.Cost = cost;
             activity.AlarmId = CreateAlarm(activity);
             RefreshWindow();
             Log.Info($"Survey {activity.Number} started: {what}, ends {KSPUtil.PrintDate(activity.EndUT, true)}" +
@@ -276,6 +305,7 @@ namespace Skywatch.Observatory
                     DurationSeconds(sky, bodyName, action, check.Margin), sky.Magnitude(bodyName, now), check.Margin);
                 if (activity == null) return;
                 Charge(cost);
+                activity.Cost = cost;
                 activity.AlarmId = CreateAlarm(activity);
                 RefreshWindow();
                 Log.Info($"{Label(activity)} {activity.Number} started: {bodyName}, ends {KSPUtil.PrintDate(activity.EndUT, true)}" +
@@ -408,7 +438,7 @@ namespace Skywatch.Observatory
 
             var report = ActivityReport.ForBody(activity, sky.IsStar(activity.TargetBody), parent,
                 parent != null && sky.IsStar(parent), science, profile,
-                ContractFilterRule.ShowsStudyLine(scenario.Mode, SettingsLoader.Current.FilterContracts), companions);
+                ContractFilterRule.ShowsStudyLine(scenario.Mode, OptionsReader.Current()), companions);
             scenario.Observatory.AddReport(report);
             Log.Info($"{Label(activity)} {activity.Number} complete: {activity.TargetBody} is {stage}, {science} science.");
             Announce(report);
@@ -586,8 +616,9 @@ namespace Skywatch.Observatory
         {
             var settings = SettingsLoader.Current;
             var raw = ScienceValue(body);
-            return CampaignSubjects.Pay(body, Rewards.CampaignShare(stage, raw, scenario.Mode, settings),
-                Rewards.CampaignCap(raw, settings), ScienceMultiplier());
+            var options = OptionsReader.Current();
+            return CampaignSubjects.Pay(body, Rewards.CampaignShare(stage, raw, scenario.Mode, settings, options),
+                Rewards.CampaignCap(raw, settings, options), ScienceMultiplier());
         }
 
         /// <summary>The survey's rewards for one body: the Resolved science and the announcement's reputation.</summary>
@@ -600,7 +631,8 @@ namespace Skywatch.Observatory
             }
             var career = Career();
             var reward = Rewards.ForStage(DiscoveryState.Resolved, ScienceValue(body), scenario.Mode,
-                ScienceMultiplier(), career != null ? career.RepGainMultiplier : 1, SettingsLoader.Current);
+                ScienceMultiplier(), career != null ? career.RepGainMultiplier : 1, SettingsLoader.Current,
+                OptionsReader.Current());
 
             var science = PayScience(scenario, body, DiscoveryState.Resolved);
             double reputation = 0;

@@ -72,6 +72,12 @@ namespace Skywatch.Core.Survey
         /// <summary>Id of the stock alarm created for the end; 0 if none.</summary>
         public uint AlarmId { get; set; }
 
+        /// <summary>
+        /// Funds charged when it started, kept to refund them if a rule cancels the activity; 0 when it was free or
+        /// started before the cost was recorded.
+        /// </summary>
+        public double Cost { get; set; }
+
         public bool Uses(string instrumentId)
         {
             foreach (var i in Instruments)
@@ -92,6 +98,7 @@ namespace Skywatch.Core.Survey
                 Margin = Margin,
                 AlarmId = AlarmId,
                 FailedAttempts = FailedAttempts,
+                Cost = Cost,
             };
     }
 
@@ -388,6 +395,7 @@ namespace Skywatch.Core.Survey
                     .Add("seed", a.Seed.ToString(CultureInfo.InvariantCulture))
                     .Add("failedAttempts", a.FailedAttempts.ToString(CultureInfo.InvariantCulture))
                     .Add("alarmId", a.AlarmId.ToString(CultureInfo.InvariantCulture));
+                if (a.Cost > 0) an.Add("cost", D(a.Cost));
                 if (a.TargetBody != null)
                 {
                     an.Add("target", a.TargetBody)
@@ -583,6 +591,7 @@ namespace Skywatch.Core.Survey
                 activity.FailedAttempts = Math.Max(0, failed);
             if (uint.TryParse(an.Get("alarmId"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var alarm))
                 activity.AlarmId = alarm;
+            if (TryD(an.Get("cost"), out var cost) && cost > 0) activity.Cost = cost;
             if (ActivityKinds.TryGetAction(activity.Kind, out _))
             {
                 var target = an.Get("target");

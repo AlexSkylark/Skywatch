@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Xunit;
 
 namespace Skywatch.Core.Tests
@@ -31,7 +32,7 @@ namespace Skywatch.Core.Tests
             GameModeKind mode, bool overwrite = false, IEnumerable<string> vessels = null)
         {
             var hierarchy = new BodyHierarchy(bodies);
-            return DiscoverySetup.Initialize(ledger, hierarchy, bodies, home, mode, overwrite, vessels);
+            return DiscoverySetup.Initialize(ledger, hierarchy, bodies, home, mode, GameOptions.Defaults, overwrite, vessels);
         }
 
         [Fact]
@@ -41,7 +42,7 @@ namespace Skywatch.Core.Tests
             var hierarchy = new BodyHierarchy(bodies);
             var ledger = new DiscoveryLedger();
 
-            var result = DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, false, null);
+            var result = DiscoverySetup.Initialize(ledger, hierarchy, bodies, "Rhode", GameModeKind.Career, GameOptions.Defaults, false, null);
 
             Assert.Equal(DiscoveryState.Characterized, DiscoveryVisibility.VisibleState(ledger, hierarchy, "Rhode"));
             Assert.Equal(DiscoveryState.Characterized, ledger.Get("Gael"));

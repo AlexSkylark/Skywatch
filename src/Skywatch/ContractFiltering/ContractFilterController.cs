@@ -6,6 +6,7 @@ using Skywatch.Core.Discovery;
 using Skywatch.Core.Filtering;
 using Skywatch.Observatory;
 using UnityEngine;
+using Skywatch.PerSave;
 
 namespace Skywatch.ContractFiltering
 {
@@ -62,6 +63,12 @@ namespace Skywatch.ContractFiltering
             if (Instance == this) Instance = null;
         }
 
+        /// <summary>
+        /// Checks every offer again on the next frame (the filter option was turned on, or the options changed). Offers
+        /// removed earlier do not come back when it is turned off, and accepted contracts are never touched.
+        /// </summary>
+        public void RequestSweep() => _sweepQueued = true;
+
         private void OnContractsLoaded() => _sweepQueued = true;
 
         // Fires before the game adds the contract to its list: it can only be removed later.
@@ -89,7 +96,7 @@ namespace Skywatch.ContractFiltering
         {
             scenario = SkywatchScenario.Instance;
             return scenario != null && scenario.LedgerReady && FlightGlobals.fetch != null &&
-                   ContractFilterRule.IsActive(scenario.Mode, SettingsLoader.Current.FilterContracts);
+                   ContractFilterRule.IsActive(scenario.Mode, OptionsReader.Current());
         }
 
         /// <summary>
@@ -122,7 +129,7 @@ namespace Skywatch.ContractFiltering
             try
             {
                 var decision = ContractFilterRule.Decide(ContractReader.Read(contract, stage), scenario.Ledger,
-                    scenario.Hierarchy, bodies, scenario.Mode, SettingsLoader.Current.FilterContracts);
+                    scenario.Hierarchy, bodies, scenario.Mode, OptionsReader.Current());
                 if (decision.UnknownBodies.Count > 0 && WarnedUnknown.Add(contract.GetType().FullName))
                     Log.Warn($"Contracts: {contract.GetType().Name} refers to unknown bodies, ignored: " +
                              string.Join(", ", new List<string>(decision.UnknownBodies).ToArray()));

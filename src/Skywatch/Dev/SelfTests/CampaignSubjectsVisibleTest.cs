@@ -1,9 +1,12 @@
 #if DEBUG
+using System;
 using System.Collections.Generic;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Survey;
 using Skywatch.Observatory;
+using Skywatch.PerSave;
 
 namespace Skywatch.Dev.SelfTests
 {
@@ -39,9 +42,13 @@ namespace Skywatch.Dev.SelfTests
                     continue;
                 }
                 var raw = body.scienceValues != null ? body.scienceValues.InSpaceHighDataValue : (double?)null;
-                var ceiling = Rewards.CampaignCeiling(scenario.Ledger.Get(body.bodyName), raw, SettingsLoader.Current);
-                if (subject.science > ceiling + Tolerance || subject.science > subject.scienceCap + Tolerance)
-                    offenders.Add($"{subject.id} ({subject.science} of {subject.scienceCap}, stages allow {ceiling})");
+                // The rewards option can be lowered after science was paid: what a subject holds is then judged against the
+                // largest option, and it may stand above its current cap, which only has to be the one the option gives.
+                var largest = new GameOptions(true, false, true, GameOptions.MaxFactor, 1);
+                var ceiling = Rewards.CampaignCeiling(scenario.Ledger.Get(body.bodyName), raw, SettingsLoader.Current, largest);
+                var cap = Rewards.CampaignCap(raw, SettingsLoader.Current, OptionsReader.Current());
+                if (subject.science > ceiling + Tolerance || Math.Abs(subject.scienceCap - cap) > Tolerance)
+                    offenders.Add($"{subject.id} ({subject.science} of {subject.scienceCap}, stages allow {ceiling}, cap should be {cap})");
             }
             return count == 0 ? null : SelfTestResult.FailIfAny(Id, "unexpected campaigns", offenders);
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 
 namespace Skywatch.Core.Filtering
 {
@@ -49,21 +50,23 @@ namespace Skywatch.Core.Filtering
 
     /// <summary>
     /// Which contract offers to remove: those that reference a body whose visible state is below what the contract
-    /// needs. Only modes with discovery, only with the setting on, never a contract that is no longer an offer.
+    /// needs. Only modes with discovery, only with the save's option on, never a contract that is no longer an offer.
     /// </summary>
     public static class ContractFilterRule
     {
-        public static bool IsActive(GameModeKind mode, bool enabled) => enabled && DiscoveryDefaults.HidesBodies(mode);
+        public static bool IsActive(GameModeKind mode, GameOptions options) =>
+            (options ?? GameOptions.Defaults).FilterContracts && DiscoveryDefaults.HidesBodies(mode, options);
 
         /// <summary>Whether a Study report ends by saying that missions to the body can now be planned.</summary>
-        public static bool ShowsStudyLine(GameModeKind mode, bool enabled) => enabled && mode == GameModeKind.Career;
+        public static bool ShowsStudyLine(GameModeKind mode, GameOptions options) =>
+            mode == GameModeKind.Career && IsActive(mode, options);
 
         /// <param name="bodies">Every body of the game, in body order.</param>
         public static FilterDecision Decide(ContractFacts facts, DiscoveryLedger ledger, BodyHierarchy hierarchy,
-            IList<FilterBody> bodies, GameModeKind mode, bool enabled)
+            IList<FilterBody> bodies, GameModeKind mode, GameOptions options)
         {
             if (facts == null) throw new ArgumentNullException(nameof(facts));
-            if (!IsActive(mode, enabled)) return new FilterDecision(false, null, null);
+            if (!IsActive(mode, options)) return new FilterDecision(false, null, null);
 
             var unknown = new List<string>();
             var hidden = FindHidden(facts, ledger, hierarchy, bodies, unknown);

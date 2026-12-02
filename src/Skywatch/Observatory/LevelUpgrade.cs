@@ -2,6 +2,7 @@ using System;
 using Skywatch.Core.Levels;
 using Skywatch.Core.Survey;
 using UnityEngine;
+using Skywatch.PerSave;
 
 namespace Skywatch.Observatory
 {
@@ -27,18 +28,12 @@ namespace Skywatch.Observatory
             var mode = scenario.Mode;
             var level = scenario.Observatory.Level;
             var settings = SettingsLoader.Current;
+            var options = OptionsReader.Current();
             var currency = LevelPurchase.CurrencyOf(mode);
-            var price = ModifiedPrice(currency, ChargeBase(currency, LevelPurchase.BasePrice(mode, level, settings)));
-            return LevelPurchase.Decide(mode, level, settings, Balance(currency), price);
-        }
-
-        /// <summary>The amount handed to the game, which then applies strategies by itself: difficulty included.</summary>
-        private static double ChargeBase(PurchaseCurrency currency, double configured)
-        {
-            // The difficulty setting is about losing funds; stock prices nothing of this kind in science.
-            return currency == PurchaseCurrency.Funds
-                ? configured * HighLogic.CurrentGame.Parameters.Career.FundsLossMultiplier
-                : configured;
+            // The amount handed to the game, which then applies strategies by itself. The funds penalty is the
+            // difficulty setting about losing funds; stock prices nothing of this kind in science.
+            var charge = LevelPurchase.ChargeBase(mode, level, settings, OptionsReader.FundsPenalty(), options);
+            return LevelPurchase.Decide(mode, level, settings, options, Balance(currency), ModifiedPrice(currency, charge));
         }
 
         /// <summary>What the game will actually take for <paramref name="amount"/> (strategies applied).</summary>
@@ -138,8 +133,8 @@ namespace Skywatch.Observatory
         {
             var scenario = SkywatchScenario.Instance;
             var settings = SettingsLoader.Current;
-            var amount = ChargeBase(decision.Currency,
-                LevelPurchase.BasePrice(scenario.Mode, scenario.Observatory.Level, settings));
+            var amount = LevelPurchase.ChargeBase(scenario.Mode, scenario.Observatory.Level, settings,
+                OptionsReader.FundsPenalty(), OptionsReader.Current());
             if (!LevelPurchase.Apply(scenario.Observatory, decision, settings)) return;
 
             if (amount > 0)

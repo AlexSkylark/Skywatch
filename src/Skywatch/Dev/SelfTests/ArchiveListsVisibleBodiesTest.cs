@@ -8,6 +8,7 @@ using Skywatch.Core.Catalog;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Discovery;
 using UnityEngine;
+using Skywatch.PerSave;
 
 namespace Skywatch.Dev.SelfTests
 {
@@ -25,7 +26,7 @@ namespace Skywatch.Dev.SelfTests
 
         public bool CanRun(GameScenes scene) =>
             scene == GameScenes.SPACECENTER && SkywatchScenario.Instance != null &&
-            DiscoveryDefaults.HidesBodies(SkywatchScenario.Instance.Mode);
+            DiscoveryDefaults.HidesBodies(SkywatchScenario.Instance.Mode, OptionsReader.Current());
 
         /// <summary>The open archive once it has built its rows; null otherwise.</summary>
         public static RDArchivesController Built()
@@ -80,7 +81,7 @@ namespace Skywatch.Dev.SelfTests
         }
 
         private static bool Listed(SkywatchScenario scenario, string body) =>
-            ArchiveVisibility.Judge(body, scenario.Ledger, scenario.Hierarchy, scenario.Mode).Listed;
+            ArchiveVisibility.Judge(body, scenario.Ledger, scenario.Hierarchy, scenario.Mode, OptionsReader.Current()).Listed;
 
         private static bool HasPlanetPackMod()
         {

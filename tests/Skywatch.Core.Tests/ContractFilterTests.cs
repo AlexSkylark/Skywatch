@@ -3,6 +3,7 @@ using System.Linq;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Filtering;
 using Skywatch.Core.Observation;
+using Skywatch.Core.Options;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
 using Xunit;
@@ -40,7 +41,10 @@ namespace Skywatch.Core.Tests
 
         private static FilterDecision Decide(ContractFacts facts, DiscoveryLedger ledger,
             GameModeKind mode = GameModeKind.Career, bool enabled = true, List<FilterBody> bodies = null) =>
-            ContractFilterRule.Decide(facts, ledger, Hierarchy, bodies ?? Bodies(), mode, enabled);
+            ContractFilterRule.Decide(facts, ledger, Hierarchy, bodies ?? Bodies(), mode, Options(enabled));
+
+        private static GameOptions Options(bool filter, bool discovery = true) =>
+            new GameOptions(discovery, false, filter, 1, 1);
 
         private static DiscoveryLedger HiddenPell() => Ledger(("Pell", DiscoveryState.Unknown));
 
@@ -205,16 +209,31 @@ namespace Skywatch.Core.Tests
         }
 
         [Fact]
-        public void The_setting_defaults_to_true_and_rejects_nonsense()
+        public void The_old_setting_is_gone_and_gets_the_unknown_key_warning()
         {
             var warnings = new List<string>();
-            KeyValuePair<string, string>[] Value(string v) => new[] { new KeyValuePair<string, string>("filterContracts", v) };
-
-            Assert.True(SkywatchSettings.Defaults.FilterContracts);
-            Assert.False(SkywatchSettings.Load(Value("False"), warnings).FilterContracts);
-            Assert.Empty(warnings);
-            Assert.True(SkywatchSettings.Load(Value("maybe"), warnings).FilterContracts);
+            SkywatchSettings.Load(new[] { new KeyValuePair<string, string>("filterContracts", "False") }, warnings);
             Assert.Single(warnings);
+            Assert.Contains("filterContracts", warnings[0]);
+        }
+
+        [Fact]
+        public void The_option_defaults_to_on_and_discovery_off_disables_the_filter()
+        {
+            Assert.True(GameOptions.Defaults.FilterContracts);
+            Assert.True(ContractFilterRule.IsActive(GameModeKind.Career, GameOptions.Defaults));
+            Assert.False(ContractFilterRule.IsActive(GameModeKind.Career, Options(true, discovery: false)));
+            Assert.False(ContractFilterRule.IsActive(GameModeKind.Career, Options(false)));
+        }
+
+        [Fact]
+        public void Discovery_off_removes_nothing_even_with_hidden_references()
+        {
+            var decision = Decide(Facts(new[] { "Pell" }), HiddenPell());
+            Assert.True(decision.Remove);
+            var off = ContractFilterRule.Decide(Facts(new[] { "Pell" }), HiddenPell(), Hierarchy, Bodies(),
+                GameModeKind.Career, Options(true, discovery: false));
+            Assert.False(off.Remove);
         }
 
         [Theory]
@@ -224,7 +243,7 @@ namespace Skywatch.Core.Tests
         [InlineData(GameModeKind.Sandbox, true, false)]
         public void The_study_line_is_for_career_with_the_filter_on(GameModeKind mode, bool enabled, bool shown)
         {
-            Assert.Equal(shown, ContractFilterRule.ShowsStudyLine(mode, enabled));
+            Assert.Equal(shown, ContractFilterRule.ShowsStudyLine(mode, Options(enabled)));
         }
 
         private static ObservatoryState RoundTrip(string kind, bool announces, out DataNode saved)

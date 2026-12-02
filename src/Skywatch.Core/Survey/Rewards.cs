@@ -1,5 +1,6 @@
 using System;
 using Skywatch.Core.Discovery;
+using Skywatch.Core.Options;
 using Skywatch.Core.Settings;
 
 namespace Skywatch.Core.Survey
@@ -18,9 +19,9 @@ namespace Skywatch.Core.Survey
     }
 
     /// <summary>
-    /// Discovery rewards: total science <c>scienceBase × S</c> paid 10 / 30 / 60% per stage into one result per body
+    /// Discovery rewards: total science <c>scienceBase × S × rewards option</c> paid 10 / 30 / 60% per stage into one result per body
     /// (the observing campaign), reputation
-    /// <c>reputationBase × S</c> on Resolved, both times the difficulty gain multipliers. Career gets both, Science mode
+    /// <c>reputationBase × S × rewards option</c> on Resolved, both times the difficulty gain multipliers. Career gets both, Science mode
     /// the science only, other modes nothing. Bodies revealed by the vessel rule are not paid (callers do not call this).
     /// </summary>
     public static class Rewards
@@ -45,27 +46,37 @@ namespace Skywatch.Core.Survey
         }
 
         public static Reward ForStage(DiscoveryState stage, double? rawScienceValue, GameModeKind mode,
-            double scienceGainMultiplier, double reputationGainMultiplier, SkywatchSettings settings)
+            double scienceGainMultiplier, double reputationGainMultiplier, SkywatchSettings settings,
+            GameOptions options)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            if (mode != GameModeKind.Career && mode != GameModeKind.Science) return new Reward(0, 0);
+            if (!Pays(mode, options)) return new Reward(0, 0);
 
             var s = ScienceValue(rawScienceValue, settings);
-            var science = Round1(settings.ScienceBase * s * Share(stage, settings) * Multiplier(scienceGainMultiplier));
+            var factor = Factor(options);
+            var science = Round1(settings.ScienceBase * s * factor * Share(stage, settings) *
+                                 Multiplier(scienceGainMultiplier));
             var reputation = mode == GameModeKind.Career && stage == DiscoveryState.Resolved
-                ? Round1(settings.ReputationBase * s * Multiplier(reputationGainMultiplier))
+                ? Round1(settings.ReputationBase * s * factor * Multiplier(reputationGainMultiplier))
                 : 0;
             return new Reward(science, reputation);
         }
 
+        /// <summary>Discovery pays only in Career and Science, and only where the save has discovery on.</summary>
+        private static bool Pays(GameModeKind mode, GameOptions options) =>
+            (mode == GameModeKind.Career || mode == GameModeKind.Science) &&
+            (options ?? GameOptions.Defaults).DiscoveryOn;
+
+        private static double Factor(GameOptions options) => (options ?? GameOptions.Defaults).RewardsFactor;
+
         /// <summary>
-        /// The whole discovery science of a body, <c>scienceBase × S</c>: the cap of its observing campaign, before the
-        /// difficulty multiplier and not rounded.
+        /// The whole discovery science of a body, <c>scienceBase × S × rewards option</c>: the cap of its observing
+        /// campaign, before the difficulty multiplier and not rounded.
         /// </summary>
-        public static double CampaignCap(double? rawScienceValue, SkywatchSettings settings)
+        public static double CampaignCap(double? rawScienceValue, SkywatchSettings settings, GameOptions options)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            return settings.ScienceBase * ScienceValue(rawScienceValue, settings);
+            return settings.ScienceBase * ScienceValue(rawScienceValue, settings) * Factor(options);
         }
 
         /// <summary>
@@ -73,16 +84,17 @@ namespace Skywatch.Core.Survey
         /// fill the cap exactly. 0 in modes without discovery rewards.
         /// </summary>
         public static double CampaignShare(DiscoveryState stage, double? rawScienceValue, GameModeKind mode,
-            SkywatchSettings settings)
+            SkywatchSettings settings, GameOptions options)
         {
-            if (mode != GameModeKind.Career && mode != GameModeKind.Science) return 0;
-            return CampaignCap(rawScienceValue, settings) * Share(stage, settings);
+            if (!Pays(mode, options)) return 0;
+            return CampaignCap(rawScienceValue, settings, options) * Share(stage, settings);
         }
 
         /// <summary>The most a campaign can hold for a body whose own state is <paramref name="reached"/>.</summary>
-        public static double CampaignCeiling(DiscoveryState reached, double? rawScienceValue, SkywatchSettings settings)
+        public static double CampaignCeiling(DiscoveryState reached, double? rawScienceValue, SkywatchSettings settings,
+            GameOptions options)
         {
-            var cap = CampaignCap(rawScienceValue, settings);
+            var cap = CampaignCap(rawScienceValue, settings, options);
             double shares = 0;
             for (var stage = DiscoveryState.Resolved; stage <= reached; stage++) shares += Share(stage, settings);
             return Math.Min(cap, cap * shares);

@@ -4,6 +4,7 @@ using KSP.UI.TooltipTypes;
 using Skywatch.Core.Levels;
 using Skywatch.Observatory;
 using UnityEngine;
+using Skywatch.PerSave;
 
 namespace Skywatch.Building
 {
@@ -169,7 +170,8 @@ namespace Skywatch.Building
         private static int CurrentLevel()
         {
             var scenario = SkywatchScenario.Instance;
-            return LevelPurchase.DisplayLevel(scenario.Mode, scenario.Observatory.Level, SettingsLoader.Current);
+            return LevelPurchase.DisplayLevel(scenario.Mode, scenario.Observatory.Level, SettingsLoader.Current,
+                OptionsReader.Current());
         }
 
         /// <summary>On the ground, offset from the KSC along its own axes.</summary>

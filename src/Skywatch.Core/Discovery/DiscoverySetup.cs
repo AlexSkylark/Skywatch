@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Skywatch.Core.Options;
 
 namespace Skywatch.Core.Discovery
 {
@@ -27,11 +28,16 @@ namespace Skywatch.Core.Discovery
     /// <summary>Everything <see cref="DiscoverySetup.Initialize"/> changed, in order, for the log.</summary>
     public sealed class SetupResult
     {
-        public SetupResult(IList<DefaultChange> defaults, IList<RevealChange> reveals)
+        public SetupResult(IList<DefaultChange> defaults, IList<RevealChange> reveals,
+            IList<OptionRaise> optionRaises = null)
         {
             Defaults = defaults;
             Reveals = reveals;
+            OptionRaises = optionRaises ?? new List<OptionRaise>();
         }
+
+        /// <summary>States raised by the save's options (an edited save); empty for a normal one.</summary>
+        public IList<OptionRaise> OptionRaises { get; }
 
         public IList<DefaultChange> Defaults { get; }
 
@@ -41,7 +47,8 @@ namespace Skywatch.Core.Discovery
 
     /// <summary>
     /// The rules that run when a save is loaded (and on DevWindow "Reset to defaults"), in this order:
-    /// 1. mode-aware default state for every body (<see cref="DiscoveryDefaults"/>);
+    /// 1. mode- and option-aware default state for every body (<see cref="DiscoveryDefaults"/>), then the raises the
+    ///    save's options ask for on a ledger that already has progress (<see cref="OptionsOnLoad"/>);
     /// 2. the home world is revealed as Characterized with its ancestors, so a home world that is a moon
     ///    is never capped by an undiscovered parent;
     /// 3. every body hosting a vessel is revealed (<see cref="DiscoveryVisibility.RevealBodiesWithVessels"/>).
@@ -55,13 +62,13 @@ namespace Skywatch.Core.Discovery
         /// are touched, so saved progress is kept; with it, every body is put back to its new-game state.
         /// </summary>
         public static IList<DefaultChange> ApplyDefaults(DiscoveryLedger ledger, IEnumerable<BodyDescriptor> bodies,
-            string homeWorldName, GameModeKind mode, bool overwrite)
+            string homeWorldName, GameModeKind mode, GameOptions options, bool overwrite)
         {
             var changes = new List<DefaultChange>();
             if (bodies == null) return changes;
 
             // Computed over the whole system: the home world's most prominent moon depends on its siblings.
-            foreach (var pair in DiscoveryDefaults.InitialStates(bodies, homeWorldName, mode))
+            foreach (var pair in DiscoveryDefaults.InitialStates(bodies, homeWorldName, mode, options))
             {
                 var body = pair.Key;
                 var initial = pair.Value;
@@ -91,16 +98,18 @@ namespace Skywatch.Core.Discovery
                 HomeWorldReason);
         }
 
-        /// <summary>Runs the three load rules in order (see the class summary).</summary>
+        /// <summary>Runs the load rules in order (see the class summary).</summary>
         /// <param name="bodiesWithVessels">Bodies hosting a vessel; null or empty if none are known yet.</param>
         public static SetupResult Initialize(DiscoveryLedger ledger, BodyHierarchy hierarchy,
-            IEnumerable<BodyDescriptor> bodies, string homeWorldName, GameModeKind mode, bool overwrite,
-            IEnumerable<string> bodiesWithVessels)
+            IEnumerable<BodyDescriptor> bodies, string homeWorldName, GameModeKind mode, GameOptions options,
+            bool overwrite, IEnumerable<string> bodiesWithVessels)
         {
-            var defaults = ApplyDefaults(ledger, bodies, homeWorldName, mode, overwrite);
+            var list = bodies == null ? new List<BodyDescriptor>() : new List<BodyDescriptor>(bodies);
+            var defaults = ApplyDefaults(ledger, list, homeWorldName, mode, options, overwrite);
+            var raises = OptionsOnLoad.Apply(ledger, list, homeWorldName, mode, options);
             var reveals = new List<RevealChange>(RevealHomeWorld(ledger, hierarchy, homeWorldName));
             reveals.AddRange(DiscoveryVisibility.RevealBodiesWithVessels(ledger, hierarchy, bodiesWithVessels));
-            return new SetupResult(defaults, reveals);
+            return new SetupResult(defaults, reveals, raises);
         }
     }
 }

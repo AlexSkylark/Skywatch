@@ -5,6 +5,7 @@ using Skywatch.Core.Catalog;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Levels;
 using UnityEngine;
+using Skywatch.PerSave;
 
 namespace Skywatch.Observatory
 {
@@ -420,7 +421,7 @@ namespace Skywatch.Observatory
             try
             {
                 scenario.EnsureAllBodiesKnown();
-                _discoveryOff = !DiscoveryDefaults.HidesBodies(scenario.Mode);
+                _discoveryOff = !DiscoveryDefaults.HidesBodies(scenario.Mode, OptionsReader.Current());
 
                 var bodies = new Dictionary<string, CelestialBody>(StringComparer.Ordinal);
                 foreach (var body in FlightGlobals.Bodies)

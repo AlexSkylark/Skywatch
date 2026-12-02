@@ -23,9 +23,9 @@ One `LEVEL` node per level inside `SKYWATCH_SETTINGS`, in order: the first node 
 | `reach` | 1 / 6 / `auto` | any number, or `auto` | Limiting magnitude: a body fainter than this is never found by the Observatory at that level. `auto` is read from the loaded system (see below). |
 | `speed` | 1 / 1.5 / 2 | above 0 | Multiplier on activity durations (higher is faster). |
 | `capacity` | 1 / 2 / 3 | 1 to 1000 | How many objects one survey can confirm. |
-| `surveyCost` | 1000 / 1500 / 2000 | 0 or more | Funds paid when a survey starts (Career only). |
-| `upgradeFunds` | none / 75000 / 300000 | 0 or more | Price of buying the level in Career. Ignored in the first node. Difficulty and strategies apply, as to stock facility upgrades. |
-| `upgradeScience` | none / 100 / 250 | 0 or more | Price of buying the level in Science mode. Ignored in the first node. |
+| `surveyCost` | 1000 / 1500 / 2000 | 0 or more | Funds paid when a survey starts (Career only). Multiplied by the game's funds penalty and the save's *Observatory prices* option. |
+| `upgradeFunds` | none / 75000 / 300000 | 0 or more | Price of buying the level in Career. Ignored in the first node. Multiplied by the game's funds penalty and the save's *Observatory prices* option; strategies apply after, as to stock facility upgrades. |
+| `upgradeScience` | none / 100 / 250 | 0 or more | Price of buying the level in Science mode. Ignored in the first node. Multiplied by the save's *Observatory prices* option. |
 | `model` | `placeholder` | `placeholder` or a model | The building's model at this level: the path of a model under `GameData`, without extension (for example `MyPack/Models/observatory`). |
 | `modelScale` | 0.8 / 1 / 1.2 | 0.1 to 10 | Size of the model. |
 | `sectors` | false / true / true | true or false | The level surveys the sky in 8 sectors. |
@@ -92,8 +92,8 @@ tool, `bash tools/autotest.sh balance-planets`) shows what each level reaches in
 | `studyMaxDays` | 0 | 0 or more | Longest study, before speed; 0 means no limit. |
 | `marginFactorAtLimit` | 2.5 | 1 to 1000 | Duration multiplier for a body exactly at the reach. |
 | `marginFactorFullFrom` | 2 | above 0 | From this many magnitudes below the reach the multiplier is 1; linear in between. |
-| `observeCost` | 1000 | 0 or more | Funds paid when an observation starts (Career only). |
-| `studyCost` | 2000 | 0 or more | Funds paid when a study starts (Career only). |
+| `observeCost` | 1000 | 0 or more | Funds paid when an observation starts (Career only). Multiplied by the funds penalty and the save's price option. |
+| `studyCost` | 2000 | 0 or more | Funds paid when a study starts (Career only). Multiplied by the funds penalty and the save's price option. |
 
 ## Rewards
 | Key | Default | Valid range | Meaning |
@@ -105,10 +105,12 @@ tool, `bash tools/autotest.sh balance-planets`) shows what each level reaches in
 | `shareCharacterized` | 0.6 | 0 to 1 | Part paid when the body is studied. |
 | `defaultScienceValue` | 1 | above 0 | Multiplier used when a body has no science values. |
 
-Both rewards are multiplied by the game's difficulty settings for science and reputation gains. Stock reputation
-also slows down as reputation grows.
+Both rewards are multiplied by the save's *Discovery rewards* option (a body's discovery science and its campaign cap
+follow it) and by the game's difficulty settings for science and reputation gains. Stock reputation also slows down as
+reputation grows.
 
-## Contracts
-| Key | Default | Valid range | Meaning |
-|---|---|---|---|
-| `filterContracts` | true | true or false | Removes offered contracts that name a body not yet Characterized. Accepted contracts are never touched. |
+## Options of a save
+Five options are chosen per save, in the *Skywatch* section of the game's difficulty settings, and are not in
+`Settings.cfg`: discovery on or off, planets of the home star known at the start, hiding contract offers about unknown
+bodies, a factor on discovery rewards and a factor on Observatory prices (25% to 300%). See `docs/guide.md`.
+The old `filterContracts` key is gone; a `Settings.cfg` that still has it gets the usual unknown-key warning.

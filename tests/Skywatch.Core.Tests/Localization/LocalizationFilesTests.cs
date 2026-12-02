@@ -65,7 +65,7 @@ namespace Skywatch.Core.Tests.Localization
         public void KeysAreNamedByAreaWithAsciiOnly()
         {
             foreach (var key in English().Keys)
-                Assert.True(Regex.IsMatch(key, @"^#LOC_Skywatch_(Window|Details|Sky|Level|Report|Message|Alarm|Profile|Archive|Dialog|Format)_[A-Za-z0-9_]+$"),
+                Assert.True(Regex.IsMatch(key, @"^#LOC_Skywatch_(Window|Details|Sky|Level|Report|Message|Alarm|Profile|Archive|Dialog|Format|Options)_[A-Za-z0-9_]+$"),
                     "bad key name: " + key);
         }
 
