@@ -26,7 +26,7 @@ namespace Skywatch.Dev.SelfTests
                 Check(set.ToString(), sentences, offenders);
                 var moon = set == VariantSet.OrbitMoon || set == VariantSet.StudyMoon;
                 if (!moon && set != VariantSet.OrbitPlanet && set != VariantSet.StudyPlanet) continue;
-                var placeholder = moon ? "{parent}" : "{star}";
+                const string placeholder = "<<1>>";
                 for (var i = 0; i < sentences.Length; i++)
                 {
                     if (sentences[i] != null && !sentences[i].Contains(placeholder))

@@ -71,9 +71,21 @@ Delete `GameData/Skywatch`. As with any mod, back up your save first.
 
 - [Player guide](docs/guide.md): how discovery works
 - [Settings reference](docs/settings.md): every number you can change
+- [Translating Skywatch](docs/translating.md): how the language files work, and a glossary
 - [Roadmap](docs/roadmap.md): the full design
 
 In game, the KSPedia has a Skywatch page.
+
+## Translations
+
+Skywatch speaks English, Spanish (`es-es`), French (`fr-fr`) and Brazilian Portuguese (`pt-br`): the window, the building
+menu, the reports and the messages follow the language the game runs in. **The Spanish, French and Portuguese texts were
+made with AI and have not yet been reviewed by native speakers.** If you speak one of these languages, corrections are very
+welcome: open an [issue](https://github.com/AlexSkylark/Skywatch/issues) or a pull request with the changed file (see
+[docs/translating.md](docs/translating.md)). The KSPedia pages and the documents in `docs/` stay in English for now.
+
+Other languages need a font that covers their letters before they can be added: Russian, Japanese and Chinese are planned
+but wait for that. Languages the game has but Skywatch does not (such as German and Italian) show English.
 
 ## Roadmap
 

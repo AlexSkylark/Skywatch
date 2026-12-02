@@ -154,7 +154,7 @@ namespace Skywatch.Observatory
                         var profile = ActivityController.Instance.Profiles.Get(sky, row.BodyName);
                         if (profile != null)
                         {
-                            _profileLines.AddRange(ReportText.ProfileLines(profile, "Classification"));
+                            _profileLines.AddRange(ReportText.ProfileLines(profile, row.BodyName));
                         }
                     }
                 }

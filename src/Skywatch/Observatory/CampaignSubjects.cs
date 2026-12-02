@@ -22,7 +22,7 @@ namespace Skywatch.Observatory
         public static bool IsCampaignSubject(ScienceSubject subject) =>
             subject != null && subject.id != null && subject.id.StartsWith(Prefix, StringComparison.Ordinal);
 
-        private static string Title(CelestialBody body) => "Observing campaign of " + body.displayName.LocalizeRemoveGender();
+        private static string Title(CelestialBody body) => ObservatoryText.CampaignTitle(body.displayName.LocalizeRemoveGender());
 
         /// <summary>
         /// Adds a stage's <paramref name="share"/> to the campaign of <paramref name="body"/>, registering it on the first

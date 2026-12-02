@@ -1,8 +1,6 @@
-using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Text;
 using Skywatch.Core.Observation;
+using Skywatch.Core.Presentation;
 using Skywatch.Core.Sectors;
 using Skywatch.Core.Survey;
 
@@ -11,244 +9,367 @@ namespace Skywatch.Observatory
     /// <summary>
     /// Turns Core's structured reports into text. A report never says more than the stage it reached reveals: surveys
     /// use name, what it orbits and magnitude; observations add the stored profile. Names come from the game's display
-    /// names; every string here is player-facing and kept in one place for later localization. Which sentence is used is
-    /// decided by ReportRules.
+    /// names. Every sentence is a localization key (GameData/Skywatch/Localization/en-us.cfg); which sentence is used is
+    /// decided by ReportRules, which counts variants 1-5 (three plain, then two lighter ones) in every language.
     /// </summary>
     internal static class ReportText
     {
-        public const string FullReportHint = "Full report in the Observatory.";
+        private const string KeyFullReportHint = "#LOC_Skywatch_Message_FullReportHint";
 
         // Sentence sets, in VariantSet order: three plain sentences, then two lighter ones (ReportRules.PlainVariants
-        // and KerbalVariants). {parent} and {star} are replaced with the parent's display name.
-        private static readonly string[][] Sentences =
+        // and KerbalVariants). The orbit and study sets take the orbited body as <<1>>.
+        private static readonly string[][] SentenceKeys =
         {
             new[] // SeenNearLimit
             {
-                "barely above the instrument's limit, it drifted between the exposures.",
-                "so faint it was nearly lost in the noise, but it moved.",
-                "caught on a second look: a faint point that had shifted against the stars.",
-                "spotted by an intern who refused to go home: a faint point, barely there, that had moved.",
-                "a faint smudge first blamed on a fingerprint on the lens, until it moved.",
+                "#LOC_Skywatch_Report_SeenNearLimit_1",
+                "#LOC_Skywatch_Report_SeenNearLimit_2",
+                "#LOC_Skywatch_Report_SeenNearLimit_3",
+                "#LOC_Skywatch_Report_SeenNearLimit_4",
+                "#LOC_Skywatch_Report_SeenNearLimit_5",
             },
             new[] // SeenClear
             {
-                "a point of light that drifted between the exposures.",
-                "a steady point that changed place against the background stars.",
-                "a point on no star chart, in a different place on each exposure.",
-                "a point of light that moved between the exposures, much to the surprise of whoever was meant to be watching.",
-                "it moved between the exposures and settled a long-running bet in the control room.",
+                "#LOC_Skywatch_Report_SeenClear_1",
+                "#LOC_Skywatch_Report_SeenClear_2",
+                "#LOC_Skywatch_Report_SeenClear_3",
+                "#LOC_Skywatch_Report_SeenClear_4",
+                "#LOC_Skywatch_Report_SeenClear_5",
             },
             new[] // SeenVeryBright
             {
-                "a bright point long taken for a star, until it moved.",
-                "bright enough to have been seen before, but never followed: it moves.",
-                "a bright light no chart explains, now caught moving.",
-                "a bright point the night crew had been using to focus the telescope, until it moved.",
-                "a light several kerbals had already reported as a UFO.",
+                "#LOC_Skywatch_Report_SeenVeryBright_1",
+                "#LOC_Skywatch_Report_SeenVeryBright_2",
+                "#LOC_Skywatch_Report_SeenVeryBright_3",
+                "#LOC_Skywatch_Report_SeenVeryBright_4",
+                "#LOC_Skywatch_Report_SeenVeryBright_5",
             },
             new[] // OrbitMoon
             {
-                "Follow-up positions put it in orbit around {parent}.",
-                "Its path curves around {parent}: a moon.",
-                "Night after night it keeps close to {parent}, circling it.",
-                "It circles {parent}, and someone has already asked how long the flight would take.",
-                "It circles {parent}, and the mission planners have already claimed a whiteboard.",
+                "#LOC_Skywatch_Report_OrbitMoon_1",
+                "#LOC_Skywatch_Report_OrbitMoon_2",
+                "#LOC_Skywatch_Report_OrbitMoon_3",
+                "#LOC_Skywatch_Report_OrbitMoon_4",
+                "#LOC_Skywatch_Report_OrbitMoon_5",
             },
             new[] // OrbitPlanet
             {
-                "Follow-up positions put it in orbit around {star}.",
-                "Bound to no planet, it wanders around {star} on its own.",
-                "A new wanderer, its orbit around {star} now known.",
-                "It wanders around {star}, and the flight planners have already started arguing.",
-                "Its orbit around {star} is now known, and so is the next item on everyone's wish list.",
+                "#LOC_Skywatch_Report_OrbitPlanet_1",
+                "#LOC_Skywatch_Report_OrbitPlanet_2",
+                "#LOC_Skywatch_Report_OrbitPlanet_3",
+                "#LOC_Skywatch_Report_OrbitPlanet_4",
+                "#LOC_Skywatch_Report_OrbitPlanet_5",
             },
             new[] // ObserveNearLimit
             {
-                "At the very edge of the instrument's reach, only hundreds of stacked frames brought out its light.",
-                "Faint and stubborn: every clear night went into it, and the readings slowly added up.",
-                "Barely within reach, it took long exposures and patience to split its light into a spectrum.",
-                "The night crew stacked so many frames that the computer room had to be aired out twice.",
-                "So faint that the night crew started naming the noise, but the signal won in the end.",
+                "#LOC_Skywatch_Report_ObserveNearLimit_1",
+                "#LOC_Skywatch_Report_ObserveNearLimit_2",
+                "#LOC_Skywatch_Report_ObserveNearLimit_3",
+                "#LOC_Skywatch_Report_ObserveNearLimit_4",
+                "#LOC_Skywatch_Report_ObserveNearLimit_5",
             },
             new[] // ObserveClear
             {
-                "Night after night its light was measured, filtered and split into a spectrum.",
-                "A steady target: long exposures through every filter the Observatory has.",
-                "Its brightness was tracked as it turned, and its light split into a spectrum.",
-                "A cooperative target, which the night crew took as a personal favour.",
-                "Clear nights, a steady target and fresh coffee: the readings practically took themselves.",
+                "#LOC_Skywatch_Report_ObserveClear_1",
+                "#LOC_Skywatch_Report_ObserveClear_2",
+                "#LOC_Skywatch_Report_ObserveClear_3",
+                "#LOC_Skywatch_Report_ObserveClear_4",
+                "#LOC_Skywatch_Report_ObserveClear_5",
             },
             new[] // ObserveVeryBright
             {
-                "Bright enough for short exposures: the notebooks filled up quickly.",
-                "So bright that filters had to be stacked to keep it from swamping the camera.",
-                "A bright, easy target: its disc, its light and its spectrum, all on record.",
-                "Bright enough that the night crew wore sunglasses, mostly for effect.",
-                "Easy work: the hardest part was deciding who got to look through the eyepiece.",
+                "#LOC_Skywatch_Report_ObserveVeryBright_1",
+                "#LOC_Skywatch_Report_ObserveVeryBright_2",
+                "#LOC_Skywatch_Report_ObserveVeryBright_3",
+                "#LOC_Skywatch_Report_ObserveVeryBright_4",
+                "#LOC_Skywatch_Report_ObserveVeryBright_5",
             },
             new[] // StudyMoon
             {
-                "Positions taken over many nights pin its orbit around {parent} closely enough to plan an encounter.",
-                "Its path around {parent} is now charted closely enough for navigation.",
-                "Timing its passages in front of and behind {parent} fixed its orbit for flight planning.",
-                "Its orbit around {parent} is charted, and the flight planners have finally stopped guessing.",
-                "Charted around {parent} to the satisfaction of the navigators, which nobody thought possible.",
+                "#LOC_Skywatch_Report_StudyMoon_1",
+                "#LOC_Skywatch_Report_StudyMoon_2",
+                "#LOC_Skywatch_Report_StudyMoon_3",
+                "#LOC_Skywatch_Report_StudyMoon_4",
+                "#LOC_Skywatch_Report_StudyMoon_5",
             },
             new[] // StudyPlanet
             {
-                "Positions taken over many nights pin its orbit around {star} closely enough to plan a transfer.",
-                "Its path around {star} is now charted closely enough for navigation.",
-                "Measured against the background stars night after night, its orbit around {star} is fixed for flight planning.",
-                "Its orbit around {star} is charted; the navigators have moved on to arguing about transfer windows.",
-                "Charted around {star}, and the first transfer plans are already on someone's desk.",
+                "#LOC_Skywatch_Report_StudyPlanet_1",
+                "#LOC_Skywatch_Report_StudyPlanet_2",
+                "#LOC_Skywatch_Report_StudyPlanet_3",
+                "#LOC_Skywatch_Report_StudyPlanet_4",
+                "#LOC_Skywatch_Report_StudyPlanet_5",
             },
         };
 
-        private static readonly string[] ObserveClosingLines =
+        private static readonly string[] ObserveClosingKeys =
         {
-            "From a point of light to a world with a description.",
-            "One more entry in the catalog with something written under it.",
-            "Enough to tell what kind of place it is. Not yet enough to fly there.",
-            "The flight planners have already pinned the classification to the wall.",
-            "Someone at the Astronaut Complex has started a list of things to pack.",
+            "#LOC_Skywatch_Report_ClosingObserve_1",
+            "#LOC_Skywatch_Report_ClosingObserve_2",
+            "#LOC_Skywatch_Report_ClosingObserve_3",
+            "#LOC_Skywatch_Report_ClosingObserve_4",
+            "#LOC_Skywatch_Report_ClosingObserve_5",
         };
 
-        private static readonly string[] StudyClosingLines =
+        private static readonly string[] StudyClosingKeys =
         {
-            "Fully charted. The rest is up to the engineers.",
-            "The Observatory has done its part: the next look will be from much closer.",
-            "From a moving point to a destination.",
-            "The Observatory staff signed the chart and went to bed.",
-            "Somebody at Mission Control has already started picking a landing site.",
+            "#LOC_Skywatch_Report_ClosingStudy_1",
+            "#LOC_Skywatch_Report_ClosingStudy_2",
+            "#LOC_Skywatch_Report_ClosingStudy_3",
+            "#LOC_Skywatch_Report_ClosingStudy_4",
+            "#LOC_Skywatch_Report_ClosingStudy_5",
         };
 
-        private static readonly string[] FirstDiscoveryClosings =
+        private static readonly string[] FirstDiscoveryClosingKeys =
         {
-            "The sky just got a little bigger.",
-            "Proof that the charts were never complete.",
-            "The first entry the Observatory has added to the catalog of the sky.",
-            "Someone is already lobbying for a bigger telescope.",
-            "Word reached the Astronaut Complex before the report was even finished.",
+            "#LOC_Skywatch_Report_ClosingFirstDiscovery_1",
+            "#LOC_Skywatch_Report_ClosingFirstDiscovery_2",
+            "#LOC_Skywatch_Report_ClosingFirstDiscovery_3",
+            "#LOC_Skywatch_Report_ClosingFirstDiscovery_4",
+            "#LOC_Skywatch_Report_ClosingFirstDiscovery_5",
         };
 
-        private static readonly string[] DiscoveryClosings =
+        private static readonly string[] DiscoveryClosingKeys =
         {
-            "One more entry for the catalog. The charts are getting crowded.",
-            "A good week at the Observatory.",
-            "Another moving object, another orbit on the books.",
-            "Another one pinned down. The night crew demands snacks.",
-            "Pinned to an orbit. Somebody at Mission Control is already sketching a trajectory on a napkin.",
+            "#LOC_Skywatch_Report_ClosingDiscovery_1",
+            "#LOC_Skywatch_Report_ClosingDiscovery_2",
+            "#LOC_Skywatch_Report_ClosingDiscovery_3",
+            "#LOC_Skywatch_Report_ClosingDiscovery_4",
+            "#LOC_Skywatch_Report_ClosingDiscovery_5",
         };
 
-        private static readonly string[] NothingNewClosings =
+        private static readonly string[] NothingNewClosingKeys =
         {
-            "The sky kept its secrets this time.",
-            "Nothing new this time. The telescope will be pointed up again soon.",
-            "Clear skies, and nothing new under them.",
-            "Only old friends and background stars. The coffee was good, at least.",
-            "Nothing new. The night crew blames the weather.",
+            "#LOC_Skywatch_Report_ClosingNothingNew_1",
+            "#LOC_Skywatch_Report_ClosingNothingNew_2",
+            "#LOC_Skywatch_Report_ClosingNothingNew_3",
+            "#LOC_Skywatch_Report_ClosingNothingNew_4",
+            "#LOC_Skywatch_Report_ClosingNothingNew_5",
         };
 
-        internal static string[] SentencesOf(VariantSet set) => Sentences[(int)set];
+        // Headers
+        private const string KeyStoppedObserve = "#LOC_Skywatch_Report_StoppedObserve";
+        private const string KeyStoppedStudy = "#LOC_Skywatch_Report_StoppedStudy";
+        private const string KeyHeaderObserve = "#LOC_Skywatch_Report_HeaderObserve";
+        private const string KeyHeaderObserveStar = "#LOC_Skywatch_Report_HeaderObserveStar";
+        private const string KeyHeaderObserveMagnitude = "#LOC_Skywatch_Report_HeaderObserveMagnitude";
+        private const string KeyHeaderStudy = "#LOC_Skywatch_Report_HeaderStudy";
+        private const string KeyHeaderSurroundings = "#LOC_Skywatch_Report_HeaderSurroundings";
+        private const string KeyHeaderSurroundingsApart = "#LOC_Skywatch_Report_HeaderSurroundingsApart";
+        private const string KeyHeaderSector = "#LOC_Skywatch_Report_HeaderSector";
+        private const string KeyHeaderSectorApart = "#LOC_Skywatch_Report_HeaderSectorApart";
+
+        // Lines
+        private const string KeyMagVeryBright = "#LOC_Skywatch_Report_MagVeryBright";
+        private const string KeyMagValue = "#LOC_Skywatch_Report_MagValue";
+        private const string KeyBodyLine = "#LOC_Skywatch_Report_BodyLine";
+        private const string KeyBodyLineStar = "#LOC_Skywatch_Report_BodyLineStar";
+        private const string KeyNothingNewSurroundings = "#LOC_Skywatch_Report_NothingNewSurroundings";
+        private const string KeyNothingNewSector = "#LOC_Skywatch_Report_NothingNewSector";
+        private const string KeyMoreDetected = "#LOC_Skywatch_Report_MoreDetected";
+        private const string KeyFaintSignals = "#LOC_Skywatch_Report_FaintSignals";
+        private const string KeyRewardsScience = "#LOC_Skywatch_Report_RewardsScience";
+        private const string KeyRewardsReputation = "#LOC_Skywatch_Report_RewardsReputation";
+        private const string KeyRewardsBoth = "#LOC_Skywatch_Report_RewardsBoth";
+        private const string KeyStudyWouldChart = "#LOC_Skywatch_Report_StudyWouldChart";
+        private const string KeyAroundCompanions = "#LOC_Skywatch_Report_AroundCompanions";
+        private const string KeyAroundTraces = "#LOC_Skywatch_Report_AroundTraces";
+        private const string KeyAroundNone = "#LOC_Skywatch_Report_AroundNone";
+        private const string KeyStudyFallback = "#LOC_Skywatch_Report_StudyFallback";
+        private const string KeyStudyTargetable = "#LOC_Skywatch_Report_StudyTargetable";
+        private const string KeyStudyMissions = "#LOC_Skywatch_Report_StudyMissions";
+
+        // The profile
+        private const string KeyClassificationStar = "#LOC_Skywatch_Profile_ClassificationStar";
+        private const string KeyClassification = "#LOC_Skywatch_Profile_Classification";
+        private const string KeyRocky = "#LOC_Skywatch_Profile_Rocky";
+        private const string KeyGaseous = "#LOC_Skywatch_Profile_Gaseous";
+        private const string KeyReadingSized = "#LOC_Skywatch_Profile_ReadingSized";
+        private const string KeyReadingUnsized = "#LOC_Skywatch_Profile_ReadingUnsized";
+        private const string KeyEnvelopeNone = "#LOC_Skywatch_Profile_Envelope_None";
+        private const string KeyEnvelopeAtmosphere = "#LOC_Skywatch_Profile_Envelope_Atmosphere";
+        private const string KeyEnvelopeOcean = "#LOC_Skywatch_Profile_Envelope_Ocean";
+        private const string KeyEnvelopeAtmosphereAndOcean = "#LOC_Skywatch_Profile_Envelope_AtmosphereAndOcean";
+        private const string KeyNoSolidSurface = "#LOC_Skywatch_Profile_NoSolidSurface";
+        private const string KeyTerrain = "#LOC_Skywatch_Profile_Terrain";
+        private const string KeyAtmosphereDetected = "#LOC_Skywatch_Profile_AtmosphereDetected";
+        private const string KeyAtmosphereNotDetected = "#LOC_Skywatch_Profile_AtmosphereNotDetected";
+        private const string KeyOceanDetected = "#LOC_Skywatch_Profile_OceanDetected";
+        private const string KeyOceanNotDetected = "#LOC_Skywatch_Profile_OceanNotDetected";
+        private const string KeyHomeWorld = "#LOC_Skywatch_Profile_HomeWorld";
+
+        private static readonly string[] SizeKeys =
+        {
+            "#LOC_Skywatch_Profile_Size_0",
+            "#LOC_Skywatch_Profile_Size_1",
+            "#LOC_Skywatch_Profile_Size_2",
+            "#LOC_Skywatch_Profile_Size_3",
+            "#LOC_Skywatch_Profile_Size_4",
+            "#LOC_Skywatch_Profile_Size_5",
+            "#LOC_Skywatch_Profile_Size_6",
+            "#LOC_Skywatch_Profile_Size_7",
+            "#LOC_Skywatch_Profile_Size_8",
+            "#LOC_Skywatch_Profile_Size_9",
+        };
+
+        // Messages and alarms
+        private const string KeyCompleteObserve = "#LOC_Skywatch_Message_CompleteObserve";
+        private const string KeyCompleteStudy = "#LOC_Skywatch_Message_CompleteStudy";
+        private const string KeyCompleteSurvey = "#LOC_Skywatch_Message_CompleteSurvey";
+        private const string KeyCancelledObserve = "#LOC_Skywatch_Message_CancelledObserve";
+        private const string KeyCancelledStudy = "#LOC_Skywatch_Message_CancelledStudy";
+        private const string KeyCancelledSurvey = "#LOC_Skywatch_Message_CancelledSurvey";
+        private const string KeyShortStoppedObserve = "#LOC_Skywatch_Message_StoppedObserve";
+        private const string KeyShortStoppedStudy = "#LOC_Skywatch_Message_StoppedStudy";
+        private const string KeyShortStudy = "#LOC_Skywatch_Message_StudyComplete";
+        private const string KeyShortObserve = "#LOC_Skywatch_Message_ObserveComplete";
+        private const string KeyShortObserveStar = "#LOC_Skywatch_Message_ObserveCompleteStar";
+        private const string KeyShortObserveProfile = "#LOC_Skywatch_Message_ObserveCompleteProfile";
+        private const string KeyShortSurroundingsNothing = "#LOC_Skywatch_Message_SurroundingsNothingNew";
+        private const string KeyShortSurroundingsFound = "#LOC_Skywatch_Message_SurroundingsFound";
+        private const string KeyShortSectorNothing = "#LOC_Skywatch_Message_SectorNothingNew";
+        private const string KeyShortSectorFound = "#LOC_Skywatch_Message_SectorFound";
+        private const string KeyShortMore = "#LOC_Skywatch_Message_MoreAwait";
+        private const string KeyShortFaint = "#LOC_Skywatch_Message_FaintTraces";
+        private const string KeyAlarmTitleObserve = "#LOC_Skywatch_Alarm_TitleObserve";
+        private const string KeyAlarmTitleStudy = "#LOC_Skywatch_Alarm_TitleStudy";
+        private const string KeyAlarmTitleSurvey = "#LOC_Skywatch_Alarm_TitleSurvey";
+        private const string KeyAlarmObserve = "#LOC_Skywatch_Alarm_Observe";
+        private const string KeyAlarmStudy = "#LOC_Skywatch_Alarm_Study";
+        private const string KeyAlarmSector = "#LOC_Skywatch_Alarm_Sector";
+        private const string KeyAlarmSurroundings = "#LOC_Skywatch_Alarm_Surroundings";
+
+        public static string FullReportHint => Loc.Text(KeyFullReportHint);
+
+        /// <summary>A set's sentences as written in the current language (orbit sets keep their &lt;&lt;1&gt;&gt;).</summary>
+        internal static string[] SentencesOf(VariantSet set) => Resolve(SentenceKeys[(int)set]);
 
         internal static string[] ClosingsOfKind(string activityKind) =>
-            activityKind == ActivityKinds.Study ? StudyClosingLines : ObserveClosingLines;
-
-        public static string CompleteTitle(string kind) =>
-            kind == ActivityKinds.Observe ? "Observation complete"
-            : kind == ActivityKinds.Study ? "Study complete" : "Survey complete";
-
-        public static string CancelledMessage(string kind) =>
-            kind == ActivityKinds.Observe ? "Observation cancelled."
-            : kind == ActivityKinds.Study ? "Study cancelled." : "Survey cancelled.";
-
-        public static string AlarmTitle(string kind) =>
-            kind == ActivityKinds.Observe ? "Skywatch: observation ends"
-            : kind == ActivityKinds.Study ? "Skywatch: study ends" : "Skywatch: survey ends";
-
-        public static string AlarmDescription(Activity activity) =>
-            activity.Kind == ActivityKinds.Observe ? "Observation of " + Name(activity.TargetBody) + "."
-            : activity.Kind == ActivityKinds.Study ? "Study of " + Name(activity.TargetBody) + "."
-            : activity.Kind == ActivityKinds.SurveySector ? "Survey of sector " + activity.Region + " of the sky."
-            : "Survey of the surroundings of " + Name(activity.Region) + ".";
+            Resolve(activityKind == ActivityKinds.Study ? StudyClosingKeys : ObserveClosingKeys);
 
         internal static string[] ClosingsOf(ReportOutcome outcome)
         {
             switch (outcome)
             {
-                case ReportOutcome.FirstDiscovery: return FirstDiscoveryClosings;
-                case ReportOutcome.Discovery: return DiscoveryClosings;
-                default: return NothingNewClosings;
+                case ReportOutcome.FirstDiscovery: return Resolve(FirstDiscoveryClosingKeys);
+                case ReportOutcome.Discovery: return Resolve(DiscoveryClosingKeys);
+                default: return Resolve(NothingNewClosingKeys);
             }
         }
+
+        private static string[] Resolve(string[] keys)
+        {
+            var texts = new string[keys.Length];
+            for (var i = 0; i < keys.Length; i++) texts[i] = Loc.Text(keys[i]);
+            return texts;
+        }
+
+        /// <summary>One sentence of a set; the orbited body fills &lt;&lt;1&gt;&gt; of the orbit and study sets.</summary>
+        private static string Sentence(VariantSet set, int index, string orbited) =>
+            orbited == null ? Loc.Text(SentenceKeys[(int)set][index]) : Loc.Format(SentenceKeys[(int)set][index], orbited);
+
+        public static string CompleteTitle(string kind) =>
+            Loc.Text(kind == ActivityKinds.Observe ? KeyCompleteObserve
+                : kind == ActivityKinds.Study ? KeyCompleteStudy : KeyCompleteSurvey);
+
+        public static string CancelledMessage(string kind) =>
+            Loc.Text(kind == ActivityKinds.Observe ? KeyCancelledObserve
+                : kind == ActivityKinds.Study ? KeyCancelledStudy : KeyCancelledSurvey);
+
+        public static string AlarmTitle(string kind) =>
+            Loc.Text(kind == ActivityKinds.Observe ? KeyAlarmTitleObserve
+                : kind == ActivityKinds.Study ? KeyAlarmTitleStudy : KeyAlarmTitleSurvey);
+
+        public static string AlarmDescription(Activity activity) =>
+            activity.Kind == ActivityKinds.Observe ? Loc.Format(KeyAlarmObserve, Name(activity.TargetBody))
+            : activity.Kind == ActivityKinds.Study ? Loc.Format(KeyAlarmStudy, Name(activity.TargetBody))
+            : activity.Kind == ActivityKinds.SurveySector ? Loc.Format(KeyAlarmSector, activity.Region)
+            : Loc.Format(KeyAlarmSurroundings, Name(activity.Region));
 
         /// <summary>Display name of a body by its bodyName, or the name itself if the body no longer exists.</summary>
         public static string Name(string bodyName)
         {
             if (string.IsNullOrEmpty(bodyName)) return "";
-            if (FlightGlobals.fetch != null && FlightGlobals.Bodies != null)
+            var body = Find(bodyName);
+            return body != null ? body.displayName.LocalizeRemoveGender() : bodyName;
+        }
+
+        private static CelestialBody Find(string bodyName)
+        {
+            if (FlightGlobals.fetch == null || FlightGlobals.Bodies == null) return null;
+            foreach (var body in FlightGlobals.Bodies)
             {
-                foreach (var body in FlightGlobals.Bodies)
-                {
-                    if (body != null && body.bodyName == bodyName) return body.displayName.LocalizeRemoveGender();
-                }
+                if (body != null && body.bodyName == bodyName) return body;
             }
-            return bodyName;
+            return null;
+        }
+
+        /// <summary>
+        /// The biome as the player reads it in the current language. A report keeps the biome's internal name; a name that
+        /// matches no biome of the body (an older report, a pack that changed) is shown as stored.
+        /// </summary>
+        internal static string TerrainName(string bodyName, string stored)
+        {
+            var body = Find(bodyName);
+            var map = body != null ? body.BiomeMap : null;
+            if (map == null || map.Attributes == null) return stored;
+            foreach (var attribute in map.Attributes)
+            {
+                if (attribute != null && attribute.name == stored && !string.IsNullOrEmpty(attribute.displayname))
+                    return attribute.displayname.LocalizeRemoveGender();
+            }
+            return stored;
         }
 
         public static string Magnitude(double magnitude) =>
-            ReportRules.IsVeryBright(magnitude) ? "very bright" : "magnitude " + TwoDecimals(magnitude);
-
-        private static string TwoDecimals(double value) =>
-            value.ToString("0.00", CultureInfo.InvariantCulture).Replace("-", "−");
+            ReportRules.IsVeryBright(magnitude)
+                ? Loc.Text(KeyMagVeryBright)
+                : Loc.Format(KeyMagValue, ObservatoryText.Number(magnitude));
 
         /// <summary>Whole game days, at least 1.</summary>
-        public static int WholeDays(double seconds) =>
-            (int)Math.Max(1, Math.Round(seconds / Math.Max(1, KSPUtil.dateTimeFormatter.Day)));
+        public static int WholeDays(double seconds) => DurationSplit.WholeDays(seconds, KSPUtil.dateTimeFormatter.Day);
 
-        public static string Days(int days) =>
-            days.ToString(CultureInfo.InvariantCulture) + (days == 1 ? " day" : " days");
+        public static string Days(int days) => Loc.Days(days);
+
+        public static string Degrees(double value) => Loc.Degrees(value);
 
         public static string Header(ActivityReport report)
         {
+            var date = KSPUtil.PrintDate(report.UT, false);
             if (report.Outcome == ReportOutcome.Stopped)
-            {
-                var what = report.Kind == ActivityKinds.Study ? "study" : "observation";
-                return $"{KSPUtil.PrintDate(report.UT, false)}: the {what} of {Name(report.TargetBody)} was stopped: " +
-                       "it was already charted by other means.";
-            }
+                return Loc.Format(report.Kind == ActivityKinds.Study ? KeyStoppedStudy : KeyStoppedObserve, date,
+                    Name(report.TargetBody));
             if (report.Kind == ActivityKinds.Observe)
             {
-                var seen = report.TargetIsStar ? ", a star"
-                    : report.Magnitude.HasValue ? ", " + Magnitude(report.Magnitude.Value) : "";
-                return $"KSC Observatory, {KSPUtil.PrintDate(report.UT, false)}. " +
-                       $"{Days(WholeDays(report.DurationSeconds))} of observation of {Name(report.TargetBody)}{seen}.";
+                var days = Days(WholeDays(report.DurationSeconds));
+                if (report.TargetIsStar) return Loc.Format(KeyHeaderObserveStar, date, days, Name(report.TargetBody));
+                if (report.Magnitude.HasValue)
+                    return Loc.Format(KeyHeaderObserveMagnitude, date, days, Name(report.TargetBody),
+                        Magnitude(report.Magnitude.Value));
+                return Loc.Format(KeyHeaderObserve, date, days, Name(report.TargetBody));
             }
             if (report.Kind == ActivityKinds.Study)
-            {
-                return $"KSC Observatory, {KSPUtil.PrintDate(report.UT, false)}. " +
-                       $"Study of {Name(report.TargetBody)}: {Days(WholeDays(report.DurationSeconds))} of positions and timings.";
-            }
+                return Loc.Format(KeyHeaderStudy, date, Name(report.TargetBody), Days(WholeDays(report.DurationSeconds)));
 
-            var apart = "";
-            if (report.DurationSeconds > 0) apart = $" {Days(WholeDays(report.DurationSeconds))} apart,";
-            var exposed = "the surroundings of " + Name(report.Region);
+            var apart = report.DurationSeconds > 0;
+            var apartDays = apart ? Days(WholeDays(report.DurationSeconds)) : "";
             var sector = Sector(report);
             if (sector.HasValue)
             {
-                exposed = $"sector {sector.Value} of the sky (longitude {Degrees(SectorGrid.Start(sector.Value))} to " +
-                       $"{Degrees(SectorGrid.End(sector.Value))})";
+                var from = Degrees(SectorGrid.Start(sector.Value));
+                var to = Degrees(SectorGrid.End(sector.Value));
+                return apart
+                    ? Loc.Format(KeyHeaderSectorApart, date, Loc.Number(sector.Value), from, to, apartDays)
+                    : Loc.Format(KeyHeaderSector, date, Loc.Number(sector.Value), from, to);
             }
-            return $"KSC Observatory, {KSPUtil.PrintDate(report.UT, false)}. " +
-                   $"Two exposures of {exposed},{apart} " +
-                   "compared for anything moving against the background stars.";
+            return apart
+                ? Loc.Format(KeyHeaderSurroundingsApart, date, Name(report.Region), apartDays)
+                : Loc.Format(KeyHeaderSurroundings, date, Name(report.Region));
         }
 
         /// <summary>The sector of a sector survey report; null for other reports.</summary>
         private static int? Sector(ActivityReport report) =>
             report.Kind == ActivityKinds.SurveySector ? SectorKeys.ParseRegion(report.Region) : null;
-
-        public static string Degrees(double value) => value.ToString("0", CultureInfo.InvariantCulture) + "°";
 
         public static IList<string> Lines(ActivityReport report)
         {
@@ -263,21 +384,14 @@ namespace Skywatch.Observatory
             if (report.Lines.Count == 0)
             {
                 var sector = Sector(report);
-                var where = sector.HasValue ? "sector " + sector.Value : "the surroundings of " + Name(report.Region);
-                lines.Add($"Nothing new brighter than magnitude {ObservatoryText.Reach(report.Reach)} in {where}: " +
-                          "only known objects and background stars.");
+                var reach = ObservatoryText.Reach(report.Reach);
+                lines.Add(sector.HasValue
+                    ? Loc.Format(KeyNothingNewSector, reach, Loc.Number(sector.Value))
+                    : Loc.Format(KeyNothingNewSurroundings, reach, Name(report.Region)));
             }
             if (report.MoreDetected > 0)
-            {
-                lines.Add(report.MoreDetected == 1
-                    ? "1 more moving object shows up on the exposures, but there was no time to follow it up."
-                    : $"{report.MoreDetected} more moving objects show up on the exposures, but there was no time to follow them up.");
-            }
-            if (report.FaintSignals)
-            {
-                lines.Add("Faint traces near the limit of the instrument, too weak to tell from noise. " +
-                          "Another try, or a better instrument, may settle it.");
-            }
+                lines.Add(Loc.Format(KeyMoreDetected, report.MoreDetected.ToString()));
+            if (report.FaintSignals) lines.Add(Loc.Text(KeyFaintSignals));
 
             lines.Add(ClosingsOf(report.Outcome)[variants.Closing]);
             AddRewards(report, lines);
@@ -286,22 +400,23 @@ namespace Skywatch.Observatory
 
         private static void AddRewards(ActivityReport report, List<string> lines)
         {
-            if (!(report.Science > 0 || report.Reputation > 0)) return;
-            var parts = new List<string>();
-            if (report.Science > 0) parts.Add("+" + report.Science.ToString("0.#", CultureInfo.InvariantCulture) + " science");
-            if (report.Reputation > 0) parts.Add("+" + report.Reputation.ToString("0.#", CultureInfo.InvariantCulture) + " reputation");
-            lines.Add(string.Join(", ", parts.ToArray()) + ".");
+            var science = report.Science > 0;
+            var reputation = report.Reputation > 0;
+            if (science && reputation)
+                lines.Add(Loc.Format(KeyRewardsBoth, Loc.Number(report.Science, "0.#"), Loc.Number(report.Reputation, "0.#")));
+            else if (science) lines.Add(Loc.Format(KeyRewardsScience, Loc.Number(report.Science, "0.#")));
+            else if (reputation) lines.Add(Loc.Format(KeyRewardsReputation, Loc.Number(report.Reputation, "0.#")));
         }
 
         private static IList<string> ObserveLines(ActivityReport report)
         {
             var chosen = ReportRules.ChooseForBody(report);
-            var lines = new List<string> { SentencesOf(chosen.Set.Value)[chosen.Index] };
-            if (report.Profile != null) lines.AddRange(ProfileLines(report.Profile, "Classification"));
+            var lines = new List<string> { Sentence(chosen.Set.Value, chosen.Index, null) };
+            if (report.Profile != null) lines.AddRange(ProfileLines(report.Profile, report.TargetBody));
             var around = AroundIt(report.Companions);
             if (around != null) lines.Add(around);
-            lines.Add("A study would chart it closely enough to plan a flight there.");
-            lines.Add(ObserveClosingLines[chosen.Closing]);
+            lines.Add(Loc.Text(KeyStudyWouldChart));
+            lines.Add(ClosingsOfKind(ActivityKinds.Observe)[chosen.Closing]);
             AddRewards(report, lines);
             return lines;
         }
@@ -311,14 +426,10 @@ namespace Skywatch.Observatory
         {
             switch (sign)
             {
-                case CompanionSign.Companions:
-                    return "Around it: faint companions that follow it across the exposures. It may not travel alone.";
-                case CompanionSign.Traces:
-                    return "Around it: something at the edge of the noise, too faint to tell.";
-                case CompanionSign.None:
-                    return "Around it: only background stars, as far as this instrument can tell.";
-                default:
-                    return null;
+                case CompanionSign.Companions: return Loc.Text(KeyAroundCompanions);
+                case CompanionSign.Traces: return Loc.Text(KeyAroundTraces);
+                case CompanionSign.None: return Loc.Text(KeyAroundNone);
+                default: return null;
             }
         }
 
@@ -327,53 +438,65 @@ namespace Skywatch.Observatory
             var chosen = ReportRules.ChooseForBody(report);
             var parent = Name(report.TargetParent);
             var fixedBy = chosen.Set.HasValue
-                ? SentencesOf(chosen.Set.Value)[chosen.Index].Replace("{parent}", parent).Replace("{star}", parent)
-                : $"Its motion around {parent} is now charted closely enough for navigation.";
-            var lines = new List<string>
-            {
-                fixedBy,
-                $"{Name(report.TargetBody)} can now be targeted, and vessels can be sent there.",
-            };
-            if (report.AnnouncesMissions)
-                lines.Add($"Mission Control can now plan missions to {Name(report.TargetBody)}.");
-            lines.Add(StudyClosingLines[chosen.Closing]);
+                ? Sentence(chosen.Set.Value, chosen.Index, parent)
+                : Loc.Format(KeyStudyFallback, parent);
+            var lines = new List<string> { fixedBy, Loc.Format(KeyStudyTargetable, Name(report.TargetBody)) };
+            if (report.AnnouncesMissions) lines.Add(Loc.Format(KeyStudyMissions, Name(report.TargetBody)));
+            lines.Add(ClosingsOfKind(ActivityKinds.Study)[chosen.Closing]);
             AddRewards(report, lines);
             return lines;
         }
 
         /// <summary>The profile as fixed lines; the window uses the same wording as the report.</summary>
-        public static List<string> ProfileLines(BodyProfile profile, string classificationLabel)
+        public static List<string> ProfileLines(BodyProfile profile, string bodyName)
         {
             var lines = new List<string>();
             if (profile.IsStar)
             {
-                lines.Add(classificationLabel + ": a star.");
+                lines.Add(Loc.Text(KeyClassificationStar));
                 return lines;
             }
-            lines.Add($"{classificationLabel}: {profile.Code}: {profile.Translation(HomeName())}.");
-            if (!profile.HasSolidSurface) lines.Add("No solid surface observed.");
+            lines.Add(Loc.Format(KeyClassification, profile.Code, Reading(profile)));
+            if (!profile.HasSolidSurface) lines.Add(Loc.Text(KeyNoSolidSurface));
             else if (profile.Terrain != null)
-                lines.Add($"Prominent terrain: {profile.Terrain.Name}, about {profile.Terrain.SharePercent}% of the surface.");
-            lines.Add($"Atmosphere: {Detected(profile.Atmosphere)}. Ocean: {Detected(profile.Ocean)}.");
+                lines.Add(Loc.Format(KeyTerrain, TerrainName(bodyName, profile.Terrain.Name),
+                    Loc.Number(profile.Terrain.SharePercent)));
+            lines.Add(Loc.Text(profile.Atmosphere ? KeyAtmosphereDetected : KeyAtmosphereNotDetected) + " " +
+                      Loc.Text(profile.Ocean ? KeyOceanDetected : KeyOceanNotDetected));
             return lines;
         }
 
-        private static string Detected(bool value) => value ? "detected" : "not detected";
+        /// <summary>The plain-language reading of the code: "rocky, about a quarter of Kerbin's radius, no atmosphere".</summary>
+        private static string Reading(BodyProfile profile)
+        {
+            var type = Loc.Text(profile.HasSolidSurface ? KeyRocky : KeyGaseous);
+            string envelope;
+            switch (profile.Envelope)
+            {
+                case ProfileEnvelope.Atmosphere: envelope = Loc.Text(KeyEnvelopeAtmosphere); break;
+                case ProfileEnvelope.Ocean: envelope = Loc.Text(KeyEnvelopeOcean); break;
+                case ProfileEnvelope.AtmosphereAndOcean: envelope = Loc.Text(KeyEnvelopeAtmosphereAndOcean); break;
+                default: envelope = Loc.Text(KeyEnvelopeNone); break;
+            }
+            if (!profile.SizeDigit.HasValue) return Loc.Format(KeyReadingUnsized, type, envelope);
+            var size = Loc.Format(SizeKeys[profile.SizeDigit.Value], HomeName());
+            return Loc.Format(KeyReadingSized, type, size, envelope);
+        }
 
         private static string HomeName()
         {
             var home = FlightGlobals.fetch != null ? FlightGlobals.GetHomeBody() : null;
-            return home != null ? home.displayName.LocalizeRemoveGender() : "the home world";
+            return home != null ? home.displayName.LocalizeRemoveGender() : Loc.Text(KeyHomeWorld);
         }
 
         private static string BodyLine(ReportLine line, LineVariants chosen)
         {
             var parent = Name(line.ParentName);
-            if (chosen == null) return $"{Name(line.BodyName)}, a star, in orbit around {parent}.";
+            if (chosen == null) return Loc.Format(KeyBodyLineStar, Name(line.BodyName), parent);
 
-            var seen = SentencesOf(chosen.Seen)[chosen.SeenIndex];
-            var orbit = SentencesOf(chosen.Orbit)[chosen.OrbitIndex].Replace("{parent}", parent).Replace("{star}", parent);
-            return $"{Name(line.BodyName)}, {Magnitude(line.Magnitude.Value)}: {seen} {orbit}";
+            // The first sentence says what was seen, the second what it orbits: together they continue the frame.
+            return Loc.Format(KeyBodyLine, Name(line.BodyName), Magnitude(line.Magnitude.Value),
+                Sentence(chosen.Seen, chosen.SeenIndex, null), Sentence(chosen.Orbit, chosen.OrbitIndex, parent));
         }
 
         /// <summary>Short form for the screen message and the message app.</summary>
@@ -381,34 +504,36 @@ namespace Skywatch.Observatory
         {
             var target = Name(report.TargetBody);
             if (report.Outcome == ReportOutcome.Stopped)
-                return (report.Kind == ActivityKinds.Study ? "Study" : "Observation") + $" of {target} stopped.";
-            if (report.Kind == ActivityKinds.Study) return $"Study of {target} complete: it can now be targeted.";
+                return Loc.Format(report.Kind == ActivityKinds.Study ? KeyShortStoppedStudy : KeyShortStoppedObserve, target);
+            if (report.Kind == ActivityKinds.Study) return Loc.Format(KeyShortStudy, target);
             if (report.Kind == ActivityKinds.Observe)
             {
                 var profile = report.Profile;
-                var found = profile == null ? "" : profile.IsStar ? ": a star"
-                    : $": {profile.Code}, {profile.Translation(HomeName())}";
-                return $"Observation of {target} complete{found}.";
+                if (profile == null) return Loc.Format(KeyShortObserve, target);
+                if (profile.IsStar) return Loc.Format(KeyShortObserveStar, target);
+                return Loc.Format(KeyShortObserveProfile, target, profile.Code, Reading(profile));
             }
 
-            var sb = new StringBuilder();
             var surveyed = Sector(report);
-            if (surveyed.HasValue) sb.Append("Survey of sector ").Append(surveyed.Value).Append(": ");
-            else sb.Append("Survey of the surroundings of ").Append(Name(report.Region)).Append(": ");
+            string text;
             if (report.Lines.Count == 0)
             {
-                sb.Append("nothing new");
+                text = surveyed.HasValue
+                    ? Loc.Format(KeyShortSectorNothing, Loc.Number(surveyed.Value))
+                    : Loc.Format(KeyShortSurroundingsNothing, Name(report.Region));
             }
             else
             {
                 var names = new List<string>();
                 foreach (var line in report.Lines) names.Add(Name(line.BodyName));
-                sb.Append("orbit determined for ").Append(string.Join(", ", names.ToArray()));
+                var list = Loc.Join(names);
+                text = surveyed.HasValue
+                    ? Loc.Format(KeyShortSectorFound, Loc.Number(surveyed.Value), list)
+                    : Loc.Format(KeyShortSurroundingsFound, Name(report.Region), list);
             }
-            sb.Append('.');
-            if (report.MoreDetected > 0) sb.Append(" More moving objects await follow-up.");
-            if (report.FaintSignals) sb.Append(" Faint traces near the limit.");
-            return sb.ToString();
+            if (report.MoreDetected > 0) text += " " + Loc.Text(KeyShortMore);
+            if (report.FaintSignals) text += " " + Loc.Text(KeyShortFaint);
+            return text;
         }
     }
 }

@@ -152,8 +152,10 @@ namespace Skywatch.Observatory
             }
 
             Post(ObservatoryText.Upgraded(decision.NextLevel));
+            // The log stays English whatever the player's language: it writes its own numbers.
             Log.Info($"Observatory upgraded to level {decision.NextLevel} " +
-                     $"({ObservatoryText.Price(decision.Currency, decision.Price)})");
+                     $"({decision.Price.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} " +
+                     $"{(decision.Currency == PurchaseCurrency.Science ? "science" : "funds")})");
             // As stock does after a facility upgrade.
             GamePersistence.SaveGame("persistent", HighLogic.SaveFolder, SaveMode.OVERWRITE);
         }

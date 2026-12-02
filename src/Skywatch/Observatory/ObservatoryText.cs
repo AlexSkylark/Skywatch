@@ -1,190 +1,381 @@
 using System.Collections.Generic;
-using System.Globalization;
 using Skywatch.Core.Catalog;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Levels;
+using Skywatch.Core.Observation;
+using Skywatch.Core.Presentation;
+using Skywatch.Core.Survey;
 
 namespace Skywatch.Observatory
 {
     /// <summary>
-    /// Every player-facing string of the Observatory window, in one place so localization can replace them later.
+    /// Every player-facing text of the Observatory window, the building and the upgrade. Each text is a localization key
+    /// (GameData/Skywatch/Localization/en-us.cfg), written whole as a constant so a search for the key finds its use.
+    /// Core decides what is said (values and choices); the sentences are built here from templates, so a translation can
+    /// move every part. Plain texts are cached by <see cref="Loc"/>; templates are resolved when the window refreshes.
     /// </summary>
     internal static class ObservatoryText
     {
-        public const string WindowTitle = "Observatory";
-        public const string Close = "Close";
-        public const string NoBodiesKnown = "No bodies are known yet.";
-        public const string DiscoveryOff = "Discovery is off in this game mode: every body starts known.";
-        public const string SelectHint = "Select a body to see its details.";
-        public const string HomeTag = "home";
+        // The ResearchBodies conflict dialog (Bootstrap)
+        private const string KeyDisabledTitle = "#LOC_Skywatch_Dialog_DisabledTitle";
+        private const string KeyDisabledText = "#LOC_Skywatch_Dialog_DisabledText";
+        private const string KeyDialogOk = "#LOC_Skywatch_Dialog_Ok";
+        public static string DisabledTitle => Loc.Text(KeyDisabledTitle);
+        public static string DisabledText => Loc.Text(KeyDisabledText);
+        public static string DialogOk => Loc.Text(KeyDialogOk);
 
-        // Body details (v0.1 slice 2)
-        public const string Legend = "Legend";
-        public const string Star = "Star";
+        // Window
+        private const string KeyWindowTitle = "#LOC_Skywatch_Window_Title";
+        private const string KeyClose = "#LOC_Skywatch_Window_Close";
+        private const string KeyNoBodiesKnown = "#LOC_Skywatch_Window_NoBodiesKnown";
+        private const string KeyDiscoveryOff = "#LOC_Skywatch_Window_DiscoveryOff";
+        private const string KeySelectHint = "#LOC_Skywatch_Window_SelectHint";
+        private const string KeyHomeTag = "#LOC_Skywatch_Window_HomeTag";
+        private const string KeyLegend = "#LOC_Skywatch_Window_Legend";
+        private const string KeyCancel = "#LOC_Skywatch_Window_Cancel";
+        private const string KeySeparator = "#LOC_Skywatch_Format_Separator";
+        private const string KeyOpposition = "#LOC_Skywatch_Window_Opposition";
+        private const string KeyNeverSurveyedShort = "#LOC_Skywatch_Window_NeverSurveyedShort";
+        private const string KeyFaintCompanionsShort = "#LOC_Skywatch_Window_FaintCompanionsShort";
+        private const string KeySurroundingsCaption = "#LOC_Skywatch_Window_SurroundingsCaption";
+        private const string KeyNoMoreCompanions = "#LOC_Skywatch_Window_NoMoreCompanions";
+        private const string KeySectorHint = "#LOC_Skywatch_Window_SectorHint";
+        private const string KeyEyepieceCaption = "#LOC_Skywatch_Window_EyepieceCaption";
+        private const string KeySurveySurroundingsShort = "#LOC_Skywatch_Window_SurveySurroundingsShort";
+        private const string KeyProfileLater = "#LOC_Skywatch_Window_ProfileLater";
+        private const string KeyLevel = "#LOC_Skywatch_Window_Level";
+        private const string KeyStats = "#LOC_Skywatch_Window_Stats";
+        private const string KeyObservationLog = "#LOC_Skywatch_Window_ObservationLog";
+        private const string KeyNoReports = "#LOC_Skywatch_Window_NoReports";
+        private const string KeyHowItWorks = "#LOC_Skywatch_Window_HowItWorks";
+        private const string KeyRunningObserve = "#LOC_Skywatch_Window_RunningObserve";
+        private const string KeyRunningStudy = "#LOC_Skywatch_Window_RunningStudy";
+        private const string KeyRunningSector = "#LOC_Skywatch_Window_RunningSector";
+        private const string KeyRunningSurroundings = "#LOC_Skywatch_Window_RunningSurroundings";
+        private const string KeyRunningRest = "#LOC_Skywatch_Window_RunningRest";
+        private const string KeyDurationDays = "#LOC_Skywatch_Format_DurationDays";
+        private const string KeyDurationHours = "#LOC_Skywatch_Format_DurationHours";
+        private const string KeyDurationDaysHours = "#LOC_Skywatch_Format_DurationDaysHours";
+        private const string KeyPercent = "#LOC_Skywatch_Format_Percent";
+        private const string KeyFundsThen = "#LOC_Skywatch_Format_FundsThen";
+        private const string KeyMagVeryBright = "#LOC_Skywatch_Details_MagVeryBright";
+        private const string KeyMagShort = "#LOC_Skywatch_Window_MagShort";
 
-        public static readonly string[] LegendLines =
+        private static readonly string[] LegendKeys =
         {
-            "First letter: R is rocky (a solid surface), G is gaseous (no solid surface).",
-            "Digit: size on a scale where the home world is 5; each step doubles or halves the radius.",
-            "a: an atmosphere was detected.",
-            "o: an ocean was detected.",
+            "#LOC_Skywatch_Window_Legend_1",
+            "#LOC_Skywatch_Window_Legend_2",
+            "#LOC_Skywatch_Window_Legend_3",
+            "#LOC_Skywatch_Window_Legend_4",
         };
 
-        // Observatory panel and action reasons
-        public const string NoGame = "No game is loaded.";
-        public const string Unavailable = "Observatory unavailable in this system.";
-        public const string Busy = "The Observatory is busy.";
-        public const string NotEnoughFunds = "Not enough funds.";
-        public const string Cancel = "Cancel";
+        private static readonly string[] HowItWorksKeys =
+        {
+            "#LOC_Skywatch_Window_How_1",
+            "#LOC_Skywatch_Window_How_2",
+            "#LOC_Skywatch_Window_How_3",
+            "#LOC_Skywatch_Window_How_4",
+            "#LOC_Skywatch_Window_How_5",
+            "#LOC_Skywatch_Window_How_6",
+        };
 
-        public static string SectorsOpenAt(int level) => $"Surveying the sky needs a level {level} Observatory.";
+        public static string WindowTitle => Loc.Text(KeyWindowTitle);
+        public static string Close => Loc.Text(KeyClose);
+        public static string NoBodiesKnown => Loc.Text(KeyNoBodiesKnown);
+        public static string DiscoveryOff => Loc.Text(KeyDiscoveryOff);
+        public static string SelectHint => Loc.Text(KeySelectHint);
+        public static string HomeTag => Loc.Text(KeyHomeTag);
+        public static string Legend => Loc.Text(KeyLegend);
+        public static string Cancel => Loc.Text(KeyCancel);
+        public static string Opposition => Loc.Text(KeyOpposition);
+        public static string NeverSurveyedShort => Loc.Text(KeyNeverSurveyedShort);
 
-        // Window header, sky band and region summary
-        public const string Opposition = "opposition";
-        public const string NeverSurveyedShort = "never surveyed";
-        public const string Separator = " · ";
-        public const string FaintCompanionsShort = "faint companions";
-        public const string SurroundingsCaption = "surroundings";
-        public const string NoMoreCompanions = "No more companions seen.";
-        public const string SectorHint = "Click a sector of the sky to survey it.";
-        public const string EyepieceCaption = "eyepiece";
-        public const string SurveySurroundingsShort = "Survey surroundings";
-        public const string ProfileLater = "Observation profile appears once surveyed.";
+        /// <summary>The joiner of short pieces on one line ("a · b"), with its spaces.</summary>
+        public static string Separator => Loc.Spaced(KeySeparator);
 
-        public static string Level(int level) => "Level " + level;
+        public static string FaintCompanionsShort => Loc.Text(KeyFaintCompanionsShort);
+        public static string SurroundingsCaption => Loc.Text(KeySurroundingsCaption);
+        public static string NoMoreCompanions => Loc.Text(KeyNoMoreCompanions);
+        public static string SectorHint => Loc.Text(KeySectorHint);
+        public static string EyepieceCaption => Loc.Text(KeyEyepieceCaption);
+        public static string SurveySurroundingsShort => Loc.Text(KeySurveySurroundingsShort);
+        public static string ProfileLater => Loc.Text(KeyProfileLater);
+        public static string ObservationLog => Loc.Text(KeyObservationLog);
+        public static string NoReports => Loc.Text(KeyNoReports);
+        public static string HowItWorks => Loc.Text(KeyHowItWorks);
+
+        /// <summary>The legend of the classification code, one line each.</summary>
+        public static IList<string> LegendLines()
+        {
+            var lines = new List<string>(LegendKeys.Length);
+            foreach (var key in LegendKeys) lines.Add(Loc.Text(key));
+            return lines;
+        }
+
+        /// <summary>The "How it works" lines; the home world's name is the parameter of each.</summary>
+        public static IList<string> HowItWorksLines(string homeWorld)
+        {
+            var lines = new List<string>(HowItWorksKeys.Length);
+            foreach (var key in HowItWorksKeys) lines.Add(Loc.Format(key, homeWorld));
+            return lines;
+        }
+
+        public static string Level(int level) => Loc.Format(KeyLevel, Loc.Number(level));
 
         public static string Stats(double reach, double speed, int capacity) =>
-            $"reach mag {Reach(reach)} · speed {Percent(speed)} · up to {capacity} per survey";
+            Loc.Format(KeyStats, Reach(reach), Percent(speed), Loc.Number(capacity));
 
         /// <summary>"2 d", "2 d 4 h" or "5 h" on the game's calendar.</summary>
         public static string ShortDuration(double seconds)
         {
-            var day = System.Math.Max(1, KSPUtil.dateTimeFormatter.Day);
-            var hours = (long)System.Math.Round(System.Math.Max(0, seconds) / System.Math.Max(1, KSPUtil.dateTimeFormatter.Hour));
-            var perDay = System.Math.Max(1L, (long)System.Math.Round(day / (double)System.Math.Max(1, KSPUtil.dateTimeFormatter.Hour)));
-            var days = hours / perDay;
-            hours -= days * perDay;
-            if (days == 0) return hours + " h";
-            return hours == 0 ? days + " d" : $"{days} d {hours} h";
+            var split = DurationSplit.Split(seconds, KSPUtil.dateTimeFormatter.Day, KSPUtil.dateTimeFormatter.Hour);
+            if (split.Days == 0) return Loc.Format(KeyDurationHours, split.Hours.ToString());
+            return split.Hours == 0
+                ? Loc.Format(KeyDurationDays, split.Days.ToString())
+                : Loc.Format(KeyDurationDaysHours, split.Days.ToString(), split.Hours.ToString());
         }
 
         /// <summary>The short price of an activity: "1,500 · 2 d", or only the duration when it is free.</summary>
         public static string ShortCost(double cost, double seconds) =>
-            (cost > 0 ? cost.ToString("N0", CultureInfo.InvariantCulture) + Separator : "") + ShortDuration(seconds);
+            (cost > 0 ? Loc.Number(cost, "N0") + Separator : "") + ShortDuration(seconds);
 
         public static string WithCost(string label, string cost) => cost == null ? label : label + Separator + cost;
 
-        public static string UpgradeShort(int level, PurchaseCurrency currency, double price) =>
-            "Upgrade to " + level + Separator + price.ToString("N0", CultureInfo.InvariantCulture) +
-            (currency == PurchaseCurrency.Science ? " science" : "");
+        // The details of a body
+        private const string KeyStar = "#LOC_Skywatch_Details_Role_Star";
+        private const string KeyPlanet = "#LOC_Skywatch_Details_Role_Planet";
+        private const string KeyMoon = "#LOC_Skywatch_Details_Role_Moon";
+        private const string KeyTypeOrbits = "#LOC_Skywatch_Details_TypeOrbits";
+        private const string KeyTypeSector = "#LOC_Skywatch_Details_TypeSector";
+        private const string KeyTypeOrbitsSector = "#LOC_Skywatch_Details_TypeOrbitsSector";
+        private const string KeyObserve = "#LOC_Skywatch_Details_Observe";
+        private const string KeyStudy = "#LOC_Skywatch_Details_Study";
+        private const string KeyObserveButton = "#LOC_Skywatch_Details_ObserveButton";
+        private const string KeyStudyButton = "#LOC_Skywatch_Details_StudyButton";
+        private const string KeyObserveParentFirst = "#LOC_Skywatch_Details_ObserveParentFirst";
+        private const string KeyStudyParentFirst = "#LOC_Skywatch_Details_StudyParentFirst";
+        private const string KeyNoGame = "#LOC_Skywatch_Details_NoGame";
+        private const string KeyUnavailable = "#LOC_Skywatch_Details_Unavailable";
+        private const string KeyBusy = "#LOC_Skywatch_Details_Busy";
+        private const string KeyNotEnoughFunds = "#LOC_Skywatch_Details_NotEnoughFunds";
+        private const string KeySectorsOpenAt = "#LOC_Skywatch_Details_SectorsOpenAt";
+        private const string KeySurveyButton = "#LOC_Skywatch_Details_SurveyButton";
+        private const string KeyTooFaint = "#LOC_Skywatch_Details_TooFaint";
+        private const string KeyOutOfReach = "#LOC_Skywatch_Details_OutOfReach";
+        private const string KeyComesWithinReach = "#LOC_Skywatch_Details_ComesWithinReach";
+        private const string KeyBeyondReach = "#LOC_Skywatch_Details_BeyondReach";
+        private const string KeyMagNow = "#LOC_Skywatch_Details_MagNow";
+        private const string KeyMagNearBrightest = "#LOC_Skywatch_Details_MagNearBrightest";
+        private const string KeyMagBest = "#LOC_Skywatch_Details_MagBest";
+        private const string KeyCompanionsLine = "#LOC_Skywatch_Details_CompanionsLine";
+        private const string KeyNoCompanions = "#LOC_Skywatch_Details_NoCompanions";
+        private const string KeyCompanionTraces = "#LOC_Skywatch_Details_CompanionTraces";
+        private const string KeySurveyItsSector = "#LOC_Skywatch_Details_SurveyItsSector";
+
+        public static string Star => Loc.Text(KeyStar);
+        public static string Busy => Loc.Text(KeyBusy);
+        public static string NoGame => Loc.Text(KeyNoGame);
+        public static string Unavailable => Loc.Text(KeyUnavailable);
+        public static string NotEnoughFunds => Loc.Text(KeyNotEnoughFunds);
+        public static string CompanionsLine => Loc.Text(KeyCompanionsLine);
+        public static string NoCompanions => Loc.Text(KeyNoCompanions);
+        public static string CompanionTraces => Loc.Text(KeyCompanionTraces);
+        public static string SurveyItsSector => Loc.Text(KeySurveyItsSector);
+        public static string SectorsOpenAt(int level) => Loc.Format(KeySectorsOpenAt, Loc.Number(level));
 
         public static string ActionVerb(Core.Activities.BodyAction action) =>
-            action == Core.Activities.BodyAction.Observe ? "Observe" : "Study";
+            Loc.Text(action == Core.Activities.BodyAction.Observe ? KeyObserve : KeyStudy);
 
-        public static string LastSurveyed(int daysAgo) =>
-            daysAgo == 0 ? "last surveyed today" : "last surveyed " + ReportText.Days(daysAgo) + " ago";
+        public static string ActionButton(Core.Activities.BodyAction action, string body) =>
+            Loc.Format(action == Core.Activities.BodyAction.Observe ? KeyObserveButton : KeyStudyButton, body);
+
+        public static string ParentFirst(Core.Activities.BodyAction action, string parent) =>
+            Loc.Format(action == Core.Activities.BodyAction.Observe ? KeyObserveParentFirst : KeyStudyParentFirst, parent);
 
         /// <summary>The second line of the body details; the sector only for bodies outside the home system.</summary>
         public static string TypeLine(BodyRole role, string parent, int? sector)
         {
             var text = Role(role);
-            if (parent != null) text += " · orbits " + parent;
-            if (sector.HasValue) text += " · in sector " + sector.Value;
+            if (parent != null && sector.HasValue)
+                return Loc.Format(KeyTypeOrbitsSector, text, parent, Loc.Number(sector.Value));
+            if (parent != null) return Loc.Format(KeyTypeOrbits, text, parent);
+            if (sector.HasValue) return Loc.Format(KeyTypeSector, text, Loc.Number(sector.Value));
             return text;
+        }
+
+        public static string SurveyButton(string homePlanet) => Loc.Format(KeySurveyButton, homePlanet);
+
+        public static string TooFaint(double? magnitude, double reach) =>
+            magnitude.HasValue
+                ? Loc.Format(KeyTooFaint, Number(magnitude.Value), Reach(reach))
+                : Loc.Text(KeyOutOfReach);
+
+        public static string TooFaintAhead(ApproachOutlook outlook, double reach) =>
+            outlook.WithinReach(reach)
+                ? Loc.Format(KeyComesWithinReach, ReportText.Days(outlook.Days), Number(outlook.Magnitude))
+                : Loc.Text(KeyBeyondReach);
+
+        /// <summary>
+        /// The details' magnitude line: "mag 0.42 now · best −1.07 on Y1 D104 (in 39 d)". The best part only for bodies
+        /// still to be studied (<paramref name="outlook"/> null otherwise).
+        /// </summary>
+        public static string MagnitudeLine(double magnitude, ApproachOutlook? outlook, double ut)
+        {
+            var text = ReportRules.IsVeryBright(magnitude)
+                ? Loc.Text(KeyMagVeryBright)
+                : Loc.Format(KeyMagNow, Number(magnitude));
+            if (!outlook.HasValue) return text;
+            if (!outlook.Value.ShowsBest) return text + Separator + Loc.Text(KeyMagNearBrightest);
+            var best = ReportRules.IsVeryBright(outlook.Value.Magnitude)
+                ? Loc.Text(KeyMagVeryBright)
+                : Number(outlook.Value.Magnitude);
+            return Loc.Format(KeyMagBest, text, best, KSPUtil.PrintDateCompact(ut, false).Replace(",", ""),
+                outlook.Value.Days.ToString());
+        }
+
+        /// <summary>The magnitude in a catalog row.</summary>
+        public static string MagnitudeShort(double? magnitude)
+        {
+            if (!magnitude.HasValue) return "";
+            return ReportRules.IsVeryBright(magnitude.Value)
+                ? Loc.Text(KeyMagVeryBright)
+                : Loc.Format(KeyMagShort, Number(magnitude.Value));
+        }
+
+        public static string Role(BodyRole role)
+        {
+            switch (role)
+            {
+                case BodyRole.Star: return Loc.Text(KeyStar);
+                case BodyRole.Planet: return Loc.Text(KeyPlanet);
+                default: return Loc.Text(KeyMoon);
+            }
         }
 
         // The Sky section (v0.1 slice 3)
-        public const string FaintCompanionsSuffix = "· faint companions";
-        public const string CompanionsLine =
-            "Faint companions: points that follow it across the sky, not yet confirmed.";
-        public const string NoCompanions = "No companions seen.";
-        public const string CompanionTraces =
-            "Faint traces near it: something may be there, but seeing it will need a better instrument.";
-        private const string OppositeLegend = "Dashed line: opposite the star; outer planets are closest there.";
-        public const string SurveyItsSector = "Survey its sector";
-        public const string NeverSurveyed = "Never surveyed.";
+        private const string KeyFaintCompanionsSuffix = "#LOC_Skywatch_Sky_FaintCompanionsSuffix";
+        private const string KeyNeverSurveyed = "#LOC_Skywatch_Sky_NeverSurveyed";
+        private const string KeySkyTitle = "#LOC_Skywatch_Sky_Title";
+        private const string KeySurveySectorButton = "#LOC_Skywatch_Sky_SurveySectorButton";
+        private const string KeySurroundingsTitle = "#LOC_Skywatch_Sky_SurroundingsTitle";
+        private const string KeySectorName = "#LOC_Skywatch_Sky_SectorName";
+        private const string KeySectorTitle = "#LOC_Skywatch_Sky_SectorTitle";
+        private const string KeyStarInSector = "#LOC_Skywatch_Sky_StarInSector";
+        private const string KeyKnownHere = "#LOC_Skywatch_Sky_KnownHere";
+        private const string KeyKnownNone = "#LOC_Skywatch_Sky_KnownNone";
+        private const string KeyWithCompanions = "#LOC_Skywatch_Sky_WithCompanions";
+        private const string KeyTooltipMoons = "#LOC_Skywatch_Sky_TooltipMoons";
+        private const string KeyWhenToday = "#LOC_Skywatch_Sky_WhenToday";
+        private const string KeyWhenDaysAgo = "#LOC_Skywatch_Sky_WhenDaysAgo";
+        private const string KeyLastSurveyed = "#LOC_Skywatch_Sky_LastSurveyed";
+        private const string KeyHistoryNothingNew = "#LOC_Skywatch_Sky_HistoryNothingNew";
+        private const string KeyHistoryNames = "#LOC_Skywatch_Sky_HistoryNames";
+        private const string KeyHistoryPlain = "#LOC_Skywatch_Sky_HistoryPlain";
+        private const string KeyHistoryTraces = "#LOC_Skywatch_Sky_HistoryTraces";
+        private const string KeyHistoryMore = "#LOC_Skywatch_Sky_HistoryMore";
+        private const string KeyHistorySurveys = "#LOC_Skywatch_Sky_HistorySurveys";
+        private const string KeyEntrySeparator = "#LOC_Skywatch_Format_EntrySeparator";
+        private const string KeyMoonsSeparator = "#LOC_Skywatch_Format_MoonsSeparator";
 
-        public static string SkyTitle(string homeWorld) => "Sky seen from " + homeWorld;
-        public static string SurveySectorButton(int sector) => "Survey sector " + sector;
-        public static string SurroundingsTitle(string homePlanet) => "Surroundings of " + homePlanet;
-        public static string SectorName(int sector) => "Sector " + sector;
+        public static string NeverSurveyed => Loc.Text(KeyNeverSurveyed);
+
+        public static string SkyTitle(string homeWorld) => Loc.Format(KeySkyTitle, homeWorld);
+        public static string SurveySectorButton(int sector) => Loc.Format(KeySurveySectorButton, Loc.Number(sector));
+        public static string SurroundingsTitle(string homePlanet) => Loc.Format(KeySurroundingsTitle, homePlanet);
+        public static string SectorName(int sector) => Loc.Format(KeySectorName, Loc.Number(sector));
 
         public static string SectorTitle(int sector) =>
-            $"Sector {sector} · {ReportText.Degrees(Core.Sectors.SectorGrid.Start(sector))}–" +
-            ReportText.Degrees(Core.Sectors.SectorGrid.End(sector));
+            Loc.Format(KeySectorTitle, Loc.Number(sector), ReportText.Degrees(Core.Sectors.SectorGrid.Start(sector)),
+                ReportText.Degrees(Core.Sectors.SectorGrid.End(sector)));
 
-        public static string StarInSector(string star) => star + " here";
-        public static string KnownHere(string list) => "known: " + (string.IsNullOrEmpty(list) ? "none" : list);
+        public static string StarInSector(string star) => Loc.Format(KeyStarInSector, star);
+
+        public static string KnownHere(string list) =>
+            string.IsNullOrEmpty(list) ? Loc.Text(KeyKnownNone) : Loc.Format(KeyKnownHere, list);
+
         public static string WithCompanions(string body, bool companions) =>
-            companions ? body + " (faint companions)" : body;
+            companions ? Loc.Format(KeyWithCompanions, body) : body;
+
+        /// <summary>What the sector's known line puts between planets, and between a planet and its moons.</summary>
+        public static string EntrySeparator => Loc.Trailing(KeyEntrySeparator);
+
+        public static string MoonsSeparator => Loc.Spaced(KeyMoonsSeparator);
 
         public static string SkyTooltip(string body, IList<string> moons, bool companions)
         {
-            var text = body;
-            if (moons.Count > 0)
-            {
-                var names = "";
-                for (var i = 0; i < moons.Count; i++) names += (i > 0 ? ", " : "") + moons[i];
-                text += ": " + names;
-            }
-            return companions ? text + " " + FaintCompanionsSuffix : text;
+            var text = moons.Count > 0 ? Loc.Format(KeyTooltipMoons, body, Loc.Join(moons)) : body;
+            return companions ? text + " " + Loc.Text(KeyFaintCompanionsSuffix) : text;
         }
+
+        private static string When(int daysAgo) =>
+            daysAgo == 0 ? Loc.Text(KeyWhenToday) : Loc.Format(KeyWhenDaysAgo, daysAgo.ToString());
+
+        public static string LastSurveyed(int daysAgo) => Loc.Format(KeyLastSurveyed, When(daysAgo));
 
         /// <summary>The last survey of a region, in one line.</summary>
-        public static string History(Core.Survey.HistoryLine line)
+        public static string History(HistoryLine line)
         {
             if (line == null) return NeverSurveyed;
-            var when = line.DaysAgo == 0 ? "today" : ReportText.Days(line.DaysAgo) + " ago";
-            var text = $"Last surveyed {when}, reach {Reach(line.Reach)}";
-            if (line.NothingNew) text += ": nothing new.";
-            else if (line.Names.Count == 0) text += ".";
+            var when = When(line.DaysAgo);
+            var reach = Reach(line.Reach);
+            string text;
+            if (line.NothingNew) text = Loc.Format(KeyHistoryNothingNew, when, reach);
+            else if (line.Names.Count == 0) text = Loc.Format(KeyHistoryPlain, when, reach);
             else
             {
-                var names = "";
-                for (var i = 0; i < line.Names.Count; i++)
-                    names += (i > 0 ? ", " : "") + ReportText.Name(line.Names[i]);
-                text += $": orbit determined for {names}.";
+                var names = new List<string>(line.Names.Count);
+                foreach (var name in line.Names) names.Add(ReportText.Name(name));
+                text = Loc.Format(KeyHistoryNames, when, reach, Loc.Join(names));
             }
-            if (line.FaintTraces) text += " Faint traces near the limit.";
-            if (line.MoreDetected) text += " More moving objects await follow-up.";
-            if (line.Surveys > 1) text += $" ({line.Surveys} surveys)";
+            if (line.FaintTraces) text += " " + Loc.Text(KeyHistoryTraces);
+            if (line.MoreDetected) text += " " + Loc.Text(KeyHistoryMore);
+            if (line.Surveys > 1) text += " " + Loc.Format(KeyHistorySurveys, line.Surveys.ToString());
             return text;
         }
-        public const string ObservationLog = "Observation log";
-        public const string NoReports = "No observations yet.";
-        public const string HowItWorks = "How it works";
-
-        public static readonly string[] HowItWorksLines =
-        {
-            "Magnitude measures how bright a body looks from here (higher is fainter); the Observatory reaches a magnitude.",
-            "Surveys find moving objects near {home} or in one of 8 sectors of the sky; inner planets stay close to the star.",
-            OppositeLegend,
-            "Observing a body tells what kind of world it is (Surveyed); studying it charts it for flights (Characterized).",
-            "Faint bodies take longer; each body has a best time to look, when it comes closest.",
-            "Some bodies are beyond this instrument: they need a better one.",
-        };
 
         // The building and buying levels
-        public const string BuildingName = "KSC Observatory";
-        public const string BuildingDescription = "Surveys the sky and keeps track of what has been found.";
-        public const string Upgrade = "Upgrade";
+        private const string KeyBuildingName = "#LOC_Skywatch_Level_BuildingName";
+        private const string KeyBuildingDescription = "#LOC_Skywatch_Level_BuildingDescription";
+        private const string KeyUpgrade = "#LOC_Skywatch_Level_Upgrade";
+        private const string KeyUpgradeButton = "#LOC_Skywatch_Level_UpgradeButton";
+        private const string KeyUpgradeTitle = "#LOC_Skywatch_Level_UpgradeTitle";
+        private const string KeyUpgradeShortFunds = "#LOC_Skywatch_Level_UpgradeShortFunds";
+        private const string KeyUpgradeShortScience = "#LOC_Skywatch_Level_UpgradeShortScience";
+        private const string KeyUpgraded = "#LOC_Skywatch_Message_Upgraded";
+        private const string KeyPriceFunds = "#LOC_Skywatch_Level_PriceFunds";
+        private const string KeyPriceScience = "#LOC_Skywatch_Level_PriceScience";
+        private const string KeyBlockDiscoveryOff = "#LOC_Skywatch_Level_Block_DiscoveryOff";
+        private const string KeyBlockHighestLevel = "#LOC_Skywatch_Level_Block_HighestLevel";
+        private const string KeyBlockNotEnoughFunds = "#LOC_Skywatch_Level_Block_NotEnoughFunds";
+        private const string KeyBlockNotEnoughScience = "#LOC_Skywatch_Level_Block_NotEnoughScience";
+        private const string KeyChangeSectors = "#LOC_Skywatch_Level_ChangeSectors";
+        private const string KeyReachLine = "#LOC_Skywatch_Level_ReachLine";
+        private const string KeySpeedLine = "#LOC_Skywatch_Level_SpeedLine";
+        private const string KeyCapacityLine = "#LOC_Skywatch_Level_CapacityLine";
 
-        public static string UpgradeButton(int level) => "Upgrade to level " + level;
-        public static string UpgradeTitle(int level) => $"Upgrade the KSC Observatory to level {level}?";
-        public static string Upgraded(int level) => $"KSC Observatory upgraded to level {level}.";
+        public static string BuildingName => Loc.Text(KeyBuildingName);
+        public static string BuildingDescription => Loc.Text(KeyBuildingDescription);
+        public static string Upgrade => Loc.Text(KeyUpgrade);
+
+        public static string UpgradeButton(int level) => Loc.Format(KeyUpgradeButton, Loc.Number(level));
+        public static string UpgradeTitle(int level) => Loc.Format(KeyUpgradeTitle, Loc.Number(level));
+        public static string Upgraded(int level) => Loc.Format(KeyUpgraded, Loc.Number(level));
+
+        public static string UpgradeShort(int level, PurchaseCurrency currency, double price) =>
+            Loc.Format(currency == PurchaseCurrency.Science ? KeyUpgradeShortScience : KeyUpgradeShortFunds,
+                Loc.Number(level), Loc.Number(price, "N0"));
 
         public static string Price(PurchaseCurrency currency, double amount) =>
-            amount.ToString("N0", CultureInfo.InvariantCulture) +
-            (currency == PurchaseCurrency.Science ? " science" : " funds");
+            Loc.Format(currency == PurchaseCurrency.Science ? KeyPriceScience : KeyPriceFunds, Loc.Number(amount, "N0"));
 
         public static string PurchaseReason(PurchaseBlock block)
         {
             switch (block)
             {
-                case PurchaseBlock.DiscoveryOff: return "Discovery is off in this game.";
-                case PurchaseBlock.HighestLevel: return "The Observatory is at its highest level.";
-                case PurchaseBlock.NotEnoughFunds: return NotEnoughFunds;
-                case PurchaseBlock.NotEnoughScience: return "Not enough science.";
+                case PurchaseBlock.DiscoveryOff: return Loc.Text(KeyBlockDiscoveryOff);
+                case PurchaseBlock.HighestLevel: return Loc.Text(KeyBlockHighestLevel);
+                case PurchaseBlock.NotEnoughFunds: return Loc.Text(KeyBlockNotEnoughFunds);
+                case PurchaseBlock.NotEnoughScience: return Loc.Text(KeyBlockNotEnoughScience);
                 default: return "";
             }
         }
@@ -197,7 +388,7 @@ namespace Skywatch.Observatory
                 case LevelFeature.Reach: return ReachLine(change.To);
                 case LevelFeature.Capacity: return CapacityLine((int)change.To);
                 case LevelFeature.Speed: return SpeedLine(change.To);
-                case LevelFeature.Sectors: return "surveys the sky in 8 sectors";
+                case LevelFeature.Sectors: return Loc.Text(KeyChangeSectors);
                 default: return "";
             }
         }
@@ -211,97 +402,63 @@ namespace Skywatch.Observatory
         }
 
         /// <summary>An instrument's reach as every text shows it: one decimal only when it has one.</summary>
-        public static string Reach(double reach) =>
-            reach.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace("-", "−");
+        public static string Reach(double reach) => Loc.Number(reach, "0.#");
 
-        public static string LevelLine(int level) => "Observatory level " + level;
-        public static string ReachLine(double reach) => "Reach: magnitude " + Reach(reach);
+        public static string ReachLine(double reach) => Loc.Format(KeyReachLine, Reach(reach));
 
         /// <summary>Speed as a percentage of the base speed (level 1 by default: 100%).</summary>
-        public static string SpeedLine(double speed) => "Observation speed: " + Percent(speed);
+        public static string SpeedLine(double speed) => Loc.Format(KeySpeedLine, Percent(speed));
 
-        private static string Percent(double speed) => (speed * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+        private static string Percent(double speed) => Loc.Format(KeyPercent, Loc.Number(speed * 100, "0.##"));
 
-        public static string CapacityLine(int capacity) => "Objects per survey: up to " + capacity;
-        public static string SurveyButton(string homePlanet) => "Survey the surroundings of " + homePlanet;
+        public static string CapacityLine(int capacity) => Loc.Format(KeyCapacityLine, Loc.Number(capacity));
 
         public static string SurveyCostAndDuration(double cost, double seconds) =>
-            (cost > 0 ? cost.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " funds, " : "") +
-            KSPUtil.PrintDateDelta(seconds, false);
+            cost > 0 ? Loc.Format(KeyFundsThen, Loc.Number(cost, "N0"), KSPUtil.PrintDateDelta(seconds, false))
+                     : KSPUtil.PrintDateDelta(seconds, false);
 
         /// <summary>
         /// What the Observatory is doing; <paramref name="name"/> is the target, the surveyed planet or the sector number.
         /// </summary>
         public static string RunningTitle(string kind, string name) =>
-            kind == Core.Survey.ActivityKinds.Observe ? "Observing " + name
-            : kind == Core.Survey.ActivityKinds.Study ? "Studying " + name
-            : kind == Core.Survey.ActivityKinds.SurveySector ? "Surveying sector " + name
-            : "Surveying the surroundings of " + name;
+            Loc.Format(kind == ActivityKinds.Observe ? KeyRunningObserve
+                : kind == ActivityKinds.Study ? KeyRunningStudy
+                : kind == ActivityKinds.SurveySector ? KeyRunningSector
+                : KeyRunningSurroundings, name);
 
         public static string RunningRest(double remainingSeconds, double progress) =>
-            $"{(progress * 100).ToString("0", CultureInfo.InvariantCulture)}% · {ShortDuration(remainingSeconds)} left";
+            Loc.Format(KeyRunningRest, Loc.Format(KeyPercent, Loc.Number(progress * 100, "0")),
+                ShortDuration(remainingSeconds));
 
-        public static string ActionButton(Core.Activities.BodyAction action, string body) =>
-            (action == Core.Activities.BodyAction.Observe ? "Observe " : "Study ") + body;
-
-        public static string ActionCostAndDuration(double cost, double seconds) =>
-            (cost > 0 ? cost.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " funds, " : "") +
-            ReportText.Days(ReportText.WholeDays(seconds));
-
-        public static string ParentFirst(Core.Activities.BodyAction action, string parent) =>
-            (action == Core.Activities.BodyAction.Observe ? "Observe " : "Study ") + parent + " first.";
-
-        public static string TooFaint(double? magnitude, double reach) =>
-            magnitude.HasValue
-                ? $"Too faint now: magnitude {Number(magnitude.Value)}, the Observatory reaches {Reach(reach)}."
-                : "Out of the Observatory's reach.";
-
-        public static string TooFaintAhead(Core.Observation.ApproachOutlook outlook, double reach) =>
-            outlook.WithinReach(reach)
-                ? $"It comes within reach in {ReportText.Days(outlook.Days)} (magnitude {Number(outlook.Magnitude)})."
-                : "Beyond this instrument's reach, even at its brightest.";
-
-        /// <summary>
-        /// The details' magnitude line: "mag 0.42 now · best −1.07 on Y1 D104 (in 39 d)". The best part only for bodies
-        /// still to be studied (<paramref name="outlook"/> null otherwise).
-        /// </summary>
-        public static string MagnitudeLine(double magnitude, Core.Observation.ApproachOutlook? outlook, double ut)
+        public static string ActionCostAndDuration(double cost, double seconds)
         {
-            var text = magnitude < -5 ? "very bright" : "mag " + Number(magnitude) + " now";
-            if (!outlook.HasValue) return text;
-            if (!outlook.Value.ShowsBest) return text + Separator + "near its brightest";
-            var best = outlook.Value.Magnitude < -5 ? "very bright" : Number(outlook.Value.Magnitude);
-            return $"{text} · best {best} on {KSPUtil.PrintDateCompact(ut, false).Replace(",", "")} (in {outlook.Value.Days} d)";
+            var days = ReportText.Days(ReportText.WholeDays(seconds));
+            return cost > 0 ? Loc.Format(KeyFundsThen, Loc.Number(cost, "N0"), days) : days;
         }
 
-        /// <summary>The magnitude in a catalog row.</summary>
-        public static string MagnitudeShort(double? magnitude)
-        {
-            if (!magnitude.HasValue) return "";
-            return magnitude.Value < -5 ? "very bright" : "mag " + Number(magnitude.Value);
-        }
+        /// <summary>A magnitude as the reports write it: two decimals.</summary>
+        internal static string Number(double value) => Loc.Number(value, "0.00");
 
-        private static string Number(double value) =>
-            value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace("-", "−");
+        // The science archive. The experiment's own texts (Science.cfg) use keys the game translates when it loads.
+        private const string KeyCampaignTitle = "#LOC_Skywatch_Archive_CampaignTitle";
+
+        /// <summary>The title of a body's observing campaign in the R&amp;D archive.</summary>
+        public static string CampaignTitle(string body) => Loc.Format(KeyCampaignTitle, body);
+
+        // The discovery states
+        private const string KeyStateUnknown = "#LOC_Skywatch_Window_State_Unknown";
+        private const string KeyStateResolved = "#LOC_Skywatch_Window_State_Resolved";
+        private const string KeyStateSurveyed = "#LOC_Skywatch_Window_State_Surveyed";
+        private const string KeyStateCharacterized = "#LOC_Skywatch_Window_State_Characterized";
 
         public static string State(DiscoveryState state)
         {
             switch (state)
             {
-                case DiscoveryState.Resolved: return "Resolved";
-                case DiscoveryState.Surveyed: return "Surveyed";
-                case DiscoveryState.Characterized: return "Characterized";
-                default: return "Unknown"; // never shown: the catalog has no Unknown entry
-            }
-        }
-
-        public static string Role(BodyRole role)
-        {
-            switch (role)
-            {
-                case BodyRole.Star: return "Star";
-                case BodyRole.Planet: return "Planet";
-                default: return "Moon";
+                case DiscoveryState.Resolved: return Loc.Text(KeyStateResolved);
+                case DiscoveryState.Surveyed: return Loc.Text(KeyStateSurveyed);
+                case DiscoveryState.Characterized: return Loc.Text(KeyStateCharacterized);
+                default: return Loc.Text(KeyStateUnknown); // never shown: the catalog has no Unknown entry
             }
         }
     }

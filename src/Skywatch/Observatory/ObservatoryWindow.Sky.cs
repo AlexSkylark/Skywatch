@@ -371,10 +371,10 @@ namespace Skywatch.Observatory
                 var moons = new List<string>();
                 foreach (var moon in planet.Moons)
                     moons.Add(ObservatoryText.WithCompanions(ReportText.Name(moon.Name), moon.Companions));
-                if (moons.Count > 0) entry += " — " + string.Join(", ", moons.ToArray());
+                if (moons.Count > 0) entry += ObservatoryText.MoonsSeparator + Loc.Join(moons);
                 entries.Add(entry);
             }
-            _regionLines.Add(ObservatoryText.KnownHere(string.Join("; ", entries.ToArray())));
+            _regionLines.Add(ObservatoryText.KnownHere(Loc.JoinWith(entries, ObservatoryText.EntrySeparator)));
         }
 
         private void AddHistory(SkywatchScenario scenario, string key)

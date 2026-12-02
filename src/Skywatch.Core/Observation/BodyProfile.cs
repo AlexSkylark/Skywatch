@@ -20,6 +20,15 @@ namespace Skywatch.Core.Observation
         public double Weight { get; }
     }
 
+    /// <summary>What the air and water of a body show, for the reading of its classification.</summary>
+    public enum ProfileEnvelope
+    {
+        None,
+        Atmosphere,
+        Ocean,
+        AtmosphereAndOcean,
+    }
+
     /// <summary>The biome covering the largest share of a surface.</summary>
     public sealed class Terrain
     {
@@ -73,33 +82,10 @@ namespace Skywatch.Core.Observation
                   (SizeDigit.HasValue ? SizeDigit.Value.ToString(CultureInfo.InvariantCulture) : "") +
                   (Atmosphere ? "a" : "") + (Ocean ? "o" : "");
 
-        /// <summary>The plain-language reading of the code; empty for stars.</summary>
-        public string Translation(string homeName)
-        {
-            if (IsStar) return "";
-            var text = HasSolidSurface ? "rocky" : "gaseous";
-            if (SizeDigit.HasValue) text += ", " + SizeWords(SizeDigit.Value, homeName);
-            if (Atmosphere) return text + (Ocean ? ", with an atmosphere and an ocean" : ", with an atmosphere");
-            return text + (Ocean ? ", with an ocean, no atmosphere" : ", no atmosphere");
-        }
-
-        public static string SizeWords(int digit, string homeName)
-        {
-            var radius = homeName + "'s radius";
-            switch (digit)
-            {
-                case 0: return "less than 1/32 of " + radius;
-                case 1: return "about a sixteenth of " + radius;
-                case 2: return "about an eighth of " + radius;
-                case 3: return "about a quarter of " + radius;
-                case 4: return "about half of " + radius;
-                case HomeDigit: return "about the size of " + homeName;
-                case 6: return "about twice " + radius;
-                case 7: return "about 4 times " + radius;
-                case 8: return "about 8 times " + radius;
-                default: return "more than 16 times " + radius;
-            }
-        }
+        /// <summary>Which of an atmosphere and an ocean the body shows (the layer words it in the player's language).</summary>
+        public ProfileEnvelope Envelope =>
+            Atmosphere ? (Ocean ? ProfileEnvelope.AtmosphereAndOcean : ProfileEnvelope.Atmosphere)
+                       : (Ocean ? ProfileEnvelope.Ocean : ProfileEnvelope.None);
 
         /// <summary><c>5 + round(log2(radius ÷ home radius))</c>, clamped to 0–9; null if either is unusable.</summary>
         public static int? Digit(double radius, double homeRadius)

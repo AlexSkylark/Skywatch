@@ -45,6 +45,7 @@ namespace Skywatch.Dev.SelfTests
             new ObservationLogNoUnknownTest(),
             new SkyStripNoUnknownTest(),
             new ReportVariantsCompleteTest(),
+            new LocalizationKeysPresentTest(),
             new CampaignSubjectsVisibleTest(),
             new OffersReferenceKnownBodiesTest(),
             ArchiveTest,

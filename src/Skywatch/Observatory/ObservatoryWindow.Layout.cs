@@ -15,6 +15,28 @@ namespace Skywatch.Observatory
 
         /// <summary>One entry per text that did not fit: the width it needs, the width it had, the text.</summary>
         internal readonly HashSet<string> LayoutOverflows = new HashSet<string>();
+
+        /// <summary>Texts drawn that show a localization key or a character the window's fonts lack.</summary>
+        internal readonly HashSet<string> TextProblems = new HashSet<string>();
+
+        private static bool FontHas(char c)
+        {
+            if (c == '\n' || c == '\t' || (c >= 0x20 && c <= 0x7E)) return true;
+            if (c >= 0x00A0 && c <= 0x017F) return "ŢţĳĲſ".IndexOf(c) < 0;
+            return "·−–—…’“”€".IndexOf(c) >= 0;
+        }
+
+        private void CheckShownText(string text)
+        {
+            if (text.Contains("#LOC_")) TextProblems.Add("shows a key: " + text);
+            if (text.Contains(@"\u")) TextProblems.Add("shows an escape that was not read: " + text);
+            foreach (var c in text)
+            {
+                if (FontHas(c)) continue;
+                TextProblems.Add($"character U+{(int)c:X4} not in the fonts: {text}");
+                break;
+            }
+        }
 #endif
 
         /// <summary>Call with the rectangle a text was drawn in.</summary>
@@ -23,6 +45,7 @@ namespace Skywatch.Observatory
         {
 #if DEBUG
             if (!MeasureLayout || Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
+            CheckShownText(text);
             var width = rect.width;
             var content = new GUIContent(text);
             var oneLine = style.wordWrap

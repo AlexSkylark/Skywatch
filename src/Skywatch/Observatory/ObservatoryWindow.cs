@@ -56,8 +56,11 @@ namespace Skywatch.Observatory
         private const float ColumnsMaxHeight = 340f;
         private const float ColumnsMinHeight = 220f;
         private const float LogMinHeight = 60f;
+        // Minimum widths: a language whose text is longer widens them (measured, see FitWidths).
         private const float CancelButtonWidth = 70f;
         private const float CloseButtonWidth = 100f;
+        private float _cancelWidth = CancelButtonWidth;
+        private float _closeWidth = CloseButtonWidth;
         private const float RebuildIntervalSeconds = 5f;
         private const float PanelIntervalSeconds = 1f;
         // A building that never says whether it works must not leave the Space Center without any way in.
@@ -82,6 +85,8 @@ namespace Skywatch.Observatory
             public bool Companions;
             /// <summary>The quiet text after the name: home, magnitude, faint companions.</summary>
             public string Info = "";
+            /// <summary>The same without the "faint companions" tag (the halo says it too), for a language where it does not fit.</summary>
+            public string InfoShort = "";
             public Color Color;
         }
 
@@ -129,6 +134,7 @@ namespace Skywatch.Observatory
 
         private const float IndentPerDepth = 20f;
         private const float StateColumnWidth = 100f;
+        private float _stateWidth = StateColumnWidth;
 
         // The skin and the styles built from it die with the window, so none of them is static.
         private ObservatorySkin _skin;
@@ -151,7 +157,7 @@ namespace Skywatch.Observatory
 
         // Reused so that measuring a text does not allocate.
         private readonly GUIContent _scratch = new GUIContent();
-        private static readonly GUIContent TitleContent = new GUIContent(ObservatoryText.WindowTitle);
+        private readonly GUIContent _titleContent = new GUIContent();
         private GUI.WindowFunction _drawWindow;
 
         // The catalog's area inside the window, as last drawn.
@@ -226,6 +232,7 @@ namespace Skywatch.Observatory
                 GameEvents.onGUIApplicationLauncherReady.Add(OnLauncherReady);
                 GameEvents.onGUIApplicationLauncherUnreadifying.Add(OnLauncherUnreadifying);
                 GameEvents.onGameSceneLoadRequested.Add(OnSceneLoadRequested);
+                Loc.Changed += OnLanguageChanged;
                 _subscribed = true;
                 _startedAt = Time.unscaledTime;
 
@@ -247,6 +254,7 @@ namespace Skywatch.Observatory
                     GameEvents.onGUIApplicationLauncherReady.Remove(OnLauncherReady);
                     GameEvents.onGUIApplicationLauncherUnreadifying.Remove(OnLauncherUnreadifying);
                     GameEvents.onGameSceneLoadRequested.Remove(OnSceneLoadRequested);
+                    Loc.Changed -= OnLanguageChanged;
                 }
                 ReleaseLock();
                 RemoveButton();
@@ -348,6 +356,15 @@ namespace Skywatch.Observatory
             _button = null;
         }
 
+        /// <summary>The language changed while the game runs: every text is built again at the next update.</summary>
+        private void OnLanguageChanged()
+        {
+            _dirty = true;
+            _skyStale = true;
+            _tabStale = true;
+            _nextPanel = 0f;
+        }
+
         private void OnButtonOn()
         {
             _open = true;
@@ -432,9 +449,11 @@ namespace Skywatch.Observatory
                     var info = new List<string>();
                     if (entry.IsHomeWorld) info.Add(ObservatoryText.HomeTag);
                     if (magnitudeText.Length > 0) info.Add(magnitudeText);
+                    var infoShort = string.Join(ObservatoryText.Separator, info.ToArray());
                     if (companions) info.Add(ObservatoryText.FaintCompanionsShort);
                     _rows.Add(new Row
                     {
+                        InfoShort = infoShort,
                         BodyName = entry.BodyName,
                         Label = display,
                         Info = string.Join(ObservatoryText.Separator, info.ToArray()),
@@ -545,9 +564,9 @@ namespace Skywatch.Observatory
             {
                 var homePlanet = ReportText.Name(ActivityController.HomePlanet(scenario));
                 _howLines.Clear();
-                foreach (var line in ObservatoryText.HowItWorksLines) _howLines.Add(line.Replace("{home}", homePlanet));
+                _howLines.AddRange(ObservatoryText.HowItWorksLines(homePlanet));
                 _howLines.Add(ObservatoryText.Legend);
-                _howLines.AddRange(ObservatoryText.LegendLines);
+                _howLines.AddRange(ObservatoryText.LegendLines());
                 foreach (var report in scenario.Observatory.Log)
                 {
                     _logLines.Add(ReportText.Header(report));
@@ -657,7 +676,8 @@ namespace Skywatch.Observatory
                 EnsureStyles();
                 GUI.skin = _skin.Skin;
                 GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(s, s, 1f));
-                _windowRect = GUI.Window(WindowId, _windowRect, _drawWindow, TitleContent);
+                _titleContent.text = ObservatoryText.WindowTitle; // cached by Loc: no allocation
+                _windowRect = GUI.Window(WindowId, _windowRect, _drawWindow, _titleContent);
                 if (_bringToFront)
                 {
                     GUI.BringWindowToFront(WindowId);
@@ -769,14 +789,31 @@ namespace Skywatch.Observatory
             return style.CalcSize(_scratch).x;
         }
 
+        /// <summary>
+        /// Widths that hold text follow the text of the language: the fixed numbers are minimums, so a longer word widens
+        /// its button or column instead of being cut. Measuring allocates nothing.
+        /// </summary>
+        private void FitWidths()
+        {
+            const float ButtonPadding = 20f;
+            var button = _skin.Skin.button;
+            _cancelWidth = Mathf.Max(CancelButtonWidth, WidthFor(ObservatoryText.Cancel, button) + ButtonPadding);
+            _closeWidth = Mathf.Max(CloseButtonWidth, WidthFor(ObservatoryText.Close, button) + ButtonPadding);
+            var widest = StateColumnWidth;
+            for (var i = (int)DiscoveryState.Resolved; i <= (int)DiscoveryState.Characterized; i++)
+                widest = Mathf.Max(widest, WidthFor(ObservatoryText.State((DiscoveryState)i), _stateStyles[i]) + 4f);
+            _stateWidth = widest;
+        }
+
         private void DrawWindow(int id)
         {
             // The confirmation dialog is drawn by another UI system: keep clicks on it from reaching this window.
             var wasEnabled = GUI.enabled;
             if (LevelUpgrade.Confirming) GUI.enabled = false;
 
-            var close = new Rect((WindowWidth - CloseButtonWidth) / 2f, _windowRect.height - ButtonHeight - SectionGap,
-                CloseButtonWidth, ButtonHeight);
+            FitWidths();
+            var close = new Rect((WindowWidth - _closeWidth) / 2f, _windowRect.height - ButtonHeight - SectionGap,
+                _closeWidth, ButtonHeight);
             var bottom = close.y - 2f * SectionGap - 1f;
             if (Event.current.type == EventType.Repaint)
                 Fill(new Rect(1f, TitleHeight, WindowWidth - 2f, 1f), _skin.Pixel, ObservatorySkin.Separator);
@@ -846,7 +883,7 @@ namespace Skywatch.Observatory
             Line(new Rect(x, y, titleWidth, ButtonHeight), _activityTitle, _activityStyle);
             Line(new Rect(x + titleWidth + Gap, y, WidthFor(_activityRest, _secondaryStyle), ButtonHeight), _activityRest,
                 _secondaryStyle);
-            if (GUI.Button(new Rect(right - CancelButtonWidth, y, CancelButtonWidth, ButtonHeight), ObservatoryText.Cancel) &&
+            if (GUI.Button(new Rect(right - _cancelWidth, y, _cancelWidth, ButtonHeight), ObservatoryText.Cancel) &&
                 ActivityController.Instance != null)
             {
                 ActivityController.Instance.Cancel(_runningActivity);
@@ -899,11 +936,15 @@ namespace Skywatch.Observatory
             var x = 8f + row.Depth * IndentPerDepth;
             if (Event.current.type == EventType.Repaint) DrawMarker(row, x + MarkerSize / 2f, rect.center.y);
             x += MarkerSize + 8f;
-            var state = new Rect(width - StateColumnWidth - 8f, y, StateColumnWidth, rect.height);
+            var state = new Rect(width - _stateWidth - 8f, y, _stateWidth, rect.height);
             var name = new Rect(x, y, Mathf.Min(WidthFor(row.Label, _nameStyle), state.x - x), rect.height);
             Line(name, row.Label, _nameStyle);
             if (row.Info.Length > 0)
-                Line(new Rect(name.xMax + 4f, y, state.x - name.xMax - 4f, rect.height), row.Info, _infoStyle);
+            {
+                var room = state.x - name.xMax - 4f;
+                var info = row.Info != row.InfoShort && WidthFor(row.Info, _infoStyle) > room ? row.InfoShort : row.Info;
+                Line(new Rect(name.xMax + 4f, y, room, rect.height), info, _infoStyle);
+            }
             Line(state, row.StateText, _stateStyles[(int)row.VisibleState]);
         }
 

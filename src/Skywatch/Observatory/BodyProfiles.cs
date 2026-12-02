@@ -37,14 +37,10 @@ namespace Skywatch.Observatory
 
             var watch = Stopwatch.StartNew();
             var order = new List<string>();
-            var displayNames = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var attribute in map.Attributes)
             {
-                if (attribute == null || string.IsNullOrEmpty(attribute.name) || displayNames.ContainsKey(attribute.name))
-                    continue;
+                if (attribute == null || string.IsNullOrEmpty(attribute.name) || order.Contains(attribute.name)) continue;
                 order.Add(attribute.name);
-                displayNames[attribute.name] =
-                    string.IsNullOrEmpty(attribute.displayname) ? attribute.name : attribute.displayname.LocalizeRemoveGender();
             }
 
             var samples = new List<KeyValuePair<string, double>>(Latitudes * Longitudes);
@@ -56,7 +52,8 @@ namespace Skywatch.Observatory
 
             var terrain = BodyProfile.Prominent(order, samples);
             Log.Debug($"Biomes of {body.bodyName} sampled in {watch.ElapsedMilliseconds} ms.");
-            return terrain != null ? new Terrain(displayNames[terrain.Name], terrain.SharePercent) : null;
+            // The biome's internal name: the text looks up its display name in the language of the moment.
+            return terrain;
         }
     }
 }

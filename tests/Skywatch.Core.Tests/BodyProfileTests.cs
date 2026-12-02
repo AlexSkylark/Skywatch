@@ -44,20 +44,16 @@ namespace Skywatch.Core.Tests
             Assert.Equal("G8a", Profile(solid: false, digit: 8, atmosphere: true).Code);
             Assert.Equal("R2o", Profile(digit: 2, ocean: true).Code);
             Assert.Equal("", Profile(star: true).Code);
-            Assert.Equal("", Profile(star: true).Translation("Rhode"));
         }
 
         [Fact]
-        public void The_translation_reads_the_code_with_the_home_worlds_name()
+        public void The_envelope_tells_which_of_atmosphere_and_ocean_the_body_shows()
         {
-            Assert.Equal("rocky, about a quarter of Rhode's radius, no atmosphere",
-                Profile(digit: 3).Translation("Rhode"));
-            Assert.Equal("gaseous, about 8 times Rhode's radius, with an atmosphere",
-                Profile(solid: false, digit: 8, atmosphere: true).Translation("Rhode"));
-            Assert.Equal("rocky, about the size of Rhode, with an atmosphere and an ocean",
-                Profile(atmosphere: true, ocean: true).Translation("Rhode"));
-            for (var digit = 0; digit <= 9; digit++)
-                Assert.Contains("Rhode", BodyProfile.SizeWords(digit, "Rhode"));
+            Assert.Equal(ProfileEnvelope.None, Profile().Envelope);
+            Assert.Equal(ProfileEnvelope.Atmosphere, Profile(atmosphere: true).Envelope);
+            Assert.Equal(ProfileEnvelope.Ocean, Profile(ocean: true).Envelope);
+            Assert.Equal(ProfileEnvelope.AtmosphereAndOcean, Profile(atmosphere: true, ocean: true).Envelope);
+            Assert.Equal(ProfileEnvelope.Atmosphere, Profile(solid: false, digit: 8, atmosphere: true).Envelope);
         }
 
         private static KeyValuePair<string, double> Sample(string name, double weight) =>

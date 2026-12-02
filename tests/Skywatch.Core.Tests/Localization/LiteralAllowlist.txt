@@ -1,0 +1,32 @@
+# Literals with words that are not player-facing text (one per line, exactly the text between the quotes).
+# Every line here is English on purpose: it goes to the log, or it names something inside the game.
+
+# Names of patch sites and models (identifiers)
+ArchiveFilter row
+ArchiveFilter subject
+the R&D dome
+R&D dome
+the primitive
+small ring
+scene start
+state change
+target set by another path
+visibility applied
+
+# Log text, built into a log line by the code that calls Log
+the game or the KSC did not become ready
+the game did not set the building up
+failure forced for testing
+, using the toolbar button
+no model could be built
+Observatory building: {what} is not available.
+Observatory building: {what} failed: {e.Message}
+its offer list was not found
+surroundings of 
+, {cost} funds.
+{Observatory.Log.Count} reports.
+
+# Debug-only layout check: findings written for the developer
+shows a key: 
+shows an escape that was not read: 
+character U+{(int)c:X4} not in the fonts: {text}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Compatibility;
+using Skywatch.Observatory;
 using UnityEngine;
 
 namespace Skywatch
@@ -14,13 +15,6 @@ namespace Skywatch
     [KSPAddon(KSPAddon.Startup.Instantly, true)]
     public sealed class Bootstrap : MonoBehaviour
     {
-        private const string DisabledTitle = "Skywatch is disabled";
-
-        private const string DisabledText =
-            "Skywatch is a successor to ResearchBodies: both hide celestial bodies and run a KSC Observatory, and " +
-            "they cannot work together. Skywatch stays off while ResearchBodies is installed. Nothing in your saves " +
-            "is changed.";
-
         /// <summary>True for the whole session when Skywatch must not do anything.</summary>
         internal static bool Disabled { get; private set; }
 
@@ -31,6 +25,7 @@ namespace Skywatch
             var version = typeof(Bootstrap).Assembly.GetName().Version;
             Log.Info($"Skywatch {version} loaded");
             DontDestroyOnLoad(this);
+            GameEvents.onLanguageSwitched.Add(OnLanguageSwitched);
             Disabled = ResearchBodiesInstalled();
             if (!Disabled)
             {
@@ -44,8 +39,11 @@ namespace Skywatch
 
         private void OnDestroy()
         {
+            GameEvents.onLanguageSwitched.Remove(OnLanguageSwitched);
             StopWaiting();
         }
+
+        private void OnLanguageSwitched() => Loc.OnLanguageSwitched();
 
         private void OnLevelLoaded(GameScenes scene)
         {
@@ -54,8 +52,8 @@ namespace Skywatch
             try
             {
                 PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new MultiOptionDialog("SkywatchDisabled", DisabledText, DisabledTitle, HighLogic.UISkin,
-                        new DialogGUIButton("OK", () => { })),
+                    new MultiOptionDialog("SkywatchDisabled", ObservatoryText.DisabledText, ObservatoryText.DisabledTitle, HighLogic.UISkin,
+                        new DialogGUIButton(ObservatoryText.DialogOk, () => { })),
                     false, HighLogic.UISkin);
                 Log.Info("Disabled message shown.");
             }
