@@ -48,7 +48,7 @@ namespace Skywatch.Patches
                 ___UpgradeButtonText.text = decision.NextLevel == 0
                     ? ObservatoryText.PurchaseReason(decision.Block)
                     : (decision.CanBuy ? ObservatoryText.Upgrade : ObservatoryText.PurchaseReason(decision.Block)) +
-                      "\n" + ObservatoryText.Price(decision.Currency, decision.Price);
+                      "\n" + ObservatoryText.PriceRich(decision.Currency, decision.Price);
             }
             catch (Exception e)
             {

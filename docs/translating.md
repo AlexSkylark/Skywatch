@@ -60,7 +60,7 @@ language, so they match the stock interface.
 | classification | the profile's heading | clasificación | classification | classificação |
 | prominent terrain | the biome covering the largest share | terreno predominante | terrain dominant | terreno predominante |
 | level, speed, capacity | the Observatory's stats | nivel, velocidad, capacidad | niveau, vitesse, capacité | nível, velocidade, capacidade |
-| funds* | | fondos | fonds | fundos |
+| funds* | the word is used in sentences ("not enough funds"); an amount is written with the game's funds icon and no word | fondos | fonds | fundos |
 | science* | | ciencia | science | ciência |
 | reputation* | | reputación | réputation | reputação |
 | Mission Control* | | Centro de Control de Misión | Centre de contrôle de mission | Controle da Missão |

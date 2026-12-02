@@ -35,3 +35,8 @@ character U+{(int)c:X4} not in the fonts: {text}
 {entry.Refund} funds refunded.
 {cancelled.Count} activities cancelled
 , {refund} funds refunded.
+
+# Why the funds icon was not found (read by the self-test, written to the log)
+no sprite asset 
+no sprite named 
+ sprite has an empty rectangle

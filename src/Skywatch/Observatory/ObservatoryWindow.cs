@@ -764,7 +764,7 @@ namespace Skywatch.Observatory
         /// <summary>One line of text.</summary>
         private void Line(Rect rect, string text, GUIStyle style)
         {
-            GUI.Label(rect, text, style);
+            DrawText(rect, text, style);
             Measure(rect, text, style);
         }
 
@@ -786,6 +786,8 @@ namespace Skywatch.Observatory
 
         private float WidthFor(string text, GUIStyle style)
         {
+            var pieces = Pieces(text);
+            if (pieces != null) return WidthOf(pieces, style);
             _scratch.text = text;
             return style.CalcSize(_scratch).x;
         }
@@ -860,7 +862,7 @@ namespace Skywatch.Observatory
             {
                 var width = WidthFor(_upgradeButton.text, _skin.Skin.button) + 12f;
                 var button = new Rect(textRight - width, y, width, ButtonHeight);
-                if (GUI.Button(button, _upgradeButton, _upgradeReason == null ? _skin.Skin.button : _skin.Disabled) &&
+                if (DrawButton(button, _upgradeButton, _upgradeReason == null ? _skin.Skin.button : _skin.Disabled) &&
                     _upgradeReason == null)
                 {
                     LevelUpgrade.Request();

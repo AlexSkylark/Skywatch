@@ -121,6 +121,19 @@ namespace Skywatch.Core.Tests.Localization
         }
 
         [Fact]
+        public void AnAmountOfFundsIsSaidWithTheIconAndNoWord()
+        {
+            // The window draws the game's funds icon before the amount (the amount is passed with it), so the
+            // template holds only the two parameters.
+            foreach (var file in RepoFiles.LanguageFiles().Select(LanguageFile.Parse))
+            {
+                var value = file.Get("#LOC_Skywatch_Format_FundsThen");
+                Assert.True(value == "<<1>>, <<2>>", file.Code + ": FundsThen is '" + value + "'");
+                Assert.False(file.Keys.Contains("#LOC_Skywatch_Level_PriceFunds"), file.Code + ": PriceFunds is not used");
+            }
+        }
+
+        [Fact]
         public void PluralBracketsHaveThreeForms()
         {
             foreach (var file in RepoFiles.LanguageFiles().Select(LanguageFile.Parse))

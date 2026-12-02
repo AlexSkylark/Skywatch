@@ -50,6 +50,7 @@ namespace Skywatch.Dev.SelfTests
             new OffersReferenceKnownBodiesTest(),
             new OptionsNodePresentTest(),
             new OptionsLockedTest(),
+            new FundsIconResolvableTest(),
             ArchiveTest,
         };
 

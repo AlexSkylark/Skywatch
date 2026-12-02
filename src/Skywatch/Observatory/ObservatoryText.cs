@@ -137,7 +137,7 @@ namespace Skywatch.Observatory
 
         /// <summary>The short price of an activity: "1,500 · 2 d", or only the duration when it is free.</summary>
         public static string ShortCost(double cost, double seconds) =>
-            (cost > 0 ? Loc.Number(cost, "N0") + Separator : "") + ShortDuration(seconds);
+            (cost > 0 ? FundsAmount(cost) + Separator : "") + ShortDuration(seconds);
 
         public static string WithCost(string label, string cost) => cost == null ? label : label + Separator + cost;
 
@@ -342,7 +342,6 @@ namespace Skywatch.Observatory
         private const string KeyUpgradeShortFunds = "#LOC_Skywatch_Level_UpgradeShortFunds";
         private const string KeyUpgradeShortScience = "#LOC_Skywatch_Level_UpgradeShortScience";
         private const string KeyUpgraded = "#LOC_Skywatch_Message_Upgraded";
-        private const string KeyPriceFunds = "#LOC_Skywatch_Level_PriceFunds";
         private const string KeyPriceScience = "#LOC_Skywatch_Level_PriceScience";
         private const string KeyBlockDiscoveryOff = "#LOC_Skywatch_Level_Block_DiscoveryOff";
         private const string KeyBlockHighestLevel = "#LOC_Skywatch_Level_Block_HighestLevel";
@@ -362,11 +361,37 @@ namespace Skywatch.Observatory
         public static string Upgraded(int level) => Loc.Format(KeyUpgraded, Loc.Number(level));
 
         public static string UpgradeShort(int level, PurchaseCurrency currency, double price) =>
-            Loc.Format(currency == PurchaseCurrency.Science ? KeyUpgradeShortScience : KeyUpgradeShortFunds,
-                Loc.Number(level), Loc.Number(price, "N0"));
+            currency == PurchaseCurrency.Science
+                ? Loc.Format(KeyUpgradeShortScience, Loc.Number(level), Loc.Number(price, "N0"))
+                : Loc.Format(KeyUpgradeShortFunds, Loc.Number(level), FundsAmount(price));
 
         public static string Price(PurchaseCurrency currency, double amount) =>
-            Loc.Format(currency == PurchaseCurrency.Science ? KeyPriceScience : KeyPriceFunds, Loc.Number(amount, "N0"));
+            currency == PurchaseCurrency.Science
+                ? Loc.Format(KeyPriceScience, Loc.Number(amount, "N0"))
+                : FundsAmount(amount);
+
+        /// <summary>
+        /// Stands for the funds icon in the window's own text: the window draws the game's icon where it finds this
+        /// mark (the generic currency sign, which is also what it shows if the icon cannot be found).
+        /// </summary>
+        public const string FundsMark = "¤";
+
+        /// <summary>An amount of funds for the window's text: the mark, then the number.</summary>
+        public static string FundsAmount(double amount) => FundsMark + Loc.Number(amount, "N0");
+
+        /// <summary>The stock funds icon (sprite of the game's currency asset), tinted by the text colour as the stock does.</summary>
+        internal const string FundsIcon = "<sprite=\"CurrencySpriteAsset\" name=\"Funds\" tint=1>";
+
+        /// <summary>The green the stock writes funds in.</summary>
+        private const string FundsColor = "#B4D455";
+
+        /// <summary>An amount of funds as the icon then the number, in the stock green. For TextMeshPro text only.</summary>
+        public static string FundsRich(double amount) =>
+            "<color=" + FundsColor + ">" + FundsIcon + " " + Loc.Number(amount, "N0") + "</color>";
+
+        /// <summary><see cref="Price"/> for TextMeshPro text: funds as the icon and the number, science as words.</summary>
+        public static string PriceRich(PurchaseCurrency currency, double amount) =>
+            currency == PurchaseCurrency.Science ? Price(currency, amount) : FundsRich(amount);
 
         public static string PurchaseReason(PurchaseBlock block)
         {
@@ -414,7 +439,7 @@ namespace Skywatch.Observatory
         public static string CapacityLine(int capacity) => Loc.Format(KeyCapacityLine, Loc.Number(capacity));
 
         public static string SurveyCostAndDuration(double cost, double seconds) =>
-            cost > 0 ? Loc.Format(KeyFundsThen, Loc.Number(cost, "N0"), KSPUtil.PrintDateDelta(seconds, false))
+            cost > 0 ? Loc.Format(KeyFundsThen, FundsAmount(cost), KSPUtil.PrintDateDelta(seconds, false))
                      : KSPUtil.PrintDateDelta(seconds, false);
 
         /// <summary>
@@ -433,7 +458,7 @@ namespace Skywatch.Observatory
         public static string ActionCostAndDuration(double cost, double seconds)
         {
             var days = ReportText.Days(ReportText.WholeDays(seconds));
-            return cost > 0 ? Loc.Format(KeyFundsThen, Loc.Number(cost, "N0"), days) : days;
+            return cost > 0 ? Loc.Format(KeyFundsThen, FundsAmount(cost), days) : days;
         }
 
         /// <summary>A magnitude as the reports write it: two decimals.</summary>

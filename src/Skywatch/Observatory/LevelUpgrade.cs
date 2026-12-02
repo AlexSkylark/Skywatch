@@ -68,7 +68,7 @@ namespace Skywatch.Observatory
                     return;
                 }
 
-                var message = ObservatoryText.Price(decision.Currency, decision.Price) + "\n\n" +
+                var message = ObservatoryText.PriceRich(decision.Currency, decision.Price) + "\n\n" +
                               ObservatoryText.ChangesText(decision.Changes);
                 var nextLevel = decision.NextLevel;
                 InputLockManager.SetControlLock(DialogLocks(), ConfirmLockId);
