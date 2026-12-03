@@ -58,6 +58,15 @@ namespace Skywatch.Patches
                 else
                     Log.Error($"Patch not installed: {Describe(target)}; that part of Skywatch is off.");
             }
+
+            // Targets in optional mods: absent is normal.
+            var configured = ConfiguredContractInitializePatch.Target();
+            if (configured == null)
+                Log.Info("Contract Configurator not installed; its contract generation is not patched.");
+            else if (IsInstalled(configured))
+                Log.Info($"Patched {Describe(configured)}");
+            else
+                Log.Error($"Patch not installed: {Describe(configured)}; hidden-body offers are withdrawn after they appear.");
         }
 
         /// <summary>"PlanetariumCamera.SetTarget(CelestialBody)".</summary>
