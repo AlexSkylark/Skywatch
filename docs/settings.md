@@ -112,5 +112,5 @@ reputation grows.
 ## Options of a save
 Five options are chosen per save, in the *Skywatch* section of the game's difficulty settings, and are not in
 `Settings.cfg`: discovery on or off, planets of the home star known at the start, hiding contract offers about unknown
-bodies, a factor on discovery rewards and a factor on Observatory prices (25% to 300%). See `docs/guide.md`.
+bodies, a factor on discovery rewards and a factor on Observatory prices (25% to 300%). See [Save options](https://github.com/AlexSkylark/Skywatch/wiki/Save-options) in the wiki.
 The old `filterContracts` key is gone; a `Settings.cfg` that still has it gets the usual unknown-key warning.

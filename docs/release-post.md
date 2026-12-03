@@ -37,5 +37,5 @@ sky, you observe what turns up and study it until you know enough to send a miss
 **Install:** install HarmonyKSP, then copy `GameData/Skywatch` into your `GameData` folder (CKAN: `Skywatch`).
 **Uninstall:** delete `GameData/Skywatch`. Back up your save first, as with any mod.
 
-Source, guide, settings reference and roadmap: https://github.com/AlexSkylark/Skywatch
+Source, guide, settings reference and roadmap: https://github.com/AlexSkylark/Skywatch (guide: https://github.com/AlexSkylark/Skywatch/wiki)
 Bugs and suggestions: https://github.com/AlexSkylark/Skywatch/issues (please attach `KSP.log` and list your mods).
