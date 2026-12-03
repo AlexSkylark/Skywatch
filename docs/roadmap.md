@@ -197,3 +197,7 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 - Full biome list of a body as an observation result: revisit with v0.7 (intel, SCANsat synergy).
 - KSC Observatory: destruction and repair ("a destroyed Observatory starts nothing"), its own music and the telescope
   animation (ResearchBodies had both), final art, and the stock building picker entry if v0.1 research finds it unsafe.
+- KSC Observatory building-list button: the plate already follows the stock buttons (rounded, steel blue, same margin),
+  but the mark is still a ring with a dot drawn in code. Improve it with a real glyph (an observatory dome or telescope)
+  drawn like the stock marks, as a texture file with its own hover, active and disabled variants, and the same glyph
+  for the toolbar button.
