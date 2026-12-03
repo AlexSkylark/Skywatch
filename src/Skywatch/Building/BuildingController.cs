@@ -32,6 +32,13 @@ namespace Skywatch.Building
         private ObservatoryBuilding _building;
         private bool _spaceCenter;
         private bool _subscribed;
+        /// <summary>
+        /// The building's spot, in metres along the ground from the KSC on its own axes, and its turn in degrees around the
+        /// vertical. Fixed: the model is drawn for this spot, between R&amp;D and the Tracking Station.
+        /// </summary>
+        private const double OffsetX = -255, OffsetY = -312, Rotation = 0;
+
+        // The spot in use: the constants above, moved only by the DevWindow placement tool in Debug.
         private double _offsetX;
         private double _offsetY;
         private double _rotation;
@@ -110,10 +117,9 @@ namespace Skywatch.Building
                     return false;
                 }
 #endif
-                var settings = SettingsLoader.Current;
-                _offsetX = settings.BuildingOffsetX;
-                _offsetY = settings.BuildingOffsetY;
-                _rotation = settings.BuildingRotation;
+                _offsetX = OffsetX;
+                _offsetY = OffsetY;
+                _rotation = Rotation;
 
                 _root = new GameObject(RootName);
                 _root.transform.SetParent(PSystemSetup.Instance.SCTransform, false);
@@ -205,7 +211,7 @@ namespace Skywatch.Building
             _root.transform.rotation = Quaternion.AngleAxis((float)_rotation, up) * Quaternion.LookRotation(forward, up);
         }
 
-        /// <summary>The KSC's ground axes: X and Y of the offset settings.</summary>
+        /// <summary>The KSC's ground axes: X and Y of the offsets.</summary>
         private static void Axes(Transform ksc, CelestialBody body, out Vector3 up, out Vector3 x, out Vector3 y)
         {
             up = (ksc.position - body.transform.position).normalized;
@@ -218,7 +224,6 @@ namespace Skywatch.Building
         /// <summary>Replaces the model; false if none could be built.</summary>
         private bool ShowLevel(int level)
         {
-            var settings = SettingsLoader.Current.Level(level);
             if (_building != null && _building.Ready) _building.HighLightBuilding(false);
             if (_model != null)
             {
@@ -226,7 +231,7 @@ namespace Skywatch.Building
                 _model.SetActive(false);
                 Destroy(_model);
             }
-            _model = ObservatoryModels.Create(level, settings, _root.transform, out var source);
+            _model = ObservatoryModels.Create(level, _root.transform, out var source);
             ModelSource = source;
             ModelLevel = _model != null ? level : 0;
             if (_model == null) return false;
@@ -296,7 +301,7 @@ namespace Skywatch.Building
             LogPlacement();
         }
 
-        /// <summary>The settings values for the current spot, and what is around it.</summary>
+        /// <summary>The values of the constants for the current spot, and what is around it.</summary>
         internal void LogPlacement()
         {
             if (_root == null)
@@ -305,8 +310,8 @@ namespace Skywatch.Building
                 return;
             }
             var invariant = System.Globalization.CultureInfo.InvariantCulture;
-            Log.Info(string.Format(invariant, "[DEV] buildingOffsetX = {0:0.#}  buildingOffsetY = {1:0.#}  " +
-                "buildingRotation = {2:0.#}", _offsetX, _offsetY, _rotation));
+            Log.Info(string.Format(invariant, "[DEV] OffsetX = {0:0.#}, OffsetY = {1:0.#}, Rotation = {2:0.#}",
+                _offsetX, _offsetY, _rotation));
             var ksc = PSystemSetup.Instance.SCTransform;
             Axes(ksc, FlightGlobals.GetHomeBody(), out var up, out var x, out var y);
             foreach (var other in FindObjectsOfType<SpaceCenterBuilding>())

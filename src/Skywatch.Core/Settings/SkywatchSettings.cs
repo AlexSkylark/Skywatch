@@ -56,18 +56,6 @@ namespace Skywatch.Core.Settings
         /// <summary>How the Observatory window is reached in the Space Center.</summary>
         public ToolbarButtonMode ToolbarButton { get; private set; } = ToolbarButtonMode.Auto;
 
-        /// <summary>The building's spot on the ground, in metres from the KSC along its own axes.</summary>
-        public double BuildingOffsetX { get; private set; } = DefaultBuildingOffsetX;
-
-        public double BuildingOffsetY { get; private set; } = DefaultBuildingOffsetY;
-
-        /// <summary>Degrees around the vertical, relative to the KSC.</summary>
-        public double BuildingRotation { get; private set; } = DefaultBuildingRotation;
-
-        public const double DefaultBuildingOffsetX = -255;
-        public const double DefaultBuildingOffsetY = -312;
-        public const double DefaultBuildingRotation = 0;
-
         /// <summary>How many levels the list has (at least one).</summary>
         public int LevelCount => _levels.Length;
 
@@ -144,9 +132,6 @@ namespace Skywatch.Core.Settings
             settings.StudyCost = reader.Number("studyCost", settings.StudyCost, 0, 1e12);
 
             settings.ToolbarButton = reader.Choice("toolbarButton", settings.ToolbarButton);
-            settings.BuildingOffsetX = reader.Number("buildingOffsetX", settings.BuildingOffsetX, -5000, 5000);
-            settings.BuildingOffsetY = reader.Number("buildingOffsetY", settings.BuildingOffsetY, -5000, 5000);
-            settings.BuildingRotation = reader.Number("buildingRotation", settings.BuildingRotation, -360, 360);
 
             foreach (var key in map.Keys)
             {

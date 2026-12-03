@@ -9,8 +9,7 @@ namespace Skywatch.Core.Tests
     public class ObservatoryLevelsTests
     {
         internal static DataNode Node(string reach = "2", string speed = "1.1", string capacity = "2",
-            string surveyCost = "10", string funds = "50", string science = "5", string model = "placeholder",
-            string scale = "1")
+            string surveyCost = "10", string funds = "50", string science = "5")
         {
             var node = new DataNode("LEVEL");
             Add(node, "reach", reach);
@@ -19,8 +18,6 @@ namespace Skywatch.Core.Tests
             Add(node, "surveyCost", surveyCost);
             Add(node, "upgradeFunds", funds);
             Add(node, "upgradeScience", science);
-            Add(node, "model", model);
-            Add(node, "modelScale", scale);
             return node;
         }
 
@@ -45,8 +42,6 @@ namespace Skywatch.Core.Tests
                 new[] { s.Level(1).UpgradeFunds, s.Level(2).UpgradeFunds, s.Level(3).UpgradeFunds });
             Assert.Equal(new[] { 0.0, 100.0, 250.0 },
                 new[] { s.Level(1).UpgradeScience, s.Level(2).UpgradeScience, s.Level(3).UpgradeScience });
-            Assert.Equal(new[] { 0.8, 1.0, 1.2 },
-                new[] { s.Level(1).ModelScale, s.Level(2).ModelScale, s.Level(3).ModelScale });
         }
 
         [Theory]
@@ -54,9 +49,6 @@ namespace Skywatch.Core.Tests
         [InlineData("speed", null)]
         [InlineData("capacity", "1.5")]
         [InlineData("upgradeFunds", "-1")]
-        [InlineData("modelScale", "11")]
-        [InlineData("modelScale", "0.05")]
-        [InlineData("model", "..\\x")]
         public void A_bad_value_in_a_default_level_falls_back_with_a_warning(string key, string value)
         {
             var second = new DataNode("LEVEL");
@@ -76,20 +68,35 @@ namespace Skywatch.Core.Tests
             Assert.Equal(key == "speed" ? d.Speed : 1.1, level.Speed);
             Assert.Equal(2, level.Capacity);
             Assert.Equal(key == "upgradeFunds" ? d.UpgradeFunds : 50, level.UpgradeFunds);
-            Assert.Equal(1, level.ModelScale);
-            Assert.Equal("placeholder", level.Model);
         }
 
         [Fact]
         public void A_complete_fourth_node_adds_a_level()
         {
             var warnings = new List<string>();
-            var s = Load(new[] { Node(), Node(), Node(), Node(reach: "12", model: "Pack/Models/dome") }, warnings);
+            var s = Load(new[] { Node(), Node(), Node(), Node(reach: "12") }, warnings);
 
             Assert.Empty(warnings);
             Assert.Equal(4, s.LevelCount);
             Assert.Equal(12, s.Level(4).Reach);
-            Assert.Equal("Pack/Models/dome", s.Level(4).Model);
+        }
+
+        [Theory]
+        [InlineData("model", "Pack/Models/dome")]
+        [InlineData("modelScale", "1.4")]
+        public void The_model_keys_are_no_longer_settings(string key, string value)
+        {
+            var second = Node();
+            second.Add(key, value);
+            var warnings = new List<string>();
+
+            var s = Load(new[] { Node(), second, Node() }, warnings);
+
+            var warning = Assert.Single(warnings);
+            Assert.Contains("unknown key", warning);
+            Assert.Contains(key, warning);
+            Assert.Equal(3, s.LevelCount);
+            Assert.Equal(1.1, s.Level(2).Speed);
         }
 
         [Fact]

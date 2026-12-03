@@ -6,9 +6,9 @@ using UnityEngine;
 namespace Skywatch.Building
 {
     /// <summary>
-    /// The building's models. Chain: the level's configured model, then the placeholder built in code (grey boxes for
-    /// the buildings of an observatory, one of them with a dome). Each returned model stands on the origin of its parent,
-    /// centred on it.
+    /// The building's models: Skywatch's own, one per level, never taken from the settings. Today that is the
+    /// placeholder built in code (grey boxes for the buildings of an observatory, one of them with a dome); a level past
+    /// the third shows the third's. Each returned model stands on the origin of its parent.
     /// </summary>
     internal static class ObservatoryModels
     {
@@ -19,21 +19,11 @@ namespace Skywatch.Building
 
         private static readonly HashSet<string> Reported = new HashSet<string>();
 
-        /// <summary>Null only if even the placeholder cannot be built.</summary>
-        public static GameObject Create(int levelNumber, LevelSettings level, Transform parent, out string source)
+        /// <summary>Null if the model cannot be built (the caller then falls back to no building).</summary>
+        public static GameObject Create(int levelNumber, Transform parent, out string source)
         {
-            if (level.Model != LevelSettings.PlaceholderModel)
-            {
-                var custom = TryCreate(() => FromGameData(level.Model), parent, level.ModelScale, "model " + level.Model);
-                if (custom != null)
-                {
-                    source = level.Model;
-                    return custom;
-                }
-            }
-
             source = "placeholder";
-            // Each level is a site of its own (anchored at its entrance), so the placeholder ignores the level's model scale.
+            // Each level is a site of its own, anchored at its entrance.
             return TryCreate(() => Placeholder(levelNumber), parent, 1.0, "the placeholder", true);
         }
 
@@ -63,15 +53,6 @@ namespace Skywatch.Building
         private static void ReportOnce(string message)
         {
             if (Reported.Add(message)) Log.Info(message);
-        }
-
-        private static GameObject FromGameData(string url)
-        {
-            if (GameDatabase.Instance == null) return null;
-            var model = GameDatabase.Instance.GetModel(url);
-            if (model == null) return null;
-            model.SetActive(true);
-            return model;
         }
 
         private const int TextureSize = 64;

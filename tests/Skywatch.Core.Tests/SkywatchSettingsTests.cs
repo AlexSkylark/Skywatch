@@ -48,7 +48,6 @@ namespace Skywatch.Core.Tests
 
         [Theory]
         [InlineData("toolbarButton", "never")]
-        [InlineData("buildingRotation", "400")]
         [InlineData("shareResolved", "1.2")]
         [InlineData("chanceCap", "abc")]
         [InlineData("surveyBaseDays", "NaN")]
@@ -62,7 +61,6 @@ namespace Skywatch.Core.Tests
             Assert.Single(warnings);
             Assert.Contains(key, warnings[0]);
             Assert.Equal(defaults.ToolbarButton, s.ToolbarButton);
-            Assert.Equal(defaults.BuildingRotation, s.BuildingRotation);
             Assert.Equal(defaults.ShareResolved, s.ShareResolved);
             Assert.Equal(defaults.ChanceCap, s.ChanceCap);
         }
@@ -73,6 +71,17 @@ namespace Skywatch.Core.Tests
             var warnings = new List<string>();
             SkywatchSettings.Load(new[] { P("levl1Reach", "3") }, warnings);
             Assert.Contains(warnings, w => w.Contains("levl1Reach"));
+        }
+
+        [Theory]
+        [InlineData("buildingOffsetX", "-255")]
+        [InlineData("buildingOffsetY", "-312")]
+        [InlineData("buildingRotation", "0")]
+        public void The_building_spot_is_no_longer_a_setting(string key, string value)
+        {
+            var warnings = new List<string>();
+            SkywatchSettings.Load(new[] { P(key, value) }, warnings);
+            Assert.Equal($"Unknown setting '{key}' ignored.", Assert.Single(warnings));
         }
 
         [Fact]

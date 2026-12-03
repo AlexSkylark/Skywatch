@@ -26,8 +26,6 @@ One `LEVEL` node per level inside `SKYWATCH_SETTINGS`, in order: the first node 
 | `surveyCost` | 1000 / 1500 / 2000 | 0 or more | Funds paid when a survey starts (Career only). Multiplied by the game's funds penalty and the save's *Observatory prices* option. |
 | `upgradeFunds` | none / 75000 / 300000 | 0 or more | Price of buying the level in Career. Ignored in the first node. Multiplied by the game's funds penalty and the save's *Observatory prices* option; strategies apply after, as to stock facility upgrades. |
 | `upgradeScience` | none / 100 / 250 | 0 or more | Price of buying the level in Science mode. Ignored in the first node. Multiplied by the save's *Observatory prices* option. |
-| `model` | `placeholder` | `placeholder` or a model | The building's model at this level: the path of a model under `GameData`, without extension (for example `MyPack/Models/observatory`). |
-| `modelScale` | 0.8 / 1 / 1.2 | 0.1 to 10 | Size of the model. |
 | `sectors` | false / true / true | true or false | The level surveys the sky in 8 sectors. |
 
 - `reach = auto` takes the magnitude of the loaded system's faintest body at its closest, adds 0.5 and rounds up to a
@@ -53,8 +51,6 @@ A patch that adds a fourth level:
 		surveyCost = 3000
 		upgradeFunds = 800000
 		upgradeScience = 1200
-		model = placeholder
-		modelScale = 1.4
 		sectors = true
 	}
 }
@@ -69,8 +65,10 @@ tool, `bash tools/autotest.sh balance-planets`) shows what each level reaches in
 | Key | Default | Valid range | Meaning |
 |---|---|---|---|
 | `toolbarButton` | auto | auto or always | `auto`: no toolbar button in the Space Center while the building works. `always`: both. Use it if the building cannot be reached in your install. |
-| `buildingOffsetX`, `buildingOffsetY` | -255 / -312 | -5000 to 5000 | Metres along the ground from the KSC, along its own axes. The height follows the terrain. |
-| `buildingRotation` | 0 | -360 to 360 | Degrees around the vertical. |
+
+The building's model and its spot at the KSC are Skywatch's own and are not settings. The old keys `model` and
+`modelScale` (in a `LEVEL`) and `buildingOffsetX`, `buildingOffsetY` and `buildingRotation` are gone; a file or patch
+that still has them gets the usual unknown-key warning and is otherwise unaffected.
 
 ## Surveys
 | Key | Default | Valid range | Meaning |

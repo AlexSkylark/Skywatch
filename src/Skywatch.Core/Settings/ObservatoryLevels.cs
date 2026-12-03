@@ -8,9 +8,6 @@ namespace Skywatch.Core.Settings
     /// <summary>One Observatory level: what the KSC Observatory can do at that level, and what it costs to get there.</summary>
     public sealed class LevelSettings
     {
-        /// <summary>The model reference of the built-in placeholder; any other value is a GameData model path.</summary>
-        public const string PlaceholderModel = "placeholder";
-
         /// <summary>The <c>reach</c> that is taken from the loaded system (see SystemReach).</summary>
         public const string AutoReachText = "auto";
 
@@ -18,8 +15,7 @@ namespace Skywatch.Core.Settings
         public const double AutoReachFallback = 13;
 
         public LevelSettings(double reach, double speed, int capacity, double surveyCost, double upgradeFunds = 0,
-            double upgradeScience = 0, string model = PlaceholderModel, double modelScale = 1, bool sectors = false,
-            bool autoReach = false)
+            double upgradeScience = 0, bool sectors = false, bool autoReach = false)
         {
             AutoReach = autoReach;
             Sectors = sectors;
@@ -29,8 +25,6 @@ namespace Skywatch.Core.Settings
             SurveyCost = surveyCost;
             UpgradeFunds = upgradeFunds;
             UpgradeScience = upgradeScience;
-            Model = model;
-            ModelScale = modelScale;
         }
 
         public double Reach { get; }
@@ -50,14 +44,11 @@ namespace Skywatch.Core.Settings
         /// <summary>Price of buying this level in Science mode; 0 for the first level.</summary>
         public double UpgradeScience { get; }
 
-        public string Model { get; }
-        public double ModelScale { get; }
-
         /// <summary>The level surveys the sky in sectors.</summary>
         public bool Sectors { get; }
 
         internal LevelSettings WithReach(double reach) => new LevelSettings(reach, Speed, Capacity, SurveyCost,
-            UpgradeFunds, UpgradeScience, Model, ModelScale, Sectors, AutoReach);
+            UpgradeFunds, UpgradeScience, Sectors, AutoReach);
     }
 
     /// <summary>
@@ -68,15 +59,14 @@ namespace Skywatch.Core.Settings
     {
         private static readonly string[] Keys =
         {
-            "reach", "speed", "capacity", "surveyCost", "upgradeFunds", "upgradeScience", "model", "modelScale", "sectors",
+            "reach", "speed", "capacity", "surveyCost", "upgradeFunds", "upgradeScience", "sectors",
         };
 
         private static LevelSettings[] Defaults() => new[]
         {
-            new LevelSettings(1, 1.0, 1, 1000, 0, 0, LevelSettings.PlaceholderModel, 0.8),
-            new LevelSettings(6, 1.5, 2, 1500, 75000, 100, LevelSettings.PlaceholderModel, 1.0, true),
-            new LevelSettings(LevelSettings.AutoReachFallback, 2.0, 3, 2000, 300000, 250, LevelSettings.PlaceholderModel,
-                1.2, true, autoReach: true),
+            new LevelSettings(1, 1.0, 1, 1000),
+            new LevelSettings(6, 1.5, 2, 1500, 75000, 100, true),
+            new LevelSettings(LevelSettings.AutoReachFallback, 2.0, 3, 2000, 300000, 250, true, autoReach: true),
         };
 
         public static LevelSettings[] Load(IList<DataNode> nodes, IList<string> warnings)
@@ -116,19 +106,12 @@ namespace Skywatch.Core.Settings
             // The first level is where every game starts: it has no price.
             var funds = first ? 0 : reader.Number("upgradeFunds", fallback?.UpgradeFunds, 0, 1e12);
             var science = first ? 0 : reader.Number("upgradeScience", fallback?.UpgradeScience, 0, 1e12);
-            var model = reader.Model("model", fallback?.Model);
-            var scale = reader.Number("modelScale", fallback?.ModelScale, 0.1, 10);
-
             var sectors = reader.OptionalFlag("sectors", fallback?.Sectors ?? false);
 
             return reader.Failed
                 ? null
-                : new LevelSettings(reach, speed, capacity, surveyCost, funds, science, model, scale, sectors, autoReach);
+                : new LevelSettings(reach, speed, capacity, surveyCost, funds, science, sectors, autoReach);
         }
-
-        private static bool IsModelReference(string text) =>
-            !string.IsNullOrEmpty(text) && text.Trim() == text && text.IndexOf('\\') < 0 &&
-            !text.StartsWith("/", StringComparison.Ordinal) && !text.Contains("..");
 
         private sealed class Reader
         {
@@ -179,14 +162,6 @@ namespace Skywatch.Core.Settings
                     return value;
                 Reject(key, text, fallback?.ToString(CultureInfo.InvariantCulture));
                 return fallback ?? 0;
-            }
-
-            public string Model(string key, string fallback)
-            {
-                var text = _node.Get(key);
-                if (IsModelReference(text)) return text;
-                Reject(key, text, fallback);
-                return fallback;
             }
 
             /// <summary>A missing flag keeps its default without a warning.</summary>

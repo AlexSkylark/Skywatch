@@ -134,13 +134,11 @@ namespace Skywatch.Core.Tests
             var levels = new List<DataNode>
             {
                 new DataNode("LEVEL").Add("reach", "1").Add("speed", "1").Add("capacity", "1")
-                    .Add("surveyCost", "0").Add("model", "placeholder").Add("modelScale", "1"),
+                    .Add("surveyCost", "0"),
                 new DataNode("LEVEL").Add("reach", "AUTO").Add("speed", "1").Add("capacity", "1")
-                    .Add("surveyCost", "0").Add("upgradeFunds", "0").Add("upgradeScience", "0")
-                    .Add("model", "placeholder").Add("modelScale", "1"),
+                    .Add("surveyCost", "0").Add("upgradeFunds", "0").Add("upgradeScience", "0"),
                 new DataNode("LEVEL").Add("reach", "9").Add("speed", "1").Add("capacity", "1")
-                    .Add("surveyCost", "0").Add("upgradeFunds", "0").Add("upgradeScience", "0")
-                    .Add("model", "placeholder").Add("modelScale", "1"),
+                    .Add("surveyCost", "0").Add("upgradeFunds", "0").Add("upgradeScience", "0"),
             };
 
             var resolved = SkywatchSettings.Load(null, warnings, levels).ResolveReach(20);
