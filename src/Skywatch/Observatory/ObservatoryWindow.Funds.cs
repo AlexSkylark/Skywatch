@@ -5,19 +5,31 @@ using UnityEngine;
 namespace Skywatch.Observatory
 {
     /// <summary>
-    /// The funds icon inside the window's own text. A text that holds <see cref="ObservatoryText.FundsMark"/> is drawn in
-    /// three pieces (the text before, the game's icon, the text after) by <see cref="DrawText"/>, <see cref="DrawButton"/> and
+    /// The funds glyph inside the window's own text. A text that holds <see cref="ObservatoryText.FundsMark"/> is drawn in
+    /// three pieces (the text before, the glyph, the text after) by <see cref="DrawText"/>, <see cref="DrawButton"/> and
     /// the tooltip, and measured by <see cref="WidthFor"/>; every other text goes through the plain calls. A text holds the
-    /// mark at most once. The pieces of a text are cached, so drawing allocates nothing once a text has been seen.
+    /// mark at most once. The glyph is the font's own "V" with the bars of an "F" added to its right arm (VF, for funds), the
+    /// bars as thick as the font's strokes and in the text's colour, so it reads as a character of the text. The pieces of a text are cached, so
+    /// drawing allocates nothing once a text has been seen.
     /// </summary>
     internal sealed partial class ObservatoryWindow
     {
-        /// <summary>The green the stock writes funds in (#B4D455).</summary>
-        private static readonly Color FundsTint = new Color(0.706f, 0.835f, 0.333f);
+        /// <summary>The thickness of the F's bars over the font size (a regular weight's stem).</summary>
+        private const float BarThicknessScale = 0.08f;
 
-        /// <summary>The icon's height over the text's size, and the room after it as a part of its height.</summary>
-        private const float IconScale = 1.15f;
-        private const float IconGapScale = 0.2f;
+        /// <summary>How far the F's top bar reaches past the V's right edge, over the V's ink width.</summary>
+        private const float TopBarReach = 0.4f;
+
+        /// <summary>How far the middle bar reaches, over the V's ink width, from the V's right edge.</summary>
+        private const float MiddleBarReach = 0.25f;
+
+        /// <summary>The room after the glyph over the font size: a letter's side bearing, so it reads as part of the number.</summary>
+        private const float GlyphGapScale = 0.0f;
+
+        /// <summary>The height of the capitals and digits over the font size.</summary>
+        private const float CapHeightScale = 0.72f;
+
+        private const int DefaultFontSize = 13;
         private const int CacheLimit = 128;
 
         private readonly Dictionary<string, string[]> _pieces = new Dictionary<string, string[]>();
@@ -26,7 +38,7 @@ namespace Skywatch.Observatory
         private string[] _tooltipPieces;
 
 #if DEBUG
-        /// <summary>How many icons the window has drawn (for the automated tests).</summary>
+        /// <summary>How many glyphs the window has drawn (for the automated tests).</summary>
         internal int IconsDrawn;
 #endif
 
@@ -44,7 +56,10 @@ namespace Skywatch.Observatory
             return pieces;
         }
 
-        /// <summary>The style of a piece of text: the same font, no padding, one line, left of the line's own place.</summary>
+        /// <summary>
+        /// The style of a piece of text: the same font and colour in every state, no padding, no background (a button's
+        /// would draw a box around each piece), one line, left of the line's own place.
+        /// </summary>
         private GUIStyle Bare(GUIStyle style)
         {
             GUIStyle bare;
@@ -57,6 +72,13 @@ namespace Skywatch.Observatory
                 wordWrap = false,
                 clipping = TextClipping.Overflow,
             };
+            var color = style.normal.textColor;
+            foreach (var state in new[] { bare.normal, bare.hover, bare.active, bare.focused, bare.onNormal, bare.onHover,
+                         bare.onActive, bare.onFocused })
+            {
+                state.background = null;
+                state.textColor = color;
+            }
             _bare[style] = bare;
             return bare;
         }
@@ -68,24 +90,69 @@ namespace Skywatch.Observatory
             return bare.CalcSize(_scratch).x;
         }
 
-        private static float IconHeight(GUIStyle bare) => (bare.fontSize > 0 ? bare.fontSize : 13) * IconScale;
+        private static float FontSizeOf(GUIStyle bare) => bare.fontSize > 0 ? bare.fontSize : DefaultFontSize;
 
-        /// <summary>The room the icon takes: its width and a gap, or the width of the mark when the icon is missing.</summary>
-        private float IconSlot(GUIStyle bare)
+        /// <summary>The font's "V": advance and ink bounds in the style's size (proportions of a text font without one).</summary>
+        private static CharacterInfo VInfo(GUIStyle bare)
         {
-            if (!FundsIcon.TryGet()) return PieceWidth(ObservatoryText.FundsMark, bare);
-            var height = IconHeight(bare);
-            return height * FundsIcon.Aspect + height * IconGapScale;
+            var size = Mathf.RoundToInt(FontSizeOf(bare));
+            var font = bare.font;
+            CharacterInfo info;
+            if (font != null)
+            {
+                font.RequestCharactersInTexture("V", size, bare.fontStyle);
+                if (font.GetCharacterInfo('V', out info, size, bare.fontStyle) && info.maxX > info.minX) return info;
+            }
+            info = new CharacterInfo
+            {
+                advance = Mathf.RoundToInt(size * 0.62f),
+                minX = 0,
+                maxX = Mathf.RoundToInt(size * 0.6f),
+                minY = 0,
+                maxY = Mathf.RoundToInt(size * 0.72f),
+            };
+            return info;
         }
 
-        /// <summary>The width of a text with the icon, padding included, as <c>CalcSize</c> reports a plain text's.</summary>
+        private static float BarThickness(GUIStyle bare) => Mathf.Max(0.9f, FontSizeOf(bare) * BarThicknessScale);
+
+        /// <summary>The room the glyph takes: the V, the reach of the F's top bar past it, and a gap.</summary>
+        private static float GlyphSlot(GUIStyle bare)
+        {
+            var info = VInfo(bare);
+            var reach = (info.maxX - info.minX) * TopBarReach;
+            return Mathf.Max(info.advance, info.maxX + reach) + FontSizeOf(bare) * GlyphGapScale;
+        }
+
+        /// <summary>
+        /// Where the baseline of a line of this style falls in a rectangle, from the font's own metrics (ascent and line
+        /// height, scaled from the font's size to the style's). Without metrics the usual proportions of a text font.
+        /// </summary>
+        private static float BaselineIn(Rect rect, GUIStyle bare, int row)
+        {
+            var size = FontSizeOf(bare);
+            var ascent = size * 1.0f;
+            var line = size * 1.36f;
+            var font = bare.font;
+            if (font != null && font.fontSize > 0 && font.lineHeight > 0 && font.ascent > 0)
+            {
+                var k = size / font.fontSize;
+                ascent = font.ascent * k;
+                line = font.lineHeight * k;
+            }
+            return row == 0 ? rect.y + ascent
+                : row == 2 ? rect.yMax - (line - ascent)
+                : rect.center.y - line / 2f + ascent;
+        }
+
+        /// <summary>The width of a text with the glyph, padding included, as <c>CalcSize</c> reports a plain text's.</summary>
         private float WidthOf(string[] pieces, GUIStyle style)
         {
             var bare = Bare(style);
-            return PieceWidth(pieces[0], bare) + IconSlot(bare) + PieceWidth(pieces[1], bare) + style.padding.horizontal;
+            return PieceWidth(pieces[0], bare) + GlyphSlot(bare) + PieceWidth(pieces[1], bare) + style.padding.horizontal;
         }
 
-        /// <summary>One line of text that may hold the funds icon, in the rectangle and alignment of the style.</summary>
+        /// <summary>One line of text that may hold the funds glyph, in the rectangle and alignment of the style.</summary>
         private void DrawText(Rect rect, string text, GUIStyle style)
         {
             var pieces = Pieces(text);
@@ -97,7 +164,7 @@ namespace Skywatch.Observatory
             DrawPieces(rect, pieces, style);
         }
 
-        /// <summary>A button whose text may hold the funds icon; the tooltip of the content still works.</summary>
+        /// <summary>A button whose text may hold the funds glyph; the tooltip of the content still works.</summary>
         private bool DrawButton(Rect rect, GUIContent content, GUIStyle style)
         {
             var pieces = Pieces(content.text);
@@ -115,7 +182,7 @@ namespace Skywatch.Observatory
             var inner = new Rect(rect.x + style.padding.left, rect.y + style.padding.top,
                 rect.width - style.padding.horizontal, rect.height - style.padding.vertical);
             var before = PieceWidth(pieces[0], bare);
-            var slot = IconSlot(bare);
+            var slot = GlyphSlot(bare);
             var after = PieceWidth(pieces[1], bare);
             var total = before + slot + after;
 
@@ -124,28 +191,41 @@ namespace Skywatch.Observatory
 
             if (before > 0f) GUI.Label(new Rect(x, inner.y, before + 1f, inner.height), pieces[0], bare);
             x += before;
-            DrawIcon(new Rect(x, inner.y, slot, inner.height), bare, (int)style.alignment / 3);
+            DrawGlyph(new Rect(x, inner.y, slot, inner.height), bare, (int)style.alignment / 3);
             x += slot;
             if (after > 0f) GUI.Label(new Rect(x, inner.y, after + 1f, inner.height), pieces[1], bare);
         }
 
-        /// <summary>The icon in the slot, centred on the text's line (<paramref name="row"/>: 0 top, 1 middle, 2 bottom).</summary>
-        private void DrawIcon(Rect slot, GUIStyle bare, int row)
+        /// <summary>
+        /// The glyph in the slot: the font's "V" where the font puts its letters (so on the text's baseline), and the F's top
+        /// and middle bars as rectangles from the V's right arm (<paramref name="row"/>: where the style puts the line, 0
+        /// top, 1 middle, 2 bottom).
+        /// </summary>
+        private void DrawGlyph(Rect slot, GUIStyle bare, int row)
         {
-            Texture sheet;
-            Rect uv;
-            if (!FundsIcon.TryGet(out sheet, out uv))
-            {
-                GUI.Label(slot, ObservatoryText.FundsMark, bare);
-                return;
-            }
-            var height = IconHeight(bare);
-            var line = (bare.fontSize > 0 ? bare.fontSize : 13) * 1.3f;
-            var middle = row == 0 ? slot.y + line / 2f : row == 2 ? slot.yMax - line / 2f : slot.center.y;
-            var icon = new Rect(slot.x, middle - height / 2f, height * FundsIcon.Aspect, height);
+            var info = VInfo(bare);
             var color = GUI.color;
-            GUI.color = new Color(FundsTint.r, FundsTint.g, FundsTint.b, GUI.enabled ? color.a : color.a * 0.5f);
-            GUI.DrawTextureWithTexCoords(icon, sheet, uv);
+            GUI.Label(slot, "V", bare);
+
+            var baseline = BaselineIn(slot, bare, row);
+            var thickness = BarThickness(bare);
+            var inkWidth = info.maxX - info.minX;
+            var height = FontSizeOf(bare) * CapHeightScale;
+            var top = Mathf.Round(baseline - height) + 0.5f;
+            var right = slot.x + info.maxX - thickness;
+            var apex = slot.x + info.minX + inkWidth / 2f;
+
+            var text = bare.normal.textColor;
+            GUI.color = new Color(text.r, text.g, text.b, text.a * (GUI.enabled ? color.a : color.a * 0.5f));
+            // Whole pixels for where each bar starts and for how long it is, so the bars are the same length wherever the
+            // text falls (a fractional position would blur an end and make the bar look longer or shorter).
+            var topLength = Mathf.Round(thickness + inkWidth * TopBarReach);
+            GUI.DrawTexture(new Rect(Mathf.Round(right - thickness), top, topLength, thickness), Texture2D.whiteTexture);
+            // The middle bar starts where the arm's outer edge is at that height.
+            var middle = Mathf.Round(top + height * 0.5f);
+            var edge = right - (right - apex - thickness / 2f) * 0.5f;
+            var middleLength = Mathf.Round(thickness + inkWidth * MiddleBarReach + (right - edge));
+            GUI.DrawTexture(new Rect(Mathf.Round(edge - thickness), middle, middleLength, thickness), Texture2D.whiteTexture);
             GUI.color = color;
 #if DEBUG
             IconsDrawn++;
