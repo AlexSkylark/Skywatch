@@ -185,6 +185,19 @@ namespace Skywatch.Building
             var latitude = body.GetLatitude(spot);
             var longitude = body.GetLongitude(spot);
             var altitude = body.TerrainAltitude(latitude, longitude, true);
+            // The ground of the model is flat: stand it on the highest point under it, so no part sinks into the terrain.
+            var turn = Quaternion.AngleAxis((float)_rotation, up);
+            var side = turn * east;
+            var behind = turn * -north;
+            for (var i = 0; i <= 14; i++)
+            for (var j = 0; j <= 10; j++)
+            {
+                var across = Mathf.Lerp(ObservatoryModels.FootprintWest, ObservatoryModels.FootprintEast, i / 14f);
+                var along = Mathf.Lerp(ObservatoryModels.FootprintNorth, ObservatoryModels.FootprintSouth, j / 10f);
+                var point = spot + side * across + behind * -along;
+                altitude = Math.Max(altitude, body.TerrainAltitude(body.GetLatitude(point), body.GetLongitude(point), true));
+            }
+            altitude += 2.0;
             _root.transform.position = body.GetWorldSurfacePosition(latitude, longitude, altitude);
             up = ((Vector3)(body.GetWorldSurfacePosition(latitude, longitude, altitude + 100) -
                             body.GetWorldSurfacePosition(latitude, longitude, altitude))).normalized;
@@ -213,7 +226,7 @@ namespace Skywatch.Building
                 _model.SetActive(false);
                 Destroy(_model);
             }
-            _model = ObservatoryModels.Create(settings, _root.transform, out var source);
+            _model = ObservatoryModels.Create(level, settings, _root.transform, out var source);
             ModelSource = source;
             ModelLevel = _model != null ? level : 0;
             if (_model == null) return false;

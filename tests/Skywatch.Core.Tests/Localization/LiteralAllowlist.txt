@@ -4,9 +4,8 @@
 # Names of patch sites and models (identifiers)
 ArchiveFilter row
 ArchiveFilter subject
-the R&D dome
-R&D dome
-the primitive
+the placeholder
+placeholder
 small ring
 scene start
 state change

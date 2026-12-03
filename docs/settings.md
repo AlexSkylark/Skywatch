@@ -69,7 +69,7 @@ tool, `bash tools/autotest.sh balance-planets`) shows what each level reaches in
 | Key | Default | Valid range | Meaning |
 |---|---|---|---|
 | `toolbarButton` | auto | auto or always | `auto`: no toolbar button in the Space Center while the building works. `always`: both. Use it if the building cannot be reached in your install. |
-| `buildingOffsetX`, `buildingOffsetY` | 60 / -420 | -5000 to 5000 | Metres along the ground from the KSC, along its own axes. The height follows the terrain. |
+| `buildingOffsetX`, `buildingOffsetY` | -255 / -312 | -5000 to 5000 | Metres along the ground from the KSC, along its own axes. The height follows the terrain. |
 | `buildingRotation` | 0 | -360 to 360 | Degrees around the vertical. |
 
 ## Surveys

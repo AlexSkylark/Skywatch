@@ -64,8 +64,8 @@ namespace Skywatch.Core.Settings
         /// <summary>Degrees around the vertical, relative to the KSC.</summary>
         public double BuildingRotation { get; private set; } = DefaultBuildingRotation;
 
-        public const double DefaultBuildingOffsetX = 60;
-        public const double DefaultBuildingOffsetY = -420;
+        public const double DefaultBuildingOffsetX = -255;
+        public const double DefaultBuildingOffsetY = -312;
         public const double DefaultBuildingRotation = 0;
 
         /// <summary>How many levels the list has (at least one).</summary>
