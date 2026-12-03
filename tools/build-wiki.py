@@ -8,7 +8,7 @@ clone by hand. Design: docs/specs/v0.1-wiki.md.
 Usage: python tools/build-wiki.py [path of the wiki clone]   (default: ../Skywatch.wiki, next to the repository)
 
 The pictures are rendered with resvg (https://github.com/linebender/resvg/releases, a single executable, no install):
-put resvg on the PATH, or give its path in the RESVG environment variable or with --resvg.
+put it in tools/bin (ignored by git) or on the PATH, or give its path in the RESVG environment variable or with --resvg.
 """
 import argparse
 import os
@@ -161,10 +161,11 @@ def write_if_changed(path, data):
 
 
 def find_resvg(given):
-    for candidate in (given, os.environ.get('RESVG'), shutil.which('resvg')):
+    local = os.path.join(HERE, 'bin', 'resvg.exe' if os.name == 'nt' else 'resvg')
+    for candidate in (given, os.environ.get('RESVG'), local, shutil.which('resvg')):
         if candidate and os.path.isfile(candidate):
             return candidate
-    raise BuildError('resvg not found: put it on the PATH, or set RESVG or --resvg to its path '
+    raise BuildError('resvg not found: put it in tools/bin or on the PATH, or set RESVG or --resvg to its path '
                      '(https://github.com/linebender/resvg/releases)')
 
 

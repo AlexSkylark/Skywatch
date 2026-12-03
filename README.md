@@ -138,7 +138,7 @@ Run the `mklink` line from the repository folder: it links the mod into the deve
 - If KSPBuildTools picks the wrong KSP install, `KSP_ROOT` is not set in the terminal or IDE you are using.
 - Debug builds have a development window on **Ctrl+Alt+W**.
 - The wiki is generated from the KSPedia texts by `python tools/build-wiki.py`, into a clone of the wiki next to the
-  repository; it needs [resvg](https://github.com/linebender/resvg/releases) for the pictures.
+  repository; it needs [resvg](https://github.com/linebender/resvg/releases) for the pictures, in `tools/bin` or on the PATH.
 
 ```
 src/Skywatch.Core/         game rules, with no KSP or Unity references
