@@ -89,13 +89,19 @@ namespace Skywatch.Building
         private const float Skirt = 6f;
 
         /// <summary>The ground's extent in the model's frame (x east, z north), to find the ground's highest point.</summary>
-        public const float FootprintWest = -117f, FootprintEast = 103f, FootprintNorth = -8f, FootprintSouth = -228f;
+        public const float FootprintWest = -90.6f, FootprintEast = 103f, FootprintNorth = -8f, FootprintSouth = -201.6f;
 
         /// <summary>Where the layouts' centre lies in the model's frame, in metres across.</summary>
-        private const float ContentShift = -7f, ContentZ = -118f;
+        private const float ContentShift = 6.2f, ContentZ = -104.8f;
 
         /// <summary>The sites are drawn at their first size, then squeezed on the ground (not in height) to fit the KSC.</summary>
-        private const float Squeeze = 0.75f;
+        private const float Squeeze = 0.66f;
+
+        /// <summary>The buildings' height relative to their first size.</summary>
+        private const float Height = 0.92f;
+
+        /// <summary>Factor on the drawn road widths (the ground width is that times the squeeze).</summary>
+        private const float RoadWiden = 1.0f;
 
         /// <summary>Metres of ground one repeat of the stock grass texture covers (the stock sites: about 4.4).</summary>
         private const float GrassTile = 4.4f;
@@ -116,7 +122,7 @@ namespace Skywatch.Building
             var site = new GameObject("site").transform;
             site.SetParent(root.transform, false);
             site.localPosition = new Vector3(ContentShift, 0f, ContentZ);
-            site.localScale = new Vector3(Squeeze, 1f, Squeeze);
+            site.localScale = new Vector3(Squeeze, Height, Squeeze);
             switch (Mathf.Clamp(level, 1, 3))
             {
                 case 1: SiteOne(site, materials); break;
@@ -127,13 +133,13 @@ namespace Skywatch.Building
         }
 
         /// <summary>
-        /// The ground of the site: a square (220 m) between R&amp;D and the Tracking Station: its west corner of the north side
+        /// The ground of the site: a square (194 m) between R&amp;D and the Tracking Station: its west corner of the north side
         /// meets R&amp;D's south-east side and its east side runs along the Tracking Station's west side. Metres in the model's
         /// frame (x east, z north, the origin where the default spot puts it), clockwise from above.
         /// </summary>
         private static readonly Vector2[] GroundShape =
         {
-            new Vector2(-117f, -8f), new Vector2(103f, -8f), new Vector2(103f, -228f), new Vector2(-117f, -228f),
+            new Vector2(-90.6f, -8f), new Vector2(103f, -8f), new Vector2(103f, -201.6f), new Vector2(-90.6f, -201.6f),
         };
 
         /// <summary>A point of the model's frame in the frame of the (squeezed, shifted) site the layouts are drawn in.</summary>
@@ -289,6 +295,8 @@ namespace Skywatch.Building
         /// <summary>A strip of road between two points, on the grass.</summary>
         private static void Road(Transform parent, Vector2 from, Vector2 to, float width, Material[] m, bool roundEnds = true)
         {
+            // Widths are as drawn at the first size; scaled so the roads are about as wide as the KSC's.
+            width *= RoadWiden / Squeeze;
             var delta = to - from;
             var length = delta.magnitude;
             if (length < 0.1f) return;
