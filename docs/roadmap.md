@@ -141,8 +141,7 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
       purchase rule and the level list live there), the toolbar button as its fallback in the Space Center, and
       Skywatch disabled when ResearchBodies is installed.
     - **Options per save** (`v0.1-per-save-options.md`): implemented (discovery on/off, the home star's planets known at
-      start, contract filter, rewards and prices factors, in the stock difficulty settings). In-game checks by hand are
-      still open (see `docs/test-checklist.md`).
+      start, contract filter, rewards and prices factors, in the stock difficulty settings). In-game checks by hand done.
     - Before publishing: **release readiness** (`v0.1-release-readiness.md`: translation, KSPedia pages, the release
       package, final validation), and the Observatory's final art and placement at the KSC.
 - **v0.2 - Hubble:** discovery telescope parts (orbital), needed for faint bodies (in stock: Eeloo, Bop and Pol, which the KSC's level 3 provisionally reaches in v0.1). Each telescope is an instrument with its own reach (from its aperture, above the atmosphere), its own thread and its position: a telescope sent to another planet surveys that planet's surroundings. Groups of instruments, tech tree placement. To decide then: pointing and power, a member lost during an activity, whether results need a connection home, whether the KSC's level 3 goes back to a reach below Eeloo, Bop and Pol (players of v0.1 may not have found them yet) or keeps it and telescopes bring speed, threads and close surroundings instead, what a remote survey costs, and whether a telescope orbiting the star (in no surroundings) surveys the home sky's sectors.
