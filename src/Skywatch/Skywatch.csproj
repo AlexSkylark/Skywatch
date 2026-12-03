@@ -11,7 +11,7 @@
     <RootNamespace>Skywatch</RootNamespace>
 
     <!-- Mod version. KSPBuildTools turns this into the [KSPAssembly] attribute. -->
-    <Version>0.0.1</Version>
+    <Version>0.1.0</Version>
 
     <!-- Portable PDB next to the DLL is what the Rider/Unity debugger needs. -->
     <DebugType>portable</DebugType>

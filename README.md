@@ -72,6 +72,7 @@ Delete `GameData/Skywatch`. As with any mod, back up your save first.
 - [Player guide](docs/guide.md): how discovery works
 - [Settings reference](docs/settings.md): every number you can change
 - [Translating Skywatch](docs/translating.md): how the language files work, and a glossary
+- [Changelog](CHANGELOG.md)
 - [Roadmap](docs/roadmap.md): the full design
 
 In game, the KSPedia has a Skywatch page.

@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.1.0 "Galileo" (not yet released)
+
+The first public release: the core loop of discovering celestial bodies from an Observatory at the Space Center.
+
+### Added
+- **Discovery in three steps.** Bodies are Unknown, Resolved (name and orbit), Surveyed (on your map, with an observation
+  profile) or Characterized (ready to fly to). In Career and Science games most of the sky starts unknown; you start
+  knowing the star, your home world and its most prominent moon. Sandbox starts with everything visible.
+- **The KSC Observatory.** A building at the Space Center with three levels. Higher levels see fainter bodies, confirm
+  more objects per survey and work faster, and unlock the sky in eight sectors. Levels are bought from the building's menu
+  or from the Observatory window.
+- **Surveys, observations and studies.** Survey the surroundings of a world or a sector of the sky, observe what turns up
+  and study it. A body too faint today may be within reach at its next closest approach, and the Observatory says when.
+- **Clues.** Survey reports hint at faint signals and unseen companions.
+- **Science and rewards.** Discoveries pay science and reputation, and each body gets its own observing campaign in the R&D
+  science archive.
+- **No spoilers.** Hidden bodies stay out of the Tracking Station, the map view, the science archive and new contracts,
+  including contracts from Contract Configurator.
+- **Planet packs.** Nothing is tied to the stock bodies; the top Observatory level adjusts to the system you installed.
+- **Existing saves.** A body one of your vessels is already visiting is revealed automatically.
+- **Options per save** in the stock difficulty settings: discovery on or off, whether the home star's planets are known at
+  the start, the contract filter, and multipliers for rewards and Observatory prices.
+- **Settings.** Costs, rewards, durations and Observatory levels in one config file that ModuleManager can patch.
+- **KSPedia pages** that explain how discovery works.
+- **Translations:** English, Spanish (`es-es`), French (`fr-fr`) and Brazilian Portuguese (`pt-br`). The Spanish, French
+  and Portuguese texts were made with AI; native speakers are invited to review them.
+
+### Known limits
+- The Observatory building and its icons are placeholders.
+- Skywatch stays off while ResearchBodies is installed.
+- Prices and rewards are provisional.
