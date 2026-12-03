@@ -113,7 +113,7 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 - **Contracts:** offered stock contracts that reference a body below Characterized are withdrawn; accepted ones
   are never touched.
 - **Documentation:** the game must be playable without reading anything (test: a new player finds the hidden home
-  moon in ten minutes). Depth lives in the KSPedia (if mods can add pages), a player guide (`docs/guide.md`) and a
+  moon in ten minutes). Depth lives in the KSPedia (if mods can add pages), a player guide (the GitHub wiki, built from the KSPedia's texts) and a
   settings reference (`docs/settings.md`), updated with each v0.1 slice.
 - Default numbers (costs, rewards, durations) live in `GameData/Skywatch/Settings.cfg`; details in the specs.
 
