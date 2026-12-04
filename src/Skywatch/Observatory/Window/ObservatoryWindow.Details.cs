@@ -178,12 +178,7 @@ namespace Skywatch.Observatory.Window
             // Lines beside the eyepiece are narrower; the ones under it use the whole column.
             var beside = eyepiece ? width - EyepieceWidth - Gap : width;
 
-            if (Event.current.type == EventType.Repaint) DrawMarker(selected, MarkerSize / 2f + 3f, 11f);
-            var x = MarkerSize + 10f;
-            var nameWidth = Mathf.Min(WidthFor(selected.DisplayName, _headingStyle), beside - x);
-            Line(new Rect(x, 0f, nameWidth, 22f), selected.DisplayName, _headingStyle);
-            var state = _stateStyles[(int)selected.VisibleState];
-            Line(new Rect(x + nameWidth + Gap, 0f, WidthFor(selected.StateText, state), 22f), selected.StateText, state);
+            DrawDetailsTitle(selected, beside);
             if (!built) return 0f;
 
             if (eyepiece)
@@ -191,9 +186,31 @@ namespace Skywatch.Observatory.Window
                 SizeEyepiece(room - HeightUnderEyepiece(width));
                 DrawEyepiece(new Rect(width - EyepieceWidth, 0f, EyepieceWidth, _eyepieceHeight));
             }
-            var y = 24f;
+            var y = DrawDetailLines(24f, width, beside, eyepiece, out var offered);
+            if (eyepiece) y = Mathf.Max(y, _eyepieceHeight);
+            y += Gap;
+            return DrawDetailActions(y, width, offered);
+        }
+
+        /// <summary>The marker, name and state of the selected body, on the first line.</summary>
+        private void DrawDetailsTitle(Row selected, float beside)
+        {
+            if (Event.current.type == EventType.Repaint) DrawMarker(selected, MarkerSize / 2f + 3f, 11f);
+            var x = MarkerSize + 10f;
+            var nameWidth = Mathf.Min(WidthFor(selected.DisplayName, _headingStyle), beside - x);
+            Line(new Rect(x, 0f, nameWidth, 22f), selected.DisplayName, _headingStyle);
+            var state = _stateStyles[(int)selected.VisibleState];
+            Line(new Rect(x + nameWidth + Gap, 0f, WidthFor(selected.StateText, state), 22f), selected.StateText, state);
+        }
+
+        /// <summary>
+        /// The type line and the detail lines, narrower beside the eyepiece, with the region's survey after the companions
+        /// line. Returns where they end; <paramref name="offered"/> says whether the survey was drawn.
+        /// </summary>
+        private float DrawDetailLines(float y, float width, float beside, bool eyepiece, out bool offered)
+        {
             y += Wrapped(0f, y, beside, _details.TypeLine, _secondaryNoteStyle);
-            var offered = false;
+            offered = false;
             for (var i = 0; i < _details.Lines.Count; i++)
             {
                 var narrow = eyepiece && y < _eyepieceHeight;
@@ -211,9 +228,12 @@ namespace Skywatch.Observatory.Window
             }
             if (_details.ProfileLater) y += Wrapped(0f, y, eyepiece && y < _eyepieceHeight ? beside : width,
                 ObservatoryText.ProfileLater, _italicStyle);
-            if (eyepiece) y = Mathf.Max(y, _eyepieceHeight);
-            y += Gap;
+            return y;
+        }
 
+        /// <summary>The profile, then the actions: why they cannot start, the survey if not drawn yet, the action button.</summary>
+        private float DrawDetailActions(float y, float width, bool offered)
+        {
             for (var i = 0; i < _details.ProfileLines.Count; i++) y += Wrapped(0f, y, width, _details.ProfileLines[i], _noteStyle);
             if (_details.ProfileLines.Count > 0) y += Gap;
 
