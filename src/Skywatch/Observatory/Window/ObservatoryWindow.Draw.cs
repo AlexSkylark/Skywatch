@@ -219,45 +219,45 @@ namespace Skywatch.Observatory.Window
         {
             var right = Padding + ContentWidth;
             var textRight = right;
-            if (_upgradeReason != null)
+            if (_status.UpgradeReason != null)
             {
-                var style = _upgradeLabel != null ? _warningStyle : _secondaryStyle;
-                var width = WidthFor(_upgradeReason, style);
-                Line(new Rect(textRight - width, y, width, ButtonHeight), _upgradeReason, style);
+                var style = _status.UpgradeLabel != null ? _warningStyle : _secondaryStyle;
+                var width = WidthFor(_status.UpgradeReason, style);
+                Line(new Rect(textRight - width, y, width, ButtonHeight), _status.UpgradeReason, style);
                 textRight -= width + Gap;
             }
-            if (_upgradeLabel != null)
+            if (_status.UpgradeLabel != null)
             {
-                var width = WidthFor(_upgradeButton.text, _skin.Skin.button) + 12f;
+                var width = WidthFor(_status.UpgradeButton.text, _skin.Skin.button) + 12f;
                 var button = new Rect(textRight - width, y, width, ButtonHeight);
-                if (_funds.DrawButton(button, _upgradeButton, _upgradeReason == null ? _skin.Skin.button : _skin.Disabled) &&
-                    _upgradeReason == null)
+                if (_funds.DrawButton(button, _status.UpgradeButton, _status.UpgradeReason == null ? _skin.Skin.button : _skin.Disabled) &&
+                    _status.UpgradeReason == null)
                 {
                     LevelUpgrade.Request();
                     _nextPanel = 0f;
                 }
             }
-            if (_levelText != null)
+            if (_status.LevelText != null)
             {
-                var width = WidthFor(_levelText, _titleStyle);
-                Line(new Rect(Padding, y, width, ButtonHeight), _levelText, _titleStyle);
-                Line(new Rect(Padding + width + Gap, y, WidthFor(_statsText, _secondaryStyle), ButtonHeight), _statsText,
+                var width = WidthFor(_status.LevelText, _titleStyle);
+                Line(new Rect(Padding, y, width, ButtonHeight), _status.LevelText, _titleStyle);
+                Line(new Rect(Padding + width + Gap, y, WidthFor(_status.StatsText, _secondaryStyle), ButtonHeight), _status.StatsText,
                     _secondaryStyle);
             }
             y += ButtonHeight + Gap;
 
-            if (_activityText == null) return y;
+            if (_status.ActivityText == null) return y;
             if (Event.current.type == EventType.Repaint)
                 Fill(new Rect(Padding, y + 9f, 7f, 7f), _skin.Disc, ObservatorySkin.Activity);
-            var titleWidth = WidthFor(_activityTitle, _activityStyle);
+            var titleWidth = WidthFor(_status.ActivityTitle, _activityStyle);
             var x = Padding + 13f;
-            Line(new Rect(x, y, titleWidth, ButtonHeight), _activityTitle, _activityStyle);
-            Line(new Rect(x + titleWidth + Gap, y, WidthFor(_activityRest, _secondaryStyle), ButtonHeight), _activityRest,
+            Line(new Rect(x, y, titleWidth, ButtonHeight), _status.ActivityTitle, _activityStyle);
+            Line(new Rect(x + titleWidth + Gap, y, WidthFor(_status.ActivityRest, _secondaryStyle), ButtonHeight), _status.ActivityRest,
                 _secondaryStyle);
             if (GUI.Button(new Rect(right - _cancelWidth, y, _cancelWidth, ButtonHeight), ObservatoryText.Cancel) &&
                 ActivityController.Instance != null)
             {
-                ActivityController.Instance.Cancel(_runningActivity);
+                ActivityController.Instance.Cancel(_status.RunningActivity);
                 _nextPanel = 0f;
             }
             return y + ButtonHeight + Gap;
@@ -358,7 +358,7 @@ namespace Skywatch.Observatory.Window
             y += ButtonHeight + Gap;
 
             var area = new Rect(Padding, y, ContentWidth, Mathf.Max(0f, bottom - y));
-            var lines = _showHow ? _howLines : _logLines;
+            var lines = _showHow ? _status.HowLines : _status.LogLines;
             if (lines.Count == 0)
             {
                 if (!_showHow) Wrapped(area.x, area.y, area.width, ObservatoryText.NoReports, _secondaryNoteStyle);
@@ -394,8 +394,8 @@ namespace Skywatch.Observatory.Window
         }
 
         // A blank line before each log entry after the first (an entry starts with its unindented header).
-        private float SpaceBefore(int line) => !_showHow && line > 0 && !_logIndented[line] ? LineHeight : 0f;
+        private float SpaceBefore(int line) => !_showHow && line > 0 && !_status.LogIndented[line] ? LineHeight : 0f;
 
-        private float IndentOf(int line) => !_showHow && _logIndented[line] ? IndentPerDepth : 0f;
+        private float IndentOf(int line) => !_showHow && _status.LogIndented[line] ? IndentPerDepth : 0f;
     }
 }

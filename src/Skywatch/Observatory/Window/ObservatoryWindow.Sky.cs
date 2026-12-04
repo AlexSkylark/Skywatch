@@ -97,7 +97,7 @@ namespace Skywatch.Observatory.Window
         internal IList<string> RegionLines => _regionLines;
         internal string RegionButton => _regionButton;
         internal string HistoryText => _historyText;
-        internal string RegionReason => _selectedSector == 0 ? _surveyReason : _sectorReason;
+        internal string RegionReason => _selectedSector == 0 ? _status.SurveyReason : _sectorReason;
 
         /// <summary>Selects the surroundings (0) or a sector, as a click would.</summary>
         internal void SelectRegion(int sector)

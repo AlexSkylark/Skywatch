@@ -106,22 +106,8 @@ namespace Skywatch.Observatory.Window
         private float _nextRebuild;
         private float _nextPanel;
 
-        // Header and activity, rebuilt in Update (once per second and on changes) so OnGUI allocates nothing.
-        private string _levelText;
-        private string _statsText;
-        private string _activityTitle;
-        private string _activityRest;
-        private readonly List<string> _logLines = new List<string>();
-        // How it works, with the home planet's name.
-        private readonly List<string> _howLines = new List<string>();
-        // Which log lines are a report's body, drawn indented (by layout, so wrapped lines stay indented too).
-        private readonly List<bool> _logIndented = new List<bool>();
-        private string _activityText;
-        private Core.Survey.Activity _runningActivity;
-        private string _surveyReason;
-        private string _upgradeLabel;
-        private readonly GUIContent _upgradeButton = new GUIContent();
-        private string _upgradeReason;
+        // Header, activity, log and How it works texts, rebuilt in Update (once per second and on changes).
+        private readonly StatusPanel _status = new StatusPanel();
         private bool _bringToFront;
         private float _startedAt;
         private bool _subscribed;
@@ -166,15 +152,15 @@ namespace Skywatch.Observatory.Window
         private float _tabHeight;
 
         /// <summary>The running activity's line, and why the survey button is disabled (the automated tests read these).</summary>
-        internal string ActivityText => _activityText;
+        internal string ActivityText => _status.ActivityText;
 
         /// <summary>Why a survey of the surroundings cannot start now, or null.</summary>
-        internal string SurveyReason => _surveyReason;
+        internal string SurveyReason => _status.SurveyReason;
 
         /// <summary>The upgrade button's text (null without one) and why it cannot be used (null if it can).</summary>
-        internal string UpgradeLabel => _upgradeLabel;
+        internal string UpgradeLabel => _status.UpgradeLabel;
 
-        internal string UpgradeReason => _upgradeReason;
+        internal string UpgradeReason => _status.UpgradeReason;
 
         /// <summary>Scrolls the observation log to its oldest entry (the automated tests screenshot it).</summary>
         internal void ScrollLogToEnd() => _logScroll.y = 100000f;
@@ -461,109 +447,15 @@ namespace Skywatch.Observatory.Window
         /// <summary>Header and activity texts, the survey reason and the region under the sky band.</summary>
         private void RefreshPanel()
         {
-            _levelText = null;
-            _statsText = null;
-            _activityText = null;
-            _runningActivity = null;
-            _surveyReason = null;
-            _upgradeLabel = null;
-            _upgradeButton.text = "";
-            _upgradeButton.tooltip = "";
-            _upgradeReason = null;
             var scenario = SkywatchScenario.Instance;
             RefreshRegion(scenario);
-            if (scenario == null || scenario.Observatory == null || _discoveryOff) return;
-
-            try
-            {
-                var capability = KscObservatory.Current().Capability;
-                _levelText = ObservatoryText.Level(
-                    LevelPurchase.EffectiveLevel(scenario.Observatory.Level, SettingsLoader.Current));
-                _statsText = ObservatoryText.Stats(capability.Reach, capability.Speed, capability.ConfirmationCapacity);
-                RefreshUpgrade();
-
-                var running = scenario.Observatory.ActivityOf(KscObservatory.Id);
-                if (running != null)
-                {
-                    var now = Planetarium.GetUniversalTime();
-                    var total = Math.Max(1e-6, running.EndUT - running.StartUT);
-                    var progress = Math.Max(0, Math.Min(1, (now - running.StartUT) / total));
-                    var name = running.Kind == Core.Survey.ActivityKinds.SurveySector
-                        ? running.Region
-                        : ReportText.Name(running.TargetBody ?? running.Region);
-                    _activityTitle = ObservatoryText.RunningTitle(running.Kind, name);
-                    _activityRest = ObservatoryText.RunningRest(running.EndUT - now, progress);
-                    _activityText = _activityTitle + ObservatoryText.Separator + _activityRest;
-                    _runningActivity = running;
-                }
-                if (running == null || running.Kind != Core.Survey.ActivityKinds.SurveySurroundings)
-                    _surveyReason = ActivityController.WhyNotSurvey(scenario);
-            }
-            catch (Exception e)
-            {
-                Log.Exception(e, "ObservatoryWindow.RefreshPanel");
-                _levelText = null;
-                _statsText = null;
-            }
-        }
-
-        /// <summary>The upgrade row; none in a game without discovery.</summary>
-        private void RefreshUpgrade()
-        {
-            var state = LevelUpgrade.CurrentState();
-            if (state == null || state.Decision.Currency == PurchaseCurrency.None) return;
-            var decision = state.Decision;
-            if (state.Project != null)
-            {
-                // The level shown stays the current one; pressing the button prioritises, then offers to cancel.
-                _upgradeLabel = ObservatoryText.UnderConstruction(decision.BuildingLevel);
-                _upgradeButton.text = ObservatoryText.UnderConstruction(decision.BuildingLevel) + " · " +
-                                      ObservatoryText.ConstructionLeft(state.Remaining) +
-                                      (state.Project.IsPriority ? " · " + ObservatoryText.ConstructionPriority : "");
-                _upgradeButton.tooltip = ObservatoryText.ConstructionLeft(state.Remaining);
-                return;
-            }
-            if (decision.NextLevel == 0)
-            {
-                _upgradeReason = ObservatoryText.PurchaseReason(decision.Block, decision.BuildingLevel);
-                return;
-            }
-            _upgradeLabel = ObservatoryText.UpgradeButton(decision.NextLevel);
-            _upgradeButton.text = ObservatoryText.UpgradeShort(decision.NextLevel, decision.Currency, decision.Price);
-            _upgradeButton.tooltip = ObservatoryText.Price(decision.Currency, decision.Price);
-            if (!decision.CanBuy) _upgradeReason = ObservatoryText.PurchaseReason(decision.Block, decision.BuildingLevel);
+            _status.Refresh(scenario, _discoveryOff);
         }
 
         private void RefreshLog(SkywatchScenario scenario)
         {
-            _logLines.Clear();
-            _logIndented.Clear();
             _tabStale = true;
-            if (scenario == null || scenario.Observatory == null) return;
-            try
-            {
-                var homePlanet = ReportText.Name(ActivityController.HomePlanet(scenario));
-                _howLines.Clear();
-                _howLines.AddRange(ObservatoryText.HowItWorksLines(homePlanet));
-                _howLines.Add(ObservatoryText.Legend);
-                _howLines.AddRange(ObservatoryText.LegendLines());
-                foreach (var report in scenario.Observatory.Log)
-                {
-                    _logLines.Add(ReportText.Header(report));
-                    _logIndented.Add(false);
-                    foreach (var line in ReportText.Lines(report))
-                    {
-                        _logLines.Add(line);
-                        _logIndented.Add(true);
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Log.Exception(e, "ObservatoryWindow.RefreshLog");
-                _logLines.Clear();
-                _logIndented.Clear();
-            }
+            _status.RefreshLog(scenario);
         }
 
         private static string DisplayName(Dictionary<string, CelestialBody> bodies, string bodyName)
