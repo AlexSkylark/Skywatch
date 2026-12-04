@@ -21,7 +21,6 @@ namespace Skywatch.Observatory.Window
     /// </summary>
     internal sealed partial class ObservatoryWindow : MonoBehaviour
     {
-        private const string LockId = "SkywatchObservatoryWindow";
         private const int WindowId = 0x5357_0002; // "SW" + 2
         private const float WindowWidth = 880f;
         // Without discovery there is only the catalog and the details.
@@ -98,7 +97,7 @@ namespace Skywatch.Observatory.Window
         private bool _active;
         private bool _open;
         private bool _dirty = true;
-        private bool _lockSet;
+        private readonly WindowInputLock _inputLock = new WindowInputLock();
         private bool _discoveryOff;
         private string _selected;
         private Vector2 _scroll;
@@ -257,7 +256,7 @@ namespace Skywatch.Observatory.Window
                     GameEvents.onGameSceneLoadRequested.Remove(OnSceneLoadRequested);
                     Loc.Changed -= OnLanguageChanged;
                 }
-                ReleaseLock();
+                _inputLock.Release();
                 RemoveButton();
                 if (_skin != null) _skin.Destroy();
                 _skin = null;
@@ -321,7 +320,7 @@ namespace Skywatch.Observatory.Window
         private void OnSceneLoadRequested(GameScenes scene)
         {
             _open = false;
-            ReleaseLock();
+            _inputLock.Release();
             LevelUpgrade.Abandon();
         }
 
@@ -378,13 +377,13 @@ namespace Skywatch.Observatory.Window
         private void OnButtonOff()
         {
             _open = false;
-            ReleaseLock();
+            _inputLock.Release();
         }
 
         internal void Close()
         {
             _open = false;
-            ReleaseLock();
+            _inputLock.Release();
             if (_button != null) _button.SetFalse(false);
         }
 
@@ -630,25 +629,7 @@ namespace Skywatch.Observatory.Window
                 over = screenRect.Contains(new Vector2(mouse.x, Screen.height - mouse.y));
             }
 
-            if (over && !_lockSet)
-            {
-                // Never KSC_UI together with TIMEWARP: the Space Center pauses time when KSC_ALL is locked.
-                var locks = HighLogic.LoadedScene == GameScenes.SPACECENTER
-                    ? ControlTypes.KSC_FACILITIES | ControlTypes.CAMERACONTROLS
-                    : ControlTypes.MAP_UI | ControlTypes.CAMERACONTROLS | ControlTypes.TARGETING;
-                InputLockManager.SetControlLock(locks, LockId);
-                _lockSet = true;
-            }
-            else if (!over && _lockSet)
-            {
-                ReleaseLock();
-            }
-        }
-
-        private void ReleaseLock()
-        {
-            InputLockManager.RemoveControlLock(LockId);
-            _lockSet = false;
+            _inputLock.Follow(over);
         }
 
         private void OnGUI()
