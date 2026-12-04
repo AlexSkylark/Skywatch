@@ -21,7 +21,7 @@ namespace Skywatch.Dev.SelfTests
             foreach (var body in FlightGlobals.Bodies)
             {
                 if (body == null) continue;
-                var state = DiscoveryVisibility.VisibleState(scenario.Ledger, scenario.Hierarchy, body.bodyName);
+                var state = PointRules.StateOf(scenario.Ledger, scenario.Seen, body.bodyName);
                 observed[body.bodyName] = PresentationObserver.Observe(body, BodyPresentation.For(state));
             }
 

@@ -109,8 +109,11 @@ namespace Skywatch.Core.Discovery
         }
 
         /// <summary>Initial state of every body, in input order.</summary>
+        /// <param name="homeCompanionStars">Stars that share a star point with the home world's lineage
+        /// (<see cref="SeenSystem.HomeCompanionStars"/>); they start Characterized like the home star. Null if none.</param>
         public static IList<KeyValuePair<BodyDescriptor, DiscoveryState>> InitialStates(
-            IEnumerable<BodyDescriptor> bodies, string homeWorldName, GameModeKind mode, GameOptions options)
+            IEnumerable<BodyDescriptor> bodies, string homeWorldName, GameModeKind mode, GameOptions options,
+            ISet<string> homeCompanionStars = null)
         {
             var result = new List<KeyValuePair<BodyDescriptor, DiscoveryState>>();
             if (bodies == null) return result;
@@ -125,7 +128,7 @@ namespace Skywatch.Core.Discovery
             {
                 if (body == null) continue;
                 result.Add(new KeyValuePair<BodyDescriptor, DiscoveryState>(
-                    body, InitialState(body, homeWorldName, mode, prominentMoon, options, known)));
+                    body, InitialState(body, homeWorldName, mode, prominentMoon, options, known, homeCompanionStars)));
             }
             return result;
         }
@@ -134,12 +137,16 @@ namespace Skywatch.Core.Discovery
         /// <param name="homeStarPlanets">Names from <see cref="HomeStarPlanets"/> when the save starts with them
         /// known; null otherwise.</param>
         public static DiscoveryState InitialState(BodyDescriptor body, string homeWorldName, GameModeKind mode,
-            string prominentMoonName, GameOptions options, ISet<string> homeStarPlanets = null)
+            string prominentMoonName, GameOptions options, ISet<string> homeStarPlanets = null,
+            ISet<string> homeCompanionStars = null)
         {
             if (!HidesBodies(mode, options))
                 return DiscoveryState.Characterized;
 
             if (body.IsRoot || body.IsHomeWorld)
+                return DiscoveryState.Characterized;
+
+            if (homeCompanionStars != null && homeCompanionStars.Contains(body.Name))
                 return DiscoveryState.Characterized;
 
             if (!string.IsNullOrEmpty(homeWorldName) && body.ParentName == homeWorldName &&

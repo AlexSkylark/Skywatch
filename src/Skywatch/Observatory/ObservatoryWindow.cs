@@ -429,7 +429,7 @@ namespace Skywatch.Observatory
                     if (body != null && !bodies.ContainsKey(body.bodyName)) bodies[body.bodyName] = body;
                 }
 
-                var descriptors = SkywatchScenario.DescribeBodies();
+                var descriptors = scenario.Seen.Seen;
                 var sky = new Sky(scenario);
                 var now = Planetarium.GetUniversalTime();
                 var catalog = ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy, descriptors);

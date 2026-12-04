@@ -170,6 +170,8 @@ namespace Skywatch.Observatory
         private const string KeyCompanionsLine = "#LOC_Skywatch_Details_CompanionsLine";
         private const string KeyNoCompanions = "#LOC_Skywatch_Details_NoCompanions";
         private const string KeyCompanionTraces = "#LOC_Skywatch_Details_CompanionTraces";
+        private const string KeyBinaryUnseen = "#LOC_Skywatch_Details_BinaryUnseen";
+        private const string KeyBinaryKnown = "#LOC_Skywatch_Details_BinaryKnown";
         private const string KeySurveyItsSector = "#LOC_Skywatch_Details_SurveyItsSector";
 
         public static string Star => Loc.Text(KeyStar);
@@ -180,6 +182,12 @@ namespace Skywatch.Observatory
         public static string CompanionsLine => Loc.Text(KeyCompanionsLine);
         public static string NoCompanions => Loc.Text(KeyNoCompanions);
         public static string CompanionTraces => Loc.Text(KeyCompanionTraces);
+
+        /// <summary>A star of a pair whose partner is still unknown: it swings around an unseen point.</summary>
+        public static string BinaryUnseen => Loc.Text(KeyBinaryUnseen);
+
+        /// <summary>A star of a pair whose partners are known; <paramref name="others"/> is their list.</summary>
+        public static string BinaryKnown(string others) => Loc.Format(KeyBinaryKnown, others);
         public static string SurveyItsSector => Loc.Text(KeySurveyItsSector);
         public static string SectorsOpenAt(int level) => Loc.Format(KeySectorsOpenAt, Loc.Number(level));
 

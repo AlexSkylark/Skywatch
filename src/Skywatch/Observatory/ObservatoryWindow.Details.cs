@@ -141,6 +141,8 @@ namespace Skywatch.Observatory
                     }
                 }
 
+                AddBinaryLine(scenario, row.BodyName);
+
                 _profileLater = !_discoveryOff && !BodyProfile.Shows(row.VisibleState) && !sky.IsStar(row.BodyName);
 
                 if (BodyProfile.Shows(row.VisibleState) && ActivityController.Instance != null)
@@ -182,6 +184,17 @@ namespace Skywatch.Observatory
             }
         }
 
+        /// <summary>
+        /// A star that shares a point with others says how its pair stands: it swings around an unseen point while a
+        /// partner is unknown, and circles a common centre with them once they are known.
+        /// </summary>
+        private void AddBinaryLine(SkywatchScenario scenario, string bodyName)
+        {
+            var sign = BinaryStars.SignOf(scenario.Ledger, scenario.Seen, bodyName);
+            if (sign == BinarySign.Unseen) _detailLines.Add(ObservatoryText.BinaryUnseen);
+            else if (sign == BinarySign.Known) _detailLines.Add(ObservatoryText.BinaryKnown(ReportText.Partners(bodyName)));
+        }
+
         /// <summary>The sector, the companions line and the survey of the region the body is in.</summary>
         private void RefreshRegionOfBody(SkywatchScenario scenario, Row row)
         {
@@ -192,7 +205,7 @@ namespace Skywatch.Observatory
             {
                 // One survey covers the whole home system, moons of moons included.
                 var sign = _signs == null ? (CompanionSign?)null : FaintCompanions.Surroundings(_signs,
-                    new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies()).Surroundings(planet));
+                    new HomeSystem(scenario.Hierarchy, scenario.Seen.Seen).Surroundings(planet));
                 if (sign.HasValue) AddCompanionsLine(sign.Value, HasKnownMoons(scenario, planet));
                 AddSurroundingsHistory(scenario);
                 // Offered when there is something to look for, or when that could not be worked out.
@@ -236,7 +249,7 @@ namespace Skywatch.Observatory
         /// <summary>The last survey of the surroundings, in full.</summary>
         private void AddSurroundingsHistory(SkywatchScenario scenario)
         {
-            var line = scenario.Observatory.History.Line(SectorKeys.Surroundings, scenario.Ledger, scenario.Hierarchy,
+            var line = scenario.Observatory.History.Line(SectorKeys.Surroundings, scenario.Ledger, scenario.Seen,
                 Planetarium.GetUniversalTime(), KSPUtil.dateTimeFormatter.Day);
             _historyText = ObservatoryText.History(line);
             _detailLines.Add(_historyText);

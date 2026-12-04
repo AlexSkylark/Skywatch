@@ -61,6 +61,11 @@ Levels are `LEVEL` nodes that a ModuleManager patch can change or extend. The de
 for the stock system; a pack with fainter or farther bodies may want its own. The `balance` report (a development
 tool, `bash tools/autotest.sh balance-planets`) shows what each level reaches in a pack.
 
+Barycenters: a body a planet pack draws as nothing and that has no surface (a barycenter) is never something to find.
+What orbits it is found as usual: the largest star or body around it stands in its place, the others are its companions;
+the stars of a pair stand side by side, and a star found before its partner says that it swings around an unseen point.
+The barycenter shows on the map once something orbiting it is known, as the pack draws it.
+
 ## KSC building
 | Key | Default | Valid range | Meaning |
 |---|---|---|---|

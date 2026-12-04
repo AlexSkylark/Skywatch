@@ -106,9 +106,9 @@ namespace Skywatch.Dev
                     Log.Info($"[DEV] {entry.Key} = {entry.Value}");
             }
             if (GUILayout.Button("All Unknown"))
-                SetAll(ledger, DiscoveryState.Unknown);
+                SetAll(scenario, DiscoveryState.Unknown);
             if (GUILayout.Button("All Characterized"))
-                SetAll(ledger, DiscoveryState.Characterized);
+                SetAll(scenario, DiscoveryState.Characterized);
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
@@ -148,6 +148,8 @@ namespace Skywatch.Dev
             }
             if (GUILayout.Button("Log catalog"))
                 LogCatalog(scenario);
+            if (GUILayout.Button("Log points"))
+                LogPoints(scenario);
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
@@ -202,12 +204,15 @@ namespace Skywatch.Dev
             foreach (var name in new System.Collections.Generic.List<string>(ledger.BodyNames))
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(name, GUILayout.Width(110));
-                GUILayout.Label(ledger.Get(name).ToString(), GUILayout.Width(95));
-                if (GUILayout.Button("U", GUILayout.Width(26))) ledger.ForceSet(name, DiscoveryState.Unknown);
-                if (GUILayout.Button("R", GUILayout.Width(26))) ledger.ForceSet(name, DiscoveryState.Resolved);
-                if (GUILayout.Button("S", GUILayout.Width(26))) ledger.ForceSet(name, DiscoveryState.Surveyed);
-                if (GUILayout.Button("C", GUILayout.Width(26))) ledger.ForceSet(name, DiscoveryState.Characterized);
+                // A point shows the state its children give it; its buttons act on its primary.
+                var point = scenario.Seen.IsPoint(name);
+                GUILayout.Label(point ? name + " (point)" : name, GUILayout.Width(110));
+                GUILayout.Label(point ? PointRules.StateOf(ledger, scenario.Seen, name) + " (derived)" : ledger.Get(name).ToString(),
+                    GUILayout.Width(95));
+                if (GUILayout.Button("U", GUILayout.Width(26))) SetBody(scenario, name, DiscoveryState.Unknown);
+                if (GUILayout.Button("R", GUILayout.Width(26))) SetBody(scenario, name, DiscoveryState.Resolved);
+                if (GUILayout.Button("S", GUILayout.Width(26))) SetBody(scenario, name, DiscoveryState.Surveyed);
+                if (GUILayout.Button("C", GUILayout.Width(26))) SetBody(scenario, name, DiscoveryState.Characterized);
                 GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
@@ -222,7 +227,7 @@ namespace Skywatch.Dev
             foreach (var body in FlightGlobals.Bodies)
             {
                 if (body == null) continue;
-                var visible = DiscoveryVisibility.VisibleState(scenario.Ledger, scenario.Hierarchy, body.bodyName);
+                var visible = PointRules.StateOf(scenario.Ledger, scenario.Seen, body.bodyName);
                 var expected = BodyPresentation.For(visible);
                 var o = SelfTests.PresentationObserver.Observe(body, expected);
                 Log.Info($"[DEV] {body.bodyName}: own={scenario.Ledger.Get(body.bodyName)} visible={visible} | " +
@@ -325,7 +330,7 @@ namespace Skywatch.Dev
                 var reach = Observatory.KscObservatory.Current().Capability.Reach;
                 var count = 0;
                 foreach (var entry in Core.Catalog.ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy,
-                             SkywatchScenario.DescribeBodies()))
+                             scenario.Seen.Seen))
                 {
                     if (entry.VisibleState != DiscoveryState.Resolved && entry.VisibleState != DiscoveryState.Surveyed)
                         continue;
@@ -405,7 +410,7 @@ namespace Skywatch.Dev
         internal static void LogCatalog(SkywatchScenario scenario)
         {
             var entries = Core.Catalog.ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy,
-                SkywatchScenario.DescribeBodies());
+                scenario.Seen.Seen);
             foreach (var entry in entries)
                 Log.Info("[DEV] Catalog: " + entry);
             Log.Info($"[DEV] Catalog: {entries.Count} entries.");
@@ -413,11 +418,41 @@ namespace Skywatch.Dev
 
         private static string Mark(bool? value) => value.HasValue ? (value.Value ? "y" : "n") : "-";
 
-        private static void SetAll(DiscoveryLedger ledger, DiscoveryState state)
+        private static void SetAll(SkywatchScenario scenario, DiscoveryState state)
         {
-            foreach (var name in new System.Collections.Generic.List<string>(ledger.BodyNames))
-                ledger.ForceSet(name, state);
+            // A point has no state of its own to set: what orbits it decides.
+            foreach (var name in new System.Collections.Generic.List<string>(scenario.Ledger.BodyNames))
+            {
+                if (!scenario.Seen.IsPoint(name)) scenario.Ledger.ForceSet(name, state);
+            }
             Log.Info($"[DEV] All bodies set to {state}.");
+        }
+
+        /// <summary>Sets a body's state; for a point, its primary's (an empty point has none: nothing happens).</summary>
+        private static void SetBody(SkywatchScenario scenario, string name, DiscoveryState state)
+        {
+            if (!scenario.Seen.IsPoint(name))
+            {
+                scenario.Ledger.ForceSet(name, state);
+                return;
+            }
+            var primary = scenario.Seen.PrimaryOf(name);
+            if (primary == null) Log.Info($"[DEV] {name} is an empty point: nothing to set.");
+            else scenario.Ledger.ForceSet(primary, state);
+        }
+
+        /// <summary>One line per point: its primary, the state it shows, the one it has saved and what orbits it.</summary>
+        internal static void LogPoints(SkywatchScenario scenario)
+        {
+            foreach (var point in scenario.Seen.Points)
+            {
+                var primary = scenario.Seen.PrimaryOf(point);
+                Log.Info($"[DEV] Point: {point} primary={primary ?? "none"} " +
+                         $"derived={PointRules.StateOf(scenario.Ledger, scenario.Seen, point)} " +
+                         $"saved={(scenario.Ledger.IsRegistered(point) ? scenario.Ledger.Get(point).ToString() : "unregistered")} " +
+                         $"children={string.Join(",", new System.Collections.Generic.List<string>(scenario.Seen.RealChildren(point)).ToArray())}");
+            }
+            Log.Info($"[DEV] Points: {scenario.Seen.Points.Count}.");
         }
     }
 }

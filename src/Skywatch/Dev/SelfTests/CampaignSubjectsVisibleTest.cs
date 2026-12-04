@@ -36,7 +36,7 @@ namespace Skywatch.Dev.SelfTests
                 count++;
                 var body = CampaignSubjects.BodyOf(subject);
                 if (body == null || !scenario.Ledger.IsRegistered(body.bodyName) ||
-                    DiscoveryVisibility.VisibleState(scenario.Ledger, scenario.Hierarchy, body.bodyName) < DiscoveryState.Resolved)
+                    PointRules.StateOf(scenario.Ledger, scenario.Seen, body.bodyName) < DiscoveryState.Resolved)
                 {
                     offenders.Add(subject.id + " (body not visible)");
                     continue;

@@ -59,7 +59,7 @@ namespace Skywatch.Archive
             var rows = new List<ArchiveRow>();
             foreach (var container in containers)
                 rows.Add(new ArchiveRow(RowBodyName(container.name), containers.IndexOf(container.parent)));
-            var view = ArchiveVisibility.Evaluate(rows, null, scenario.Ledger, scenario.Hierarchy, scenario.Mode,
+            var view = ArchiveVisibility.Evaluate(rows, null, scenario.Ledger, scenario.Seen, scenario.Mode,
                 OptionsReader.Current());
             WarnNotInHierarchy(view);
 
@@ -97,7 +97,7 @@ namespace Skywatch.Archive
 
             var bodies = new List<string>(subjects.Count);
             foreach (var subject in subjects) bodies.Add(BodyOf(subject));
-            var view = ArchiveVisibility.Evaluate(null, bodies, scenario.Ledger, scenario.Hierarchy, scenario.Mode,
+            var view = ArchiveVisibility.Evaluate(null, bodies, scenario.Ledger, scenario.Seen, scenario.Mode,
                 OptionsReader.Current());
             WarnNotInHierarchy(view);
             foreach (var index in view.UnmappedSubjects)
@@ -225,7 +225,7 @@ namespace Skywatch.Archive
                     }
                     total.TryGetValue(body, out var count);
                     total[body] = count + 1;
-                    if (ArchiveVisibility.Judge(body, scenario.Ledger, scenario.Hierarchy, scenario.Mode, OptionsReader.Current()).Listed)
+                    if (ArchiveVisibility.Judge(body, scenario.Ledger, scenario.Seen, scenario.Mode, OptionsReader.Current()).Listed)
                     {
                         shown.TryGetValue(body, out var visible);
                         shown[body] = visible + 1;
@@ -241,10 +241,10 @@ namespace Skywatch.Archive
                 var prefab = pending.Pop();
                 for (var i = prefab.children.Count - 1; i >= 0; i--) pending.Push(prefab.children[i]);
                 var name = RowBodyName(prefab.celestialBody.bodyName);
-                var judged = ArchiveVisibility.Judge(name, scenario.Ledger, scenario.Hierarchy, scenario.Mode, OptionsReader.Current());
+                var judged = ArchiveVisibility.Judge(name, scenario.Ledger, scenario.Seen, scenario.Mode, OptionsReader.Current());
                 shown.TryGetValue(name, out var visibleCount);
                 total.TryGetValue(name, out var allCount);
-                Log.Info($"[DEV] Archive: {name} visible={DiscoveryVisibility.VisibleState(scenario.Ledger, scenario.Hierarchy, name)} " +
+                Log.Info($"[DEV] Archive: {name} visible={PointRules.StateOf(scenario.Ledger, scenario.Seen, name)} " +
                          $"listed={(judged.Listed ? "y" : "n")} icon={(judged.RealIcon ? "real" : "neutral")} " +
                          $"subjects={visibleCount}/{allCount}");
             }

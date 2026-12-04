@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Options;
@@ -70,18 +71,39 @@ namespace Skywatch.Core.Catalog
     public static class ArchiveVisibility
     {
         public static ArchiveBody Judge(string bodyName, DiscoveryLedger ledger, BodyHierarchy hierarchy, GameModeKind mode,
-            GameOptions options)
+            GameOptions options) =>
+            Judge(bodyName, mode, options, hierarchy.Contains, name => DiscoveryVisibility.VisibleState(ledger, hierarchy, name));
+
+        /// <summary>
+        /// The same on the seen system: a point is judged by its derived state (no row while Unknown, a neutral icon at
+        /// Resolved), never as "not in the hierarchy".
+        /// </summary>
+        public static ArchiveBody Judge(string bodyName, DiscoveryLedger ledger, SeenSystem system, GameModeKind mode,
+            GameOptions options) =>
+            Judge(bodyName, mode, options, system.RealHierarchy.Contains, name => PointRules.StateOf(ledger, system, name));
+
+        private static ArchiveBody Judge(string bodyName, GameModeKind mode, GameOptions options,
+            Func<string, bool> contains, Func<string, DiscoveryState> stateOf)
         {
             if (!DiscoveryDefaults.HidesBodies(mode, options)) return new ArchiveBody(true, true, false);
-            if (!hierarchy.Contains(bodyName)) return new ArchiveBody(true, true, true);
-            var visible = DiscoveryVisibility.VisibleState(ledger, hierarchy, bodyName);
+            if (!contains(bodyName)) return new ArchiveBody(true, true, true);
+            var visible = stateOf(bodyName);
             return new ArchiveBody(visible >= DiscoveryState.Resolved, visible >= DiscoveryState.Surveyed, false);
         }
 
         /// <param name="rows">The body rows of the archive. A row nested under a removed row goes with it.</param>
         /// <param name="subjectBodies">The body of each subject; null where it could not be determined.</param>
         public static ArchiveView Evaluate(IList<ArchiveRow> rows, IList<string> subjectBodies, DiscoveryLedger ledger,
-            BodyHierarchy hierarchy, GameModeKind mode, GameOptions options)
+            BodyHierarchy hierarchy, GameModeKind mode, GameOptions options) =>
+            Evaluate(rows, subjectBodies, mode, options, name => Judge(name, ledger, hierarchy, mode, options));
+
+        /// <summary>The same on the seen system (points judged by their derived state).</summary>
+        public static ArchiveView Evaluate(IList<ArchiveRow> rows, IList<string> subjectBodies, DiscoveryLedger ledger,
+            SeenSystem system, GameModeKind mode, GameOptions options) =>
+            Evaluate(rows, subjectBodies, mode, options, name => Judge(name, ledger, system, mode, options));
+
+        private static ArchiveView Evaluate(IList<ArchiveRow> rows, IList<string> subjectBodies, GameModeKind mode,
+            GameOptions options, Func<string, ArchiveBody> judge)
         {
             rows = rows ?? new List<ArchiveRow>();
             subjectBodies = subjectBodies ?? new List<string>();
@@ -92,7 +114,7 @@ namespace Skywatch.Core.Catalog
             var realIcon = new bool[rows.Count];
             for (var i = 0; i < rows.Count; i++)
             {
-                var body = Judge(rows[i].BodyName, ledger, hierarchy, mode, options);
+                var body = judge(rows[i].BodyName);
                 own[i] = body.Listed;
                 realIcon[i] = body.RealIcon;
                 if (body.NotInHierarchy) Flag(flagged, rows[i].BodyName);
@@ -120,7 +142,7 @@ namespace Skywatch.Core.Catalog
                     if (active) unmapped.Add(i);
                     continue;
                 }
-                var body = Judge(name, ledger, hierarchy, mode, options);
+                var body = judge(name);
                 shown[i] = body.Listed;
                 if (body.NotInHierarchy) Flag(flagged, name);
             }

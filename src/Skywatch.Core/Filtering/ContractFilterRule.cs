@@ -63,26 +63,41 @@ namespace Skywatch.Core.Filtering
 
         /// <param name="bodies">Every body of the game, in body order.</param>
         public static FilterDecision Decide(ContractFacts facts, DiscoveryLedger ledger, BodyHierarchy hierarchy,
-            IList<FilterBody> bodies, GameModeKind mode, GameOptions options)
+            IList<FilterBody> bodies, GameModeKind mode, GameOptions options) =>
+            Decide(facts, ledger, bodies, mode, options, hierarchy.Contains,
+                name => DiscoveryVisibility.VisibleState(ledger, hierarchy, name));
+
+        /// <summary>
+        /// The same on the seen system: a point is judged by its derived state, so an offer naming an empty point is
+        /// always removed and one naming a point whose children are Characterized passes.
+        /// </summary>
+        public static FilterDecision Decide(ContractFacts facts, DiscoveryLedger ledger, SeenSystem system,
+            IList<FilterBody> bodies, GameModeKind mode, GameOptions options) =>
+            Decide(facts, ledger, bodies, mode, options, system.RealHierarchy.Contains,
+                name => PointRules.StateOf(ledger, system, name));
+
+        private static FilterDecision Decide(ContractFacts facts, DiscoveryLedger ledger, IList<FilterBody> bodies,
+            GameModeKind mode, GameOptions options, Func<string, bool> contains, Func<string, DiscoveryState> stateOf)
         {
             if (facts == null) throw new ArgumentNullException(nameof(facts));
             if (!IsActive(mode, options)) return new FilterDecision(false, null, null);
 
             var unknown = new List<string>();
-            var hidden = FindHidden(facts, ledger, hierarchy, bodies, unknown);
+            var hidden = FindHidden(facts, ledger, bodies, unknown, contains, stateOf);
             var remove = hidden != null && facts.Stage != ContractStage.Other;
             return new FilterDecision(remove, hidden, unknown);
         }
 
         /// <summary>The first hidden reference: fields before text, then the body order.</summary>
-        private static HiddenReference FindHidden(ContractFacts facts, DiscoveryLedger ledger, BodyHierarchy hierarchy,
-            IList<FilterBody> bodies, List<string> unknown)
+        private static HiddenReference FindHidden(ContractFacts facts, DiscoveryLedger ledger,
+            IList<FilterBody> bodies, List<string> unknown, Func<string, bool> contains,
+            Func<string, DiscoveryState> stateOf)
         {
             var referenced = new HashSet<string>(StringComparer.Ordinal);
             foreach (var name in facts.FieldBodies)
             {
                 if (string.IsNullOrEmpty(name) || !referenced.Add(name)) continue;
-                if (!hierarchy.Contains(name) || !ledger.IsRegistered(name)) unknown.Add(name);
+                if (!contains(name) || !ledger.IsRegistered(name)) unknown.Add(name);
             }
             unknown.Sort(StringComparer.Ordinal);
 
@@ -91,8 +106,8 @@ namespace Skywatch.Core.Filtering
             var knownNames = new List<string>();
             foreach (var body in bodies)
             {
-                if (body == null || !hierarchy.Contains(body.Name) || !ledger.IsRegistered(body.Name)) continue;
-                var visible = DiscoveryVisibility.VisibleState(ledger, hierarchy, body.Name);
+                if (body == null || !contains(body.Name) || !ledger.IsRegistered(body.Name)) continue;
+                var visible = stateOf(body.Name);
                 var isHidden = visible < facts.MinimumVisibleState;
                 if (isHidden) hiddenBodies.Add(body);
                 var names = isHidden ? hiddenNames : knownNames;
@@ -102,7 +117,7 @@ namespace Skywatch.Core.Filtering
 
             foreach (var body in hiddenBodies)
             {
-                if (referenced.Contains(body.Name)) return Reference(body, ledger, hierarchy, ReferenceSource.Field);
+                if (referenced.Contains(body.Name)) return Reference(body, stateOf, ReferenceSource.Field);
             }
 
             if (hiddenBodies.Count == 0 || facts.Texts.Count == 0) return null;
@@ -110,13 +125,13 @@ namespace Skywatch.Core.Filtering
             foreach (var body in hiddenBodies)
             {
                 if (found.Contains(body.Name) || (body.DisplayName != null && found.Contains(body.DisplayName)))
-                    return Reference(body, ledger, hierarchy, ReferenceSource.Text);
+                    return Reference(body, stateOf, ReferenceSource.Text);
             }
             return null;
         }
 
-        private static HiddenReference Reference(FilterBody body, DiscoveryLedger ledger, BodyHierarchy hierarchy,
+        private static HiddenReference Reference(FilterBody body, Func<string, DiscoveryState> stateOf,
             ReferenceSource source) =>
-            new HiddenReference(body.Name, DiscoveryVisibility.VisibleState(ledger, hierarchy, body.Name), source);
+            new HiddenReference(body.Name, stateOf(body.Name), source);
     }
 }

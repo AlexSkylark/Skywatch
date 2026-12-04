@@ -54,7 +54,7 @@ namespace Skywatch.Dev.SelfTests
         {
             if (offenders.Contains(name)) return;
             if (!scenario.Ledger.IsRegistered(name) ||
-                DiscoveryVisibility.VisibleState(scenario.Ledger, scenario.Hierarchy, name) < stage)
+                PointRules.StateOf(scenario.Ledger, scenario.Seen, name) < stage)
                 offenders.Add(name);
         }
     }

@@ -381,7 +381,7 @@ namespace Skywatch.Observatory
         {
             try
             {
-                var line = scenario.Observatory.History.Line(key, scenario.Ledger, scenario.Hierarchy,
+                var line = scenario.Observatory.History.Line(key, scenario.Ledger, scenario.Seen,
                     Planetarium.GetUniversalTime(), KSPUtil.dateTimeFormatter.Day);
                 _historyText = ObservatoryText.History(line);
                 _regionLines.Add(line == null

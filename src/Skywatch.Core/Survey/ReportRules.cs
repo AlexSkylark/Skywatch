@@ -18,6 +18,12 @@ namespace Skywatch.Core.Survey
         ObserveVeryBright = 7,
         StudyMoon = 8,
         StudyPlanet = 9,
+
+        /// <summary>A star of a pair found before its partner: it swings around an unseen point.</summary>
+        BinaryUnseen = 10,
+
+        /// <summary>A star of a pair whose partners are known: they circle a common centre.</summary>
+        BinaryKnown = 11,
     }
 
     /// <summary>The choices of an Observe or Study report.</summary>
@@ -37,7 +43,7 @@ namespace Skywatch.Core.Survey
         public int Closing { get; }
     }
 
-    /// <summary>The two sentences chosen for one body line.</summary>
+    /// <summary>The two sentences chosen for one body line (or the one of a star of a pair).</summary>
     public sealed class LineVariants
     {
         public LineVariants(VariantSet seen, int seenIndex, VariantSet orbit, int orbitIndex)
@@ -47,6 +53,19 @@ namespace Skywatch.Core.Survey
             Orbit = orbit;
             OrbitIndex = orbitIndex;
         }
+
+        /// <summary>The variant of a star line that carries a binary sign: "&lt;Name&gt;, a star: &lt;variant&gt;".</summary>
+        public LineVariants(VariantSet binary, int binaryIndex)
+        {
+            Seen = binary;
+            SeenIndex = binaryIndex;
+            Orbit = binary;
+            OrbitIndex = binaryIndex;
+            IsBinary = true;
+        }
+
+        /// <summary>True for a star line with a binary sign: only <see cref="Seen"/>/<see cref="SeenIndex"/> are used.</summary>
+        public bool IsBinary { get; }
 
         public VariantSet Seen { get; }
         public int SeenIndex { get; }
@@ -143,7 +162,16 @@ namespace Skywatch.Core.Survey
             {
                 if (!line.Magnitude.HasValue)
                 {
-                    lines.Add(null);
+                    if (line.Binary == BinarySign.None)
+                    {
+                        lines.Add(null);
+                        continue;
+                    }
+                    // A star of a pair: its own sentence, counted among the body lines.
+                    var set = line.Binary == BinarySign.Known ? VariantSet.BinaryKnown : VariantSet.BinaryUnseen;
+                    var index = Pick(seed, line.BodyName, "binary", set, uses, !kerbalLineUsed);
+                    kerbalLineUsed |= IsKerbal(index);
+                    lines.Add(new LineVariants(set, index));
                     continue;
                 }
 

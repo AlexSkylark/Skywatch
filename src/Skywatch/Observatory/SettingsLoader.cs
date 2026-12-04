@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Skywatch.Core.Discovery;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
@@ -34,13 +35,11 @@ namespace Skywatch.Observatory
         /// </summary>
         public static SystemReach.Result FaintestBody(double theta0Arcseconds)
         {
-            // A planet pack's barycentre is a point with an orbit, not something to find: its scaled body is inactive.
-            var points = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var body in FlightGlobals.Bodies)
-            {
-                if (body != null && (body.scaledBody == null || !body.scaledBody.activeSelf)) points.Add(body.bodyName);
-            }
-            return SystemReach.Derive(SkywatchScenario.DescribeBodies(), theta0Arcseconds, points);
+            // The same reading of "a point" as discovery (SkywatchScenario.IsPoint): a barycenter is never the faintest
+            // body, and a planet around a pair is measured from the point it orbits.
+            var scenario = SkywatchScenario.Instance;
+            var system = scenario != null ? scenario.Seen : new SeenSystem(SkywatchScenario.DescribeBodies());
+            return SystemReach.Derive(system, theta0Arcseconds);
         }
 
         private static void ResolveReach()

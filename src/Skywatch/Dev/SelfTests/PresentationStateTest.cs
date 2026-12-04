@@ -37,7 +37,7 @@ namespace Skywatch.Dev.SelfTests
             foreach (var body in FlightGlobals.Bodies)
             {
                 if (body == null) continue;
-                if (DiscoveryVisibility.VisibleState(scenario.Ledger, scenario.Hierarchy, body.bodyName) != _state) continue;
+                if (PointRules.StateOf(scenario.Ledger, scenario.Seen, body.bodyName) != _state) continue;
                 checkedBodies++;
 
                 var problems = PresentationCheck.Mismatches(expected, PresentationObserver.Observe(body, expected));

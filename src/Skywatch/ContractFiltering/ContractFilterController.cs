@@ -129,7 +129,7 @@ namespace Skywatch.ContractFiltering
             try
             {
                 var decision = ContractFilterRule.Decide(ContractReader.Read(contract, stage), scenario.Ledger,
-                    scenario.Hierarchy, bodies, scenario.Mode, OptionsReader.Current());
+                    scenario.Seen, bodies, scenario.Mode, OptionsReader.Current());
                 if (decision.UnknownBodies.Count > 0 && WarnedUnknown.Add(contract.GetType().FullName))
                     Log.Warn($"Contracts: {contract.GetType().Name} refers to unknown bodies, ignored: " +
                              string.Join(", ", new List<string>(decision.UnknownBodies).ToArray()));

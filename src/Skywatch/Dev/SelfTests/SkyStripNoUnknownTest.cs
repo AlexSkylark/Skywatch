@@ -29,7 +29,7 @@ namespace Skywatch.Dev.SelfTests
 
             var problems = new List<string>();
             var homeSystem = new HashSet<string>(new Core.Survey.HomeSystem(SkywatchScenario.Instance.Hierarchy,
-                SkywatchScenario.DescribeBodies()).Surroundings(strip.HomePlanet));
+                SkywatchScenario.Instance.Seen.Seen).Surroundings(strip.HomePlanet));
 
             foreach (var mark in strip.Marks)
             {
@@ -57,8 +57,8 @@ namespace Skywatch.Dev.SelfTests
             return SelfTestResult.FailIfAny(Id, $"{strip.Marks.Count} bodies on the strip", problems);
         }
 
-        private static DiscoveryState Visible(string name) => DiscoveryVisibility.VisibleState(
-            SkywatchScenario.Instance.Ledger, SkywatchScenario.Instance.Hierarchy, name);
+        private static DiscoveryState Visible(string name) => PointRules.StateOf(
+            SkywatchScenario.Instance.Ledger, SkywatchScenario.Instance.Seen, name);
 
         private static void Known(string name, string where, List<string> problems)
         {

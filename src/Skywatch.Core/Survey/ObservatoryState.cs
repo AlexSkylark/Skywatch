@@ -106,13 +106,14 @@ namespace Skywatch.Core.Survey
     public sealed class ReportLine
     {
         public ReportLine(string bodyName, string parentName, double? magnitude, double? margin = null,
-            bool parentIsStar = false)
+            bool parentIsStar = false, BinarySign binary = BinarySign.None)
         {
             BodyName = bodyName;
             ParentName = parentName;
             Magnitude = magnitude;
             Margin = margin;
             ParentIsStar = parentIsStar;
+            Binary = binary;
         }
 
         public string BodyName { get; }
@@ -123,6 +124,12 @@ namespace Skywatch.Core.Survey
         public double? Margin { get; }
 
         public bool ParentIsStar { get; }
+
+        /// <summary>
+        /// What the line says of a star that shares a point with others, decided when the survey completed and never
+        /// recomputed. None for every other body and for reports saved before binary stars.
+        /// </summary>
+        public BinarySign Binary { get; }
     }
 
     public enum ReportOutcome
@@ -443,12 +450,14 @@ namespace Skywatch.Core.Survey
                 if (r.Profile != null) rn.AddNode(ExportProfile(r.Profile));
                 foreach (var l in r.Lines)
                 {
-                    rn.AddNode(new DataNode("LINE")
+                    var line = new DataNode("LINE")
                         .Add("body", l.BodyName)
                         .Add("parent", l.ParentName)
                         .Add("magnitude", l.Magnitude.HasValue ? D(l.Magnitude.Value) : "")
                         .Add("margin", l.Margin.HasValue ? D(l.Margin.Value) : "")
-                        .Add("parentIsStar", l.ParentIsStar ? "True" : "False"));
+                        .Add("parentIsStar", l.ParentIsStar ? "True" : "False");
+                    if (l.Binary != BinarySign.None) line.Add("binary", l.Binary.ToString());
+                    rn.AddNode(line);
                 }
                 node.AddNode(rn);
             }
@@ -616,7 +625,10 @@ namespace Skywatch.Core.Survey
                 if (string.IsNullOrEmpty(body)) continue;
                 double? magnitude = TryD(ln.Get("magnitude"), out var m) ? m : (double?)null;
                 double? margin = TryD(ln.Get("margin"), out var mg) ? mg : (double?)null;
-                lines.Add(new ReportLine(body, ln.Get("parent"), magnitude, margin, ln.Get("parentIsStar") == "True"));
+                var binary = Enum.TryParse(ln.Get("binary"), out BinarySign sign) && Enum.IsDefined(typeof(BinarySign), sign)
+                    ? sign : BinarySign.None;
+                lines.Add(new ReportLine(body, ln.Get("parent"), magnitude, margin, ln.Get("parentIsStar") == "True",
+                    binary));
             }
             int.TryParse(rn.Get("more"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var more);
             TryD(rn.Get("reach"), out var reach);

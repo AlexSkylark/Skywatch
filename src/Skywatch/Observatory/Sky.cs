@@ -22,12 +22,12 @@ namespace Skywatch.Observatory
             {
                 if (body != null && !_bodies.ContainsKey(body.bodyName)) _bodies[body.bodyName] = body;
             }
-            System = new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies());
+            System = new HomeSystem(scenario.Hierarchy, scenario.Seen.Seen);
             Home = FlightGlobals.GetHomeBody();
             var planet = Home != null ? System.PlanetOf(Home.bodyName) : null;
             HomePlanet = Body(planet);
-            var descriptor = System.Descriptor(planet);
-            var radius = descriptor != null ? descriptor.SemiMajorAxis : 0;
+            // Physics keeps the real hierarchy: the orbit that carries the home world around its light source.
+            var radius = Home != null ? scenario.Seen.LightOrbitRadius(Home.bodyName) : 0;
             HomeOrbitRadius = radius > 0 && !double.IsInfinity(radius) ? radius : 0;
         }
 
@@ -56,7 +56,7 @@ namespace Skywatch.Observatory
             var body = Body(bodyName);
             if (body == null || Home == null || body == Home || HomeOrbitRadius <= 0 || System.IsStar(bodyName))
                 return null;
-            var star = Body(System.StarOf(bodyName));
+            var star = Body(_scenario.Seen.LightSourceOf(bodyName));
             if (star == null) return null;
             var position = body.getTruePositionAtUT(ut);
             return Core.Observation.Magnitude.Rounded(Core.Observation.Magnitude.Apparent(body.Radius,
@@ -72,7 +72,7 @@ namespace Skywatch.Observatory
             {
                 var magnitude = Magnitude(bodyName, now);
                 if (!magnitude.HasValue) return null;
-                var chosen = ClosestApproach.Select(_scenario.Hierarchy, Home.bodyName, bodyName);
+                var chosen = ClosestApproach.Select(_scenario.Seen.RealHierarchy, Home.bodyName, bodyName);
                 var delay = Delay(chosen, now);
                 if (!delay.HasValue) return null;
                 return ClosestApproach.Describe(magnitude, Magnitude(bodyName, now + delay.Value), delay,

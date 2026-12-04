@@ -25,7 +25,7 @@ namespace Skywatch.Dev.SelfTests
                 var sentences = ReportText.SentencesOf(set);
                 Check(set.ToString(), sentences, offenders);
                 var moon = set == VariantSet.OrbitMoon || set == VariantSet.StudyMoon;
-                if (!moon && set != VariantSet.OrbitPlanet && set != VariantSet.StudyPlanet) continue;
+                if (!moon && set != VariantSet.OrbitPlanet && set != VariantSet.StudyPlanet && set != VariantSet.BinaryKnown) continue;
                 const string placeholder = "<<1>>";
                 for (var i = 0; i < sentences.Length; i++)
                 {

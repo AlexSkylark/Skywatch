@@ -62,13 +62,14 @@ namespace Skywatch.Core.Discovery
         /// are touched, so saved progress is kept; with it, every body is put back to its new-game state.
         /// </summary>
         public static IList<DefaultChange> ApplyDefaults(DiscoveryLedger ledger, IEnumerable<BodyDescriptor> bodies,
-            string homeWorldName, GameModeKind mode, GameOptions options, bool overwrite)
+            string homeWorldName, GameModeKind mode, GameOptions options, bool overwrite,
+            ISet<string> homeCompanionStars = null)
         {
             var changes = new List<DefaultChange>();
             if (bodies == null) return changes;
 
             // Computed over the whole system: the home world's most prominent moon depends on its siblings.
-            foreach (var pair in DiscoveryDefaults.InitialStates(bodies, homeWorldName, mode, options))
+            foreach (var pair in DiscoveryDefaults.InitialStates(bodies, homeWorldName, mode, options, homeCompanionStars))
             {
                 var body = pair.Key;
                 var initial = pair.Value;
@@ -84,6 +85,35 @@ namespace Skywatch.Core.Discovery
                 {
                     ledger.ForceSet(body.Name, initial);
                     changes.Add(new DefaultChange(body.Name, current, initial, true));
+                }
+            }
+            return changes;
+        }
+
+        /// <summary>
+        /// <see cref="ApplyDefaults(DiscoveryLedger, IEnumerable{BodyDescriptor}, string, GameModeKind, GameOptions, bool, ISet{string})"/>
+        /// on the seen system, plus the points: they are registered Unknown (a new game gives a point no state to show;
+        /// the one it shows is derived). With <paramref name="overwrite"/> a point goes back to Unknown too.
+        /// </summary>
+        public static IList<DefaultChange> ApplyDefaults(DiscoveryLedger ledger, SeenSystem system,
+            string homeWorldName, GameModeKind mode, GameOptions options, bool overwrite)
+        {
+            var changes = new List<DefaultChange>();
+            if (system == null) return changes;
+            changes.AddRange(ApplyDefaults(ledger, system.Seen, homeWorldName, mode, options, overwrite,
+                system.HomeCompanionStars(homeWorldName)));
+            foreach (var point in system.Points)
+            {
+                if (ledger.Register(point, DiscoveryState.Unknown))
+                {
+                    changes.Add(new DefaultChange(point, DiscoveryState.Unknown, DiscoveryState.Unknown, false));
+                    continue;
+                }
+                var current = ledger.Get(point);
+                if (overwrite && current != DiscoveryState.Unknown)
+                {
+                    ledger.ForceSet(point, DiscoveryState.Unknown);
+                    changes.Add(new DefaultChange(point, current, DiscoveryState.Unknown, true));
                 }
             }
             return changes;
@@ -109,6 +139,23 @@ namespace Skywatch.Core.Discovery
             var raises = OptionsOnLoad.Apply(ledger, list, homeWorldName, mode, options);
             var reveals = new List<RevealChange>(RevealHomeWorld(ledger, hierarchy, homeWorldName));
             reveals.AddRange(DiscoveryVisibility.RevealBodiesWithVessels(ledger, hierarchy, bodiesWithVessels));
+            return new SetupResult(defaults, reveals, raises);
+        }
+
+        /// <summary>
+        /// The same load rules on the seen system (docs/specs/v0.1-points.md): defaults and options on the seen bodies,
+        /// the points registered, the home world revealed, then the point load rule (a find saved on a point moves to
+        /// its primary) and the vessel rule (a vessel at a point reveals its primary).
+        /// </summary>
+        public static SetupResult Initialize(DiscoveryLedger ledger, SeenSystem system, string homeWorldName,
+            GameModeKind mode, GameOptions options, bool overwrite, IEnumerable<string> bodiesWithVessels)
+        {
+            if (system == null) system = new SeenSystem(null);
+            var defaults = ApplyDefaults(ledger, system, homeWorldName, mode, options, overwrite);
+            var raises = OptionsOnLoad.Apply(ledger, system.Seen, homeWorldName, mode, options);
+            var reveals = new List<RevealChange>(RevealHomeWorld(ledger, system.SeenHierarchy, homeWorldName));
+            reveals.AddRange(PointRules.ApplyLoadRule(ledger, system));
+            reveals.AddRange(PointRules.RevealBodiesWithVessels(ledger, system, bodiesWithVessels));
             return new SetupResult(defaults, reveals, raises);
         }
     }

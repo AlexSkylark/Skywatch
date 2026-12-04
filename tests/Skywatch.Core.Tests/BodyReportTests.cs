@@ -204,7 +204,8 @@ namespace Skywatch.Core.Tests
         {
             Assert.Equal(3, ReportRules.PlainVariants);
             Assert.Equal(2, ReportRules.KerbalVariants);
-            Assert.Equal(10, Enum.GetValues(typeof(VariantSet)).Length);
+            // The ten of slice 1 and 2, plus the two binary-star sets (docs/specs/v0.1-points.md).
+            Assert.Equal(12, Enum.GetValues(typeof(VariantSet)).Length);
         }
     }
 }

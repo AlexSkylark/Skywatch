@@ -112,7 +112,14 @@ namespace Skywatch.Core.Survey
         }
 
         /// <summary>The line of a region now, or null if it was never surveyed.</summary>
-        public HistoryLine Line(string key, DiscoveryLedger ledger, BodyHierarchy hierarchy, double now, double daySeconds)
+        public HistoryLine Line(string key, DiscoveryLedger ledger, BodyHierarchy hierarchy, double now, double daySeconds) =>
+            Line(key, now, daySeconds, name => DiscoveryVisibility.VisibleState(ledger, hierarchy, name));
+
+        /// <summary>The same on the seen system: a name of an old report that is a point shows by its derived state.</summary>
+        public HistoryLine Line(string key, DiscoveryLedger ledger, SeenSystem system, double now, double daySeconds) =>
+            Line(key, now, daySeconds, name => PointRules.StateOf(ledger, system, name));
+
+        private HistoryLine Line(string key, double now, double daySeconds, Func<string, DiscoveryState> stateOf)
         {
             var record = Get(key);
             if (record == null) return null;
@@ -120,7 +127,7 @@ namespace Skywatch.Core.Survey
             var names = new List<string>();
             foreach (var name in record.Confirmed)
             {
-                if (DiscoveryVisibility.VisibleState(ledger, hierarchy, name) >= DiscoveryState.Resolved) names.Add(name);
+                if (stateOf(name) >= DiscoveryState.Resolved) names.Add(name);
             }
             return new HistoryLine((int)Math.Max(0, Math.Min(int.MaxValue, days)), record.Reach, names, record.NothingNew,
                 record.FaintTraces, record.MoreDetected > 0, record.Surveys);

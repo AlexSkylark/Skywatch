@@ -63,7 +63,7 @@ namespace Skywatch.Dev.SelfTests
                     var prefab = pending.Pop();
                     foreach (var child in prefab.children) pending.Push(child);
                     var name = ArchiveFilter.RowBodyName(prefab.celestialBody.bodyName);
-                    if (scenario.Hierarchy.Contains(name) && Listed(scenario, name) && !rows.Contains(name))
+                    if (scenario.Seen.RealHierarchy.Contains(name) && Listed(scenario, name) && !rows.Contains(name))
                         offenders.Add("no row for " + name);
                 }
             }
@@ -81,7 +81,7 @@ namespace Skywatch.Dev.SelfTests
         }
 
         private static bool Listed(SkywatchScenario scenario, string body) =>
-            ArchiveVisibility.Judge(body, scenario.Ledger, scenario.Hierarchy, scenario.Mode, OptionsReader.Current()).Listed;
+            ArchiveVisibility.Judge(body, scenario.Ledger, scenario.Seen, scenario.Mode, OptionsReader.Current()).Listed;
 
         private static bool HasPlanetPackMod()
         {

@@ -214,10 +214,13 @@ namespace Skywatch.Visibility
                 if (body == null) continue;
                 try
                 {
-                    var state = DiscoveryVisibility.VisibleState(scenario.Ledger, scenario.Hierarchy, body.bodyName);
+                    // A point shows its derived state (from what orbits it) and its mesh is never touched: there is
+                    // nothing to draw, and restoring only what Skywatch disabled keeps what the pack hid.
+                    var state = PointRules.StateOf(scenario.Ledger, scenario.Seen, body.bodyName);
                     var presentation = BodyPresentation.For(state);
                     PresentationCache.Set(body, presentation);
-                    if (presentation.ShowBody) ScaledMeshHider.Restore(body);
+                    if (scenario.Seen.IsPoint(body.bodyName)) { }
+                    else if (presentation.ShowBody) ScaledMeshHider.Restore(body);
                     else ScaledMeshHider.Hide(body);
                     if (!presentation.IsFull) hidden++;
                 }

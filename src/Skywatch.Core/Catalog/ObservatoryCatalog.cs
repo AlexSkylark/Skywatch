@@ -13,7 +13,7 @@ namespace Skywatch.Core.Catalog
         /// <summary>A body whose parent is a star.</summary>
         Planet = 1,
 
-        /// <summary>Anything else (a body orbiting a barycenter is also called a moon: known limit).</summary>
+        /// <summary>Anything else. A point (a barycenter) is not in the seen hierarchy, so what orbits one has the right role.</summary>
         Moon = 2,
     }
 

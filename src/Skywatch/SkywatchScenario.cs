@@ -5,6 +5,7 @@ using Skywatch.Core.Options;
 using Skywatch.Core.Survey;
 using Skywatch.PerSave;
 using Skywatch.Visibility;
+using UnityEngine;
 using Observatory_ = Skywatch.Observatory;
 
 namespace Skywatch
@@ -24,8 +25,14 @@ namespace Skywatch
 
         public DiscoveryLedger Ledger { get; } = new DiscoveryLedger();
 
-        /// <summary>Parent links of the bodies in the current game; rebuilt when the body set changes.</summary>
+        /// <summary>
+        /// Parent links of the system as the sky shows it (the points taken out, see <see cref="Seen"/>); rebuilt when the
+        /// body set changes. Every discovery rule reads this one.
+        /// </summary>
         public BodyHierarchy Hierarchy { get; private set; } = new BodyHierarchy(null);
+
+        /// <summary>The real bodies and the seen system built from them (docs/specs/v0.1-points.md).</summary>
+        public SeenSystem Seen { get; private set; } = new SeenSystem(null);
 
         /// <summary>The current game's mode, as Core sees it.</summary>
         public GameModeKind Mode => ToModeKind(HighLogic.CurrentGame);
@@ -93,7 +100,7 @@ namespace Skywatch
                 var descriptors = BuildHierarchy();
                 // Vessel objects do not exist yet at OnLoad: the save's protovessels are the complete list.
                 var options = OptionsReader.Current();
-                var result = DiscoverySetup.Initialize(Ledger, Hierarchy, descriptors, HomeName(), Mode, options,
+                var result = DiscoverySetup.Initialize(Ledger, Seen, HomeName(), Mode, options,
                     overwrite: false, bodiesWithVessels: VesselBodies.FromProtoVessels());
                 LogSetup(result);
                 LedgerReady = true;
@@ -113,6 +120,13 @@ namespace Skywatch
 
                 // A save with discovery off can still hold running activities (edited by hand, or written by a tool).
                 CancelledByOptions = DiscoveryOff.CancelRunning(Observatory, Mode, options);
+                // A point is never a target: an activity on one (a save from before points) is stopped and refunded.
+                var onPoints = PointTargets.CancelRunning(Observatory, Seen, Mode);
+                foreach (var cancelled in onPoints)
+                {
+                    CancelledByOptions.Add(cancelled);
+                    Log.Info($"Activity {cancelled.Activity.Number} on {cancelled.Activity.TargetBody} stopped: a point is never a target.");
+                }
                 LogOptions(options, result, CancelledByOptions);
             }
             catch (Exception e)
@@ -193,8 +207,8 @@ namespace Skywatch
         /// <returns>How many bodies changed state through the defaults.</returns>
         internal int ResetToDefaults()
         {
-            var descriptors = BuildHierarchy();
-            var result = DiscoverySetup.Initialize(Ledger, Hierarchy, descriptors, HomeName(), Mode,
+            BuildHierarchy();
+            var result = DiscoverySetup.Initialize(Ledger, Seen, HomeName(), Mode,
                 OptionsReader.Current(), overwrite: true, bodiesWithVessels: VesselBodies.Current());
             LogSetup(result);
             return result.Defaults.Count;
@@ -214,7 +228,8 @@ namespace Skywatch
             var changed = false;
             foreach (var body in bodies)
             {
-                if (body != null && (!Hierarchy.Contains(body.bodyName) || !Ledger.IsRegistered(body.bodyName)))
+                // The seen hierarchy has no points: ask the real one, or the body set would look changed on every apply.
+                if (body != null && (!Seen.RealHierarchy.Contains(body.bodyName) || !Ledger.IsRegistered(body.bodyName)))
                 {
                     changed = true;
                     break;
@@ -222,8 +237,8 @@ namespace Skywatch
             }
             if (!changed) return;
 
-            var descriptors = BuildHierarchy();
-            var defaults = DiscoverySetup.ApplyDefaults(Ledger, descriptors, HomeName(), Mode, OptionsReader.Current(),
+            BuildHierarchy();
+            var defaults = DiscoverySetup.ApplyDefaults(Ledger, Seen, HomeName(), Mode, OptionsReader.Current(),
                 overwrite: false);
             Log.Info($"Body set changed after load: hierarchy rebuilt, {defaults.Count} bodies registered.");
             foreach (var change in defaults)
@@ -233,7 +248,7 @@ namespace Skywatch
         /// <summary>The vessel rule: bodies hosting a vessel are revealed as Characterized (ancestors included).</summary>
         internal void RevealBodiesWithVessels(IEnumerable<string> bodiesWithVessels)
         {
-            foreach (var change in DiscoveryVisibility.RevealBodiesWithVessels(Ledger, Hierarchy, bodiesWithVessels))
+            foreach (var change in PointRules.RevealBodiesWithVessels(Ledger, Seen, bodiesWithVessels))
                 Log.Info("Revealed " + change);
         }
 
@@ -249,9 +264,12 @@ namespace Skywatch
                 }
             }
 
-            Hierarchy = new BodyHierarchy(descriptors);
-            foreach (var warning in Hierarchy.Warnings)
+            Seen = new SeenSystem(descriptors);
+            Hierarchy = Seen.SeenHierarchy;
+            foreach (var warning in Seen.Warnings)
                 Log.Warn("Body hierarchy: " + warning);
+            if (Seen.Failed)
+                Log.Error("Seen system could not be built (" + Seen.Error + "); the real hierarchy stands in and points count as bodies.");
             return descriptors;
         }
 
@@ -304,6 +322,7 @@ namespace Skywatch
             var isRoot = parent == null || parent == body;
             // CelestialBody.orbit is null for the root (no orbit driver).
             var orbit = isRoot || body.orbitDriver == null ? null : body.orbit;
+            var point = IsPoint(body);
             return new BodyDescriptor(
                 body.bodyName,
                 isRoot ? null : parent.bodyName,
@@ -311,16 +330,73 @@ namespace Skywatch
                 isRoot: isRoot,
                 radius: body.Radius,
                 semiMajorAxis: orbit != null ? orbit.semiMajorAxis : 0,
-                isStar: IsStar(body),
-                isPoint: IsPoint(body));
+                isStar: IsStar(body) && !point,
+                isPoint: point);
+        }
+
+        // Read once per session, by name: what a body draws changes later (the distance fade, Skywatch's own hiding).
+        private static readonly Dictionary<string, bool> PointReadings = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// A point: a body that is not the root or the home world, has no surface and draws nothing in scaled space, star
+        /// shader or not. A planet pack's barycenter is one, made with <c>barycenter = true</c> (scaled body off) or with
+        /// an invisible scaled version (renderers and fader off). This is the only point test in the mod. It is read the
+        /// first time the bodies are described, before Skywatch hides any mesh, and kept for the session.
+        /// </summary>
+        internal static bool IsPoint(CelestialBody body)
+        {
+            if (body == null) return false;
+            if (PointReadings.TryGetValue(body.bodyName, out var known)) return known;
+            var point = ReadPoint(body);
+            PointReadings[body.bodyName] = point;
+            if (point) Log.Info($"{body.bodyName} is a point: a body with no surface that draws nothing.");
+            return point;
+        }
+
+#if DEBUG
+        /// <summary>Reads a body again, ignoring the session's reading (the self-test that compares the two).</summary>
+        internal static bool ReadPointNow(CelestialBody body) => ReadPoint(body);
+#endif
+
+        private static bool ReadPoint(CelestialBody body)
+        {
+            try
+            {
+                var parent = body.referenceBody;
+                if (parent == null || parent == body) return false;
+                if (FlightGlobals.fetch != null && body == FlightGlobals.GetHomeBody()) return false;
+                if (body.pqsController != null) return false;
+                return !DrawsAnything(body);
+            }
+            catch (Exception e)
+            {
+                // A body that cannot be read is not a point: showing too much is the safer failure.
+                Log.Exception(e, "point reading of " + body.bodyName);
+                return false;
+            }
         }
 
         /// <summary>
-        /// A point the system does not draw: a planet pack's barycenter. Its scaled body is inactive and it has no
-        /// surface (Kopernicus turns a body into a barycenter by switching the scaled body off and removing the PQS).
+        /// The scaled body is active and something under it is enabled: a renderer or the fader that drives them. A drawn
+        /// body's renderers change at run time (the fader switches them with the angular size), so an enabled fader counts
+        /// as drawn whatever its renderers say. What Skywatch itself disabled counts as drawn.
         /// </summary>
-        private static bool IsPoint(CelestialBody body) =>
-            !IsStar(body) && (body.scaledBody == null || !body.scaledBody.activeSelf) && body.pqsController == null;
+        private static bool DrawsAnything(CelestialBody body)
+        {
+            var root = body.scaledBody;
+            // activeSelf, not activeInHierarchy: the ScaledSpace root is off in the main menu and the editor.
+            if (root == null || !root.activeSelf) return false;
+            if (ScaledMeshHider.IsHidden(body)) return true;
+            foreach (var fader in root.GetComponentsInChildren<ScaledSpaceFader>(true))
+            {
+                if (fader != null && fader.enabled) return true;
+            }
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer != null && renderer.enabled) return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// The game's star flag, or a star shader on the scaled body: Kopernicus treats a body with a

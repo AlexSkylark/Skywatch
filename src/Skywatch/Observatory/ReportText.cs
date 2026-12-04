@@ -100,6 +100,22 @@ namespace Skywatch.Observatory
                 "#LOC_Skywatch_Report_StudyPlanet_4",
                 "#LOC_Skywatch_Report_StudyPlanet_5",
             },
+            new[] // BinaryUnseen
+            {
+                "#LOC_Skywatch_Report_BinaryUnseen_1",
+                "#LOC_Skywatch_Report_BinaryUnseen_2",
+                "#LOC_Skywatch_Report_BinaryUnseen_3",
+                "#LOC_Skywatch_Report_BinaryUnseen_4",
+                "#LOC_Skywatch_Report_BinaryUnseen_5",
+            },
+            new[] // BinaryKnown: <<1>> = the partners
+            {
+                "#LOC_Skywatch_Report_BinaryKnown_1",
+                "#LOC_Skywatch_Report_BinaryKnown_2",
+                "#LOC_Skywatch_Report_BinaryKnown_3",
+                "#LOC_Skywatch_Report_BinaryKnown_4",
+                "#LOC_Skywatch_Report_BinaryKnown_5",
+            },
         };
 
         private static readonly string[] ObserveClosingKeys =
@@ -164,6 +180,7 @@ namespace Skywatch.Observatory
         private const string KeyMagValue = "#LOC_Skywatch_Report_MagValue";
         private const string KeyBodyLine = "#LOC_Skywatch_Report_BodyLine";
         private const string KeyBodyLineStar = "#LOC_Skywatch_Report_BodyLineStar";
+        private const string KeyBodyLineBinary = "#LOC_Skywatch_Report_BodyLineBinary";
         private const string KeyNothingNewSurroundings = "#LOC_Skywatch_Report_NothingNewSurroundings";
         private const string KeyNothingNewSector = "#LOC_Skywatch_Report_NothingNewSector";
         private const string KeyMoreDetected = "#LOC_Skywatch_Report_MoreDetected";
@@ -262,6 +279,16 @@ namespace Skywatch.Observatory
             var texts = new string[keys.Length];
             for (var i = 0; i < keys.Length; i++) texts[i] = Loc.Text(keys[i]);
             return texts;
+        }
+
+        /// <summary>The other stars of the pair, written as a list ("A and B"); null if there are none to name.</summary>
+        internal static string Partners(string star)
+        {
+            var scenario = SkywatchScenario.Instance;
+            if (scenario == null) return null;
+            var names = new List<string>();
+            foreach (var partner in BinaryStars.PartnersOf(scenario.Seen, star)) names.Add(Name(partner));
+            return names.Count == 0 ? null : Loc.JoinAnd(names);
         }
 
         /// <summary>One sentence of a set; the orbited body fills &lt;&lt;1&gt;&gt; of the orbit and study sets.</summary>
@@ -493,6 +520,13 @@ namespace Skywatch.Observatory
         {
             var parent = Name(line.ParentName);
             if (chosen == null) return Loc.Format(KeyBodyLineStar, Name(line.BodyName), parent);
+            if (chosen.IsBinary)
+            {
+                // A star of a pair: "<Name>, a star: <variant>". Only the known sign names the partners, and by then
+                // they are all visible; an unseen one never names, counts or places an unknown star.
+                var others = line.Binary == BinarySign.Known ? Partners(line.BodyName) : null;
+                return Loc.Format(KeyBodyLineBinary, Name(line.BodyName), Sentence(chosen.Seen, chosen.SeenIndex, others));
+            }
 
             // The first sentence says what was seen, the second what it orbits: together they continue the frame.
             return Loc.Format(KeyBodyLine, Name(line.BodyName), Magnitude(line.Magnitude.Value),

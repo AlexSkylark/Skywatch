@@ -67,6 +67,56 @@ namespace Skywatch.Core.Observation
             return faintest;
         }
 
+        /// <summary>
+        /// The same on a system with points. Positions keep the real hierarchy and the light source is the nearest star or
+        /// star point, so a planet around a pair is measured from the point it orbits and the reach is not inflated. A
+        /// point is never the faintest body (docs/specs/v0.1-points.md).
+        /// </summary>
+        public static Result Derive(SeenSystem system, double theta0Arcseconds)
+        {
+            if (system == null) return null;
+            BodyDescriptor home = null;
+            foreach (var body in system.Real)
+            {
+                if (body.IsHomeWorld) { home = body; break; }
+            }
+            if (home == null) return null;
+
+            var homeOrbit = system.OrbitAroundLight(home.Name);
+            if (homeOrbit == null) return null;
+            var homePath = Path(system, home);
+
+            Result faintest = null;
+            foreach (var body in system.Real)
+            {
+                if (body == home || IsStar(body) || system.IsPoint(body.Name)) continue;
+                var orbit = system.OrbitAroundLight(body.Name);
+                if (orbit == null) continue;
+                var magnitude = Core.Observation.Magnitude.Rounded(Core.Observation.Magnitude.Apparent(body.Radius,
+                    Separation(Path(system, body), homePath), orbit.SemiMajorAxis, homeOrbit.SemiMajorAxis,
+                    theta0Arcseconds));
+                if (!magnitude.HasValue || double.IsInfinity(magnitude.Value)) continue;
+                if (faintest == null || magnitude.Value > faintest.Magnitude)
+                    faintest = new Result(body.Name, magnitude.Value);
+            }
+            return faintest;
+        }
+
+        private static List<BodyDescriptor> Path(SeenSystem system, BodyDescriptor body)
+        {
+            var path = new List<BodyDescriptor>();
+            foreach (var name in system.RealHierarchy.GetAncestors(body.Name))
+            {
+                if (path.Count == 0) path.Add(body);
+                foreach (var candidate in system.Real)
+                {
+                    if (candidate.Name == name) { path.Add(candidate); break; }
+                }
+            }
+            if (path.Count == 0) path.Add(body);
+            return path;
+        }
+
         private static bool IsStar(BodyDescriptor body) => body.IsStar || body.IsRoot;
 
         /// <summary>The body and everything it orbits, up to the root.</summary>

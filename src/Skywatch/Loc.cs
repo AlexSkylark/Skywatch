@@ -22,6 +22,7 @@ namespace Skywatch
         private const string KeyGroupSeparator = "#LOC_Skywatch_Format_GroupSeparator";
         private const string KeyDecimalSeparator = "#LOC_Skywatch_Format_DecimalSeparator";
         private const string KeyListSeparator = "#LOC_Skywatch_Format_ListSeparator";
+        private const string KeyListAnd = "#LOC_Skywatch_Format_ListAnd";
         private const string KeyDegrees = "#LOC_Skywatch_Format_Degrees";
         private const string KeyDays = "#LOC_Skywatch_Format_Days";
 
@@ -81,6 +82,16 @@ namespace Skywatch
 
         /// <summary>Names joined as the language writes a list.</summary>
         public static string Join(IList<string> items) => JoinWith(items, ListSeparator());
+
+        /// <summary>Names written as a sentence does: "A", "A and B", "A, B and C" (the last "and" is the language's).</summary>
+        public static string JoinAnd(IList<string> items)
+        {
+            if (items == null || items.Count == 0) return "";
+            if (items.Count == 1) return items[0];
+            var head = new List<string>(items);
+            head.RemoveAt(head.Count - 1);
+            return Format(KeyListAnd, JoinWith(head, ListSeparator()), items[items.Count - 1]);
+        }
 
         public static string JoinWith(IList<string> items, string separator)
         {

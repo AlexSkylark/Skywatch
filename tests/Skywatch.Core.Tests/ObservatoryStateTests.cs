@@ -143,7 +143,8 @@ namespace Skywatch.Core.Tests
         public void Report_model_has_no_profile_fields_and_carries_the_reach()
         {
             var lineProperties = typeof(ReportLine).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray();
-            Assert.Equal(new[] { "BodyName", "Magnitude", "Margin", "ParentIsStar", "ParentName" }, lineProperties);
+            // Binary is the sign of a star that shares a point (never a profile); it is saved with the line.
+            Assert.Equal(new[] { "Binary", "BodyName", "Magnitude", "Margin", "ParentIsStar", "ParentName" }, lineProperties);
 
             var empty = new ActivityReport(0, ActivityKinds.SurveySurroundings, "Rhode", null, null, 0, false, 1, ReportOutcome.NothingNew, 0, 0);
             Assert.Empty(empty.Lines);

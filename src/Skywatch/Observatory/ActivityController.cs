@@ -124,7 +124,7 @@ namespace Skywatch.Observatory
             if (scenario == null || FlightGlobals.fetch == null) return null;
             var home = FlightGlobals.GetHomeBody();
             if (home == null) return null;
-            var system = new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies());
+            var system = new HomeSystem(scenario.Hierarchy, scenario.Seen.Seen);
             return system.PlanetOf(home.bodyName);
         }
 
@@ -489,7 +489,7 @@ namespace Skywatch.Observatory
 
             var lines = new List<ReportLine>();
             double science = 0, reputation = 0;
-            var system = new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies());
+            var system = new HomeSystem(scenario.Hierarchy, scenario.Seen.Seen);
             foreach (var confirmed in ReportRules.Order(outcome.Confirmed, scenario.Hierarchy))
             {
                 if (!scenario.Ledger.TryAdvance(confirmed.Id, DiscoveryState.Resolved)) continue;
@@ -500,6 +500,9 @@ namespace Skywatch.Observatory
                 reputation += paid.Reputation;
                 Log.Info($"Survey {activity.Number}: orbit determined for {confirmed.Id}.");
             }
+
+            // Once every confirmation is applied, so two stars of a pair found together both read "known".
+            lines = new List<ReportLine>(BinaryStars.WithSigns(lines, scenario.Ledger, scenario.Seen));
 
             var result = lines.Count == 0 ? ReportOutcome.NothingNew
                 : scenario.Observatory.AnyDiscovery ? ReportOutcome.Discovery : ReportOutcome.FirstDiscovery;
@@ -522,7 +525,7 @@ namespace Skywatch.Observatory
             IList<SurveyInstrument> instruments, double ut, out IList<string> regionBodies)
         {
             scenario.EnsureAllBodiesKnown();
-            var system = new HomeSystem(scenario.Hierarchy, SkywatchScenario.DescribeBodies());
+            var system = new HomeSystem(scenario.Hierarchy, scenario.Seen.Seen);
             regionBodies = system.Surroundings(region);
             return Targets(scenario, system, regionBodies, instruments, ut);
         }
@@ -542,7 +545,7 @@ namespace Skywatch.Observatory
         private static IList<SurveyTarget> Targets(SkywatchScenario scenario, HomeSystem system, IList<string> regionBodies,
             IList<SurveyInstrument> instruments, double ut)
         {
-            var snapshots = Snapshots(system, regionBodies, instruments, ut);
+            var snapshots = Snapshots(scenario.Seen, regionBodies, instruments, ut);
             var vessels = new HashSet<string>(VesselBodies.Current());
             var home = FlightGlobals.GetHomeBody();
             return BodyTargets.Build(scenario.Ledger, scenario.Hierarchy, system, regionBodies,
@@ -551,7 +554,7 @@ namespace Skywatch.Observatory
         }
 
         /// <summary>Distances at time <paramref name="ut"/>, from orbits, all in one pass (one frame of reference).</summary>
-        private static Dictionary<string, BodySnapshot> Snapshots(HomeSystem system, IList<string> regionBodies,
+        private static Dictionary<string, BodySnapshot> Snapshots(SeenSystem seen, IList<string> regionBodies,
             IList<SurveyInstrument> instruments, double ut)
         {
             var bodies = new Dictionary<string, CelestialBody>(StringComparer.Ordinal);
@@ -580,7 +583,8 @@ namespace Skywatch.Observatory
             foreach (var name in regionBodies)
             {
                 if (!bodies.ContainsKey(name)) continue;
-                var star = system.StarOf(name);
+                // The light source on the real hierarchy: a star, or the point of a pair of stars (physics ignores the seen system).
+                var star = seen.LightSourceOf(name);
                 if (star == null || !bodies.ContainsKey(star)) continue;
                 var position = PositionOf(name);
                 var distances = new Dictionary<string, double>(StringComparer.Ordinal);

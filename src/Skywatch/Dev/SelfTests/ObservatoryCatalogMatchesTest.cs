@@ -29,8 +29,9 @@ namespace Skywatch.Dev.SelfTests
             var expected = new Dictionary<string, DiscoveryState>();
             foreach (var body in FlightGlobals.Bodies)
             {
-                if (body == null) continue;
-                var state = DiscoveryVisibility.VisibleState(scenario.Ledger, scenario.Hierarchy, body.bodyName);
+                // A point is never listed in the window, whatever it shows on the map.
+                if (body == null || scenario.Seen.IsPoint(body.bodyName)) continue;
+                var state = PointRules.StateOf(scenario.Ledger, scenario.Seen, body.bodyName);
                 if (state >= DiscoveryState.Resolved) expected[body.bodyName] = state;
             }
 
