@@ -154,7 +154,8 @@ docs/                      settings reference, translating guide and roadmap
 Bug reports and suggestions are welcome in the [issues](https://github.com/AlexSkylark/Skywatch/issues). For a bug,
 please attach `KSP.log` and list your installed mods.
 
-In code, game rules go into `Skywatch.Core` with a unit test, and logic never depends on stock body names.
+Pull requests are welcome too: see [CONTRIBUTING.md](CONTRIBUTING.md) for the design rules, the code rules and how
+to test a change.
 
 ## Credits and license
 
