@@ -22,6 +22,16 @@ namespace Skywatch
 
         private void Awake()
         {
+#if DEBUG
+            Dev.PerfProbe.Install();
+            var probeStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { AwakeCore(); }
+            finally { Dev.PerfProbe.Manual("Bootstrap.Awake", probeStart); }
+        }
+
+        private void AwakeCore()
+        {
+#endif
             var version = typeof(Bootstrap).Assembly.GetName().Version;
             Log.Info($"Skywatch {version} loaded");
             DontDestroyOnLoad(this);

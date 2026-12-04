@@ -7,16 +7,8 @@ using Skywatch.ContractFiltering;
 namespace Skywatch.Patches
 {
     /// <summary>
-    /// Refuses a Contract Configurator offer that references a body not yet charted, while Contract Configurator builds
-    /// it. Contract Configurator generates an empty template through Contract.Generate (where
-    /// <see cref="ContractGeneratePatch"/> sees no body yet) and only picks the target body in
-    /// ConfiguredContract.Initialize(ContractType). A postfix there turns the result into false: Contract Configurator
-    /// treats that as a failed generation, counts it against the contract type (and backs off that type after repeated
-    /// failures) and never offers the contract. Without this, the offer reached Mission Control and was withdrawn on the
-    /// next frame, and Contract Configurator generated it again: Mission Control kept rebuilding its lists.
-    ///
-    /// Contract Configurator is optional: the target is found by name, and without it <see cref="Prepare"/> skips the
-    /// patch. Skywatch has no reference to it.
+    /// Postfix on ConfiguredContract.Initialize(ContractType): refuses an offer whose body is not charted yet, as a failed generation, so
+    /// Contract Configurator never offers it (Contract.Generate sees no body yet; the body is picked here). Optional: found by name, no reference.
     /// </summary>
     [HarmonyPatch]
     internal static class ConfiguredContractInitializePatch

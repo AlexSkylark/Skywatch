@@ -5,19 +5,9 @@ namespace Skywatch.Core.Discovery
 {
     /// <summary>
     /// The system as the sky shows it: the real bodies with every point (a planet pack's barycenter) taken out
-    /// (docs/specs/v0.1-points.md, "The seen system"). Every discovery rule reads <see cref="SeenHierarchy"/> and
-    /// <see cref="Seen"/>; physics (positions, distances, the light source) keeps <see cref="RealHierarchy"/>.
-    ///
-    /// - The <b>primary</b> of a point is the body that takes its place: among its children (a child point counts as
-    ///   its own primary) the star with the largest radius, else the body with the largest radius, ties in body order.
-    ///   A point with no body below it (through points only) has no primary: it is an empty point.
-    /// - A <b>star point</b> has a star among its children (child points counted through). Its stars take the seen
-    ///   parent of the outermost point they sit in, side by side; its other children orbit its primary.
-    /// - A <b>planet point</b> is any other point: its primary takes the point's place, the others orbit the primary.
-    /// - Seen semi-major axis: the bodies that take the point's place take the point's; the others keep their own.
-    ///
-    /// Defensive like <see cref="BodyHierarchy"/>: building never throws. A failure falls back to the real system
-    /// with every point treated as a body (<see cref="Failed"/>), for the caller to log.
+    /// (docs/specs/v0.1-points.md, "The seen system"). Discovery rules read <see cref="SeenHierarchy"/> and <see cref="Seen"/>; physics keeps
+    /// <see cref="RealHierarchy"/>. The primary of a point is the body that takes its place (largest star, else largest radius, ties in body order).
+    /// Defensive like <see cref="BodyHierarchy"/>: a failure falls back to the real system with every point as a body (<see cref="Failed"/>).
     /// </summary>
     public sealed class SeenSystem
     {

@@ -1,0 +1,2 @@
+/SCENARIO.name
+/SCENARIO.scene

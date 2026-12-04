@@ -381,7 +381,6 @@ namespace Skywatch.Core.Survey
             while (_log.Count > LogCapacity) _log.RemoveAt(_log.Count - 1);
         }
 
-        // ---------------- Save format ----------------
 
         public DataNode Export()
         {

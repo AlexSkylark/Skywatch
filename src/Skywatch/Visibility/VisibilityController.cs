@@ -8,20 +8,10 @@ using UnityEngine;
 namespace Skywatch.Visibility
 {
     /// <summary>
-    /// Applies each body's visible discovery state to what the game draws and allows (v0.01 "hide bodies").
-    ///
-    /// Added by SkywatchScenario.OnAwake, so Start() runs after the scenario's OnLoad. ApplyVisibility() runs
-    /// as one batch: body-set check, vessel rule, presentation cache (read every frame by the Harmony patches
-    /// for orbit lines, map nodes, focus and targeting), scaled-mesh hiding, camera target list and the
-    /// current target. It runs on Start (so nothing hidden is ever drawn), then whenever something marks it
-    /// dirty, at most once per frame:
-    /// - DiscoveryLedger.StateChanged (DevWindow buttons, reveals): many changes, one apply;
-    /// - scene ready: Tracking Station after OnMapEntered once the map nodes exist (300-frame fallback),
-    ///   Flight after onFlightReady; then <see cref="SceneReady"/> fires (the self-tests run after it);
-    /// - map entry in flight, SOI changes and vessel creation (vessel rule);
-    /// - OnTargetObjectChanged (safety net for targets set by paths the patch does not see).
-    /// On destroy (scene change, game unloaded) everything Skywatch hid is restored, so no hidden state
-    /// leaks into the next scene or another save; the next scene's controller applies again.
+    /// Applies each body's visible discovery state to what the game draws and allows (docs/specs/v0.01-hide-bodies.md).
+    /// Added by SkywatchScenario.OnAwake; <see cref="ApplyVisibility"/> runs on Start (nothing hidden is ever drawn), then once per frame
+    /// at most whenever something marks it dirty (ledger changes, scene ready, map entry, SOI or vessel changes, target changes).
+    /// On destroy everything Skywatch hid is restored, so nothing leaks into the next scene or save.
     /// </summary>
     internal sealed class VisibilityController : MonoBehaviour
     {
@@ -219,9 +209,11 @@ namespace Skywatch.Visibility
                     var state = PointRules.StateOf(scenario.Ledger, scenario.Seen, body.bodyName);
                     var presentation = BodyPresentation.For(state);
                     PresentationCache.Set(body, presentation);
-                    if (scenario.Seen.IsPoint(body.bodyName)) { }
-                    else if (presentation.ShowBody) ScaledMeshHider.Restore(body);
-                    else ScaledMeshHider.Hide(body);
+                    if (!scenario.Seen.IsPoint(body.bodyName))
+                    {
+                        if (presentation.ShowBody) ScaledMeshHider.Restore(body);
+                        else ScaledMeshHider.Hide(body);
+                    }
                     if (!presentation.IsFull) hidden++;
                 }
                 catch (Exception e)

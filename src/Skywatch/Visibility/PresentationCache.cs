@@ -42,8 +42,6 @@ namespace Skywatch.Visibility
             return Presentations.TryGetValue(body, out presentation);
         }
 
-        public static bool HidesBody(CelestialBody body) => TryGet(body, out var p) && !p.ShowBody;
-
         public static bool HidesOrbit(CelestialBody body) => TryGet(body, out var p) && !p.ShowOrbit;
 
         public static bool HidesName(CelestialBody body) => TryGet(body, out var p) && !p.ShowName;

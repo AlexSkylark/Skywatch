@@ -76,9 +76,6 @@ namespace Skywatch.Compatibility
         /// <summary>The methods this integration patched (empty unless it is active or partly active).</summary>
         public IList<MethodBase> Targets => _targets;
 
-        /// <summary>The reason a part is off, or null.</summary>
-        public string FailureOf(string part) => _failures.TryGetValue(part, out var reason) ? reason : null;
-
         /// <summary>True if the integration (or part of it) is applied.</summary>
         public bool IsApplied => State == IntegrationState.Active || State == IntegrationState.Partial;
 
@@ -123,13 +120,6 @@ namespace Skywatch.Compatibility
                 _partsOff.Add(name);
                 _failures[name] = e.GetType().Name + ": " + e.Message;
             }
-        }
-
-        /// <summary>A part that depends on another integration being active turns itself off through this.</summary>
-        protected void PartOff(string name, string reason)
-        {
-            _partsOff.Add(name);
-            _failures[name] = reason;
         }
 
         public void Apply(IEnumerable<string> loadedAssemblyNames, bool forcedOff)
@@ -260,22 +250,6 @@ namespace Skywatch.Compatibility
         {
             var found = type.GetMethod(name, All, null, parameters, null);
             if (found == null) throw new CompatMissingException($"{type.Name}.{name}({parameters.Length} args)");
-            return found;
-        }
-
-        /// <summary>The only method of that name; an overloaded name counts as missing.</summary>
-        public static MethodInfo MethodNamed(Type type, string name)
-        {
-            MethodInfo found;
-            try
-            {
-                found = type.GetMethod(name, All);
-            }
-            catch (AmbiguousMatchException)
-            {
-                throw new CompatMissingException($"{type.Name}.{name} (ambiguous)");
-            }
-            if (found == null) throw new CompatMissingException($"{type.Name}.{name}");
             return found;
         }
 

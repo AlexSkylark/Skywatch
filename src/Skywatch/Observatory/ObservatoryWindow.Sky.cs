@@ -139,9 +139,6 @@ namespace Skywatch.Observatory
         internal string HistoryText => _historyText;
         internal string RegionReason => _selectedSector == 0 ? _surveyReason : _sectorReason;
 
-        /// <summary>Why a sector survey cannot start now, or null.</summary>
-        internal string SectorReason => _sectorReason;
-
         /// <summary>Selects the surroundings (0) or a sector, as a click would.</summary>
         internal void SelectRegion(int sector)
         {
@@ -702,14 +699,6 @@ namespace Skywatch.Observatory
                 Measure(rect, _summary.text, _summaryStyle);
             }
             return y + height;
-        }
-
-        /// <summary>A button that stays opaque and grey when it cannot be used.</summary>
-        private bool SkinButton(Rect rect, string label, bool enabled)
-        {
-            if (enabled) return GUI.Button(rect, label);
-            GUI.Button(rect, label, _skin.Disabled);
-            return false;
         }
 
         // The radius of a view from above, also the half-height of an orbit seen from outside; the planet's line.

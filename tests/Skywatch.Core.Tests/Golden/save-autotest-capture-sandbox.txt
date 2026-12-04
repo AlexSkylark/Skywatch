@@ -1,0 +1,32 @@
+SCENARIO
+{
+	name = SkywatchScenario
+	scene = 5, 8, 7, 6
+	BODIES
+	{
+		Bop = Unknown
+		Dres = Unknown
+		Duna = Characterized
+		Eeloo = Unknown
+		Eve = Unknown
+		Gilly = Unknown
+		Ike = Characterized
+		Jool = Unknown
+		Kerbin = Characterized
+		Laythe = Unknown
+		Minmus = Unknown
+		Moho = Unknown
+		Mun = Unknown
+		Pol = Unknown
+		Sun = Characterized
+		Tylo = Unknown
+		Vall = Unknown
+	}
+	OBSERVATORY
+	{
+		gameSeed = 9024217064276257746
+		nextActivity = 1
+		level = 1
+		anyDiscovery = False
+	}
+}

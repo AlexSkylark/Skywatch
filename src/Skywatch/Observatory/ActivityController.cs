@@ -116,7 +116,6 @@ namespace Skywatch.Observatory
             }
         }
 
-        // ---------------- Queries for the window ----------------
 
         /// <summary>The planet heading the surroundings the KSC observes; null if the system has none.</summary>
         public static string HomePlanet(SkywatchScenario scenario)
@@ -240,7 +239,6 @@ namespace Skywatch.Observatory
             return days * KSPUtil.dateTimeFormatter.Day;
         }
 
-        // ---------------- Actions ----------------
 
         /// <summary>Starts a survey of the home surroundings; does nothing if the rules do not allow it.</summary>
         public void StartSurvey()
@@ -353,7 +351,6 @@ namespace Skywatch.Observatory
             _failedThisScene.Clear();
         }
 
-        // ---------------- Stop ----------------
 
         private void StopMovedTargets(SkywatchScenario scenario)
         {
@@ -380,7 +377,6 @@ namespace Skywatch.Observatory
             RefreshWindow();
         }
 
-        // ---------------- Completion ----------------
 
         private void CompleteOnBody(SkywatchScenario scenario, Activity activity, BodyAction action)
         {
@@ -598,7 +594,6 @@ namespace Skywatch.Observatory
             return result;
         }
 
-        // ---------------- Rewards ----------------
 
         private static double ScienceMultiplier()
         {
@@ -645,7 +640,6 @@ namespace Skywatch.Observatory
             return new Reward(science, Math.Round(reputation, 1));
         }
 
-        // ---------------- Announcements and alarms ----------------
 
         private static void Announce(ActivityReport report)
         {

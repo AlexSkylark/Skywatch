@@ -1,0 +1,185 @@
+SCENARIO
+{
+	name = SkywatchScenario
+	scene = 5, 8, 7, 6
+	BODIES
+	{
+		Bop = Unknown
+		Dres = Unknown
+		Duna = Unknown
+		Eeloo = Unknown
+		Eve = Unknown
+		Gilly = Unknown
+		Ike = Characterized
+		Jool = Unknown
+		Kerbin = Characterized
+		Laythe = Unknown
+		Minmus = Resolved
+		Moho = Unknown
+		Mun = Resolved
+		Pol = Unknown
+		Sun = Characterized
+		Tylo = Unknown
+		Vall = Unknown
+	}
+	OBSERVATORY
+	{
+		gameSeed = 14872801087083367309
+		nextActivity = 10
+		level = 1
+		anyDiscovery = True
+		REPORT
+		{
+			ut = 521343.75261667708
+			kind = survey-surroundings
+			region = Kerbin
+			instruments = ksc-observatory
+			more = 0
+			faint = False
+			reach = 1
+			outcome = NothingNew
+			science = 0
+			reputation = 0
+			duration = 0
+			seed = 
+		}
+		REPORT
+		{
+			ut = 434864.69261660345
+			kind = survey-surroundings
+			region = Kerbin
+			instruments = ksc-observatory
+			more = 0
+			faint = False
+			reach = 1
+			outcome = Discovery
+			science = 3.8
+			reputation = 7.5
+			duration = 0
+			seed = 
+			LINE
+			{
+				body = Minmus
+				parent = Kerbin
+				magnitude = -7.1056406106643735
+				margin = 
+				parentIsStar = False
+			}
+		}
+		REPORT
+		{
+			ut = 434843.792616584
+			kind = survey-surroundings
+			region = Kerbin
+			instruments = ksc-observatory
+			more = 0
+			faint = False
+			reach = 1
+			outcome = Discovery
+			science = 3.8
+			reputation = 7.5
+			duration = 0
+			seed = 
+			LINE
+			{
+				body = Minmus
+				parent = Kerbin
+				magnitude = -7.10563988461251
+				margin = 
+				parentIsStar = False
+			}
+		}
+		REPORT
+		{
+			ut = 434766.45783622871
+			kind = survey-surroundings
+			region = Kerbin
+			instruments = ksc-observatory
+			more = 0
+			faint = False
+			reach = 1
+			outcome = Discovery
+			science = 3.8
+			reputation = 7.5
+			duration = 0
+			seed = 
+			LINE
+			{
+				body = Minmus
+				parent = Kerbin
+				magnitude = -7.105637197731185
+				margin = 
+				parentIsStar = False
+			}
+		}
+		REPORT
+		{
+			ut = 348339.31151540589
+			kind = survey-surroundings
+			region = Kerbin
+			instruments = ksc-observatory
+			more = 0
+			faint = False
+			reach = 1
+			outcome = Discovery
+			science = 3.8
+			reputation = 7.5
+			duration = 0
+			seed = 
+			LINE
+			{
+				body = Minmus
+				parent = Kerbin
+				magnitude = -7.1024203928954508
+				margin = 
+				parentIsStar = False
+			}
+		}
+		REPORT
+		{
+			ut = 261882.2745086019
+			kind = survey-surroundings
+			region = Kerbin
+			instruments = ksc-observatory
+			more = 1
+			faint = False
+			reach = 1
+			outcome = Discovery
+			science = 3
+			reputation = 6
+			duration = 0
+			seed = 
+			LINE
+			{
+				body = Mun
+				parent = Kerbin
+				magnitude = -12.682710378014194
+				margin = 
+				parentIsStar = False
+			}
+		}
+		REPORT
+		{
+			ut = 175361.23236389016
+			kind = survey-surroundings
+			region = Kerbin
+			instruments = ksc-observatory
+			more = 0
+			faint = False
+			reach = 1
+			outcome = FirstDiscovery
+			science = 3.8
+			reputation = 7.5
+			duration = 0
+			seed = 
+			LINE
+			{
+				body = Minmus
+				parent = Kerbin
+				magnitude = -7.0966164671620469
+				margin = 
+				parentIsStar = False
+			}
+		}
+	}
+}

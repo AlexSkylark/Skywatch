@@ -1,0 +1,19 @@
+Mun best -12.68 worst -12.68 within 1/1/1 opened 1 home True sectors 
+Minmus best -7.11 worst -7.09 within 1/1/1 opened 1 home True sectors 
+Moho best -1.18 worst 1.27 within 0.9178403755868545/1/1 opened 2 home False sectors 1,2,3,4,5,6,7,8
+Eve best -3.09 worst 0.36 within 1/1/1 opened 2 home False sectors 1,2,3,4,5,6,7,8
+Duna best 0.69 worst 4.51 within 0.1643192488262911/1/1 opened 2 home False sectors 1,2,3,8
+Ike best 2.64 worst 6.47 within 0/0.7910798122065728/1 opened 2 home False sectors 1,2,3,8
+Jool best 1.55 worst 2.44 within 0/1/1 opened 2 home False sectors 2
+Laythe best 6.94 worst 7.83 within 0/0/1 opened 3 home False sectors 2
+Vall best 8.05 worst 8.94 within 0/0/1 opened 3 home False sectors 2
+Bop best 11.37 worst 12.27 within 0/0/1 opened 3 home False sectors 2
+Tylo best 6.55 worst 7.44 within 0/0/1 opened 3 home False sectors 2
+Gilly best 5.56 worst 9.03 within 0/0.03755868544600939/1 opened 2 home False sectors 1,2,3,4,5,6,7,8
+Pol best 12.21 worst 13.12 within 0/0/0.7206572769953051 opened 3 home False sectors 2
+Dres best 8.02 worst 9.21 within 0/0/1 opened 3 home False sectors 5,6
+Eeloo best 11.39 worst 11.94 within 0/0/1 opened 3 home False sectors 3,4
+level 2 blind 64 completed 0 steady 38 found Duna=40,Eve=40,Gilly=0,Ike=40,Jool=40,Moho=40
+level 2 informed 9.925 completed 40 steady 40 found Duna=40,Eve=40,Gilly=40,Ike=40,Jool=40,Moho=40
+level 3 blind 21.775 completed 37 steady 38 found Bop=40,Dres=40,Eeloo=40,Laythe=40,Pol=37,Tylo=40,Vall=40
+level 3 informed 10.975 completed 40 steady 40 found Bop=40,Dres=40,Eeloo=40,Laythe=40,Pol=40,Tylo=40,Vall=40

@@ -41,9 +41,6 @@ namespace Skywatch.Compatibility
             return body != null && set.Count > 0 && set.Contains(body);
         }
 
-        public static int UnknownCount => _unknown.Count;
-        public static int CutCount => _cut.Count;
-
         /// <summary>Recomputes both sets from <see cref="PresentationCache"/>. Main thread.</summary>
         public static void Publish()
         {

@@ -10,18 +10,9 @@ namespace Skywatch
     {
         private const string Prefix = "[Skywatch] ";
 
-        /// <summary>Verbose output. TODO: drive this from a settings file / difficulty option.</summary>
-        public static bool DebugEnabled =
-#if DEBUG
-            true;
-#else
-            false;
-#endif
-
-        public static void Debug(string message)
-        {
-            if (DebugEnabled) UnityEngine.Debug.Log(Prefix + "[DBG] " + message);
-        }
+        /// <summary>Verbose output; Debug builds only. The call, and the string built for it, is compiled out of Release.</summary>
+        [System.Diagnostics.Conditional("DEBUG")]
+        public static void Debug(string message) => UnityEngine.Debug.Log(Prefix + "[DBG] " + message);
 
         public static void Info(string message) => UnityEngine.Debug.Log(Prefix + message);
 

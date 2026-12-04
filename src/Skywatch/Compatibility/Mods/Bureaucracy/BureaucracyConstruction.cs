@@ -53,7 +53,6 @@ namespace Skywatch.Compatibility.Mods.Bureaucracy
 
         public static void Bind(BureaucracyMembers members) => _m = members;
 
-        // ----- ILevelConstruction
 
         public bool Handles
         {
@@ -154,7 +153,6 @@ namespace Skywatch.Compatibility.Mods.Bureaucracy
         }
 #endif
 
-        // ----- Harmony patches (static; none names a type of Bureaucracy)
 
         private static void AddFacility(object __instance)
         {

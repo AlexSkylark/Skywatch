@@ -6,16 +6,9 @@ using UnityEngine;
 namespace Skywatch
 {
     /// <summary>
-    /// The options of a save (docs/specs/v0.1-per-save-options.md), drawn by the game in the Skywatch section of the
-    /// difficulty settings and saved by it in the save's PARAMETERS node, under a child node named after this class.
-    ///
-    /// DO NOT RENAME THIS CLASS, nor its members: the game finds the saved values by those names, and a renamed one
-    /// loses every value players saved. A save without the node gets the values below, which are the behaviour Skywatch
-    /// had before the options existed.
-    ///
-    /// Only values live here. The rules are Core's (<see cref="GameOptions"/>); the game's parameters object is replaced
-    /// whenever the dialog closes or another save loads, so nothing keeps an instance of this class: read it again with
-    /// <see cref="OptionsReader.Current"/> every time.
+    /// The options of a save (docs/specs/v0.1-per-save-options.md), drawn by the game in the difficulty settings and saved under a node named
+    /// after this class. DO NOT RENAME THIS CLASS OR ITS MEMBERS: the game finds the saved values by name. Only values live here (the rules are
+    /// <see cref="GameOptions"/>); the game replaces the object when the dialog closes, so read <see cref="OptionsReader.Current"/> each time.
     /// </summary>
     public class SkywatchParams : GameParameters.CustomParameterNode
     {

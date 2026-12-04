@@ -26,12 +26,6 @@ namespace Skywatch.Visibility
 
         public static bool IsHidden(CelestialBody body) => body != null && Hidden.ContainsKey(body);
 
-        /// <summary>True if Skywatch disabled this renderer (for the self-tests).</summary>
-        public static bool WasDisabledBySkywatch(CelestialBody body, Renderer renderer)
-        {
-            return body != null && Hidden.TryGetValue(body, out var record) && record.Renderers.Contains(renderer);
-        }
-
         public static void Hide(CelestialBody body)
         {
             if (body == null || body.scaledBody == null || Hidden.ContainsKey(body)) return;

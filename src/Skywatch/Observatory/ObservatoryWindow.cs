@@ -10,20 +10,10 @@ using Skywatch.PerSave;
 namespace Skywatch.Observatory
 {
     /// <summary>
-    /// The Observatory window, top to bottom: a header line (and the running activity), the sky band with its summary line
-    /// (other file), the catalog of known bodies (docs/specs/v0.01-observatory-ui.md) beside the selected body's details
-    /// (other file), and the Observation log / How it works tabs. Everything is placed with explicit rectangles from texts
-    /// built outside OnGUI; the only scrolling areas are the catalog and the tabs.
-    /// Drawn with its own dark skin. Opened by the KSC building (Space Center)
-    /// or by a stock toolbar button, which exists wherever Core's entry-point rule asks for one.
-    ///
-    /// Added by SkywatchScenario.OnAwake, so Start() runs after OnLoad; destroyed explicitly with the scenario. The
-    /// toolbar keeps mod buttons across scenes (it only hides them), so the button is removed on
-    /// onGUIApplicationLauncherUnreadifying and in OnDestroy, and added behind one null guard (now if the launcher is
-    /// ready, else on onGUIApplicationLauncherReady). Rows come only from ObservatoryCatalog; body data (display names)
-    /// is read only for entries the catalog returned. The catalog is rebuilt once on the next frame after a state
-    /// change, never inside OnGUI. While the mouse is over the window an input lock stops clicks reaching KSC
-    /// buildings or the Tracking Station map; it is released whenever the window is not under the mouse.
+    /// The Observatory window (docs/specs/v0.01-observatory-ui.md): header, sky band, catalog beside the selected body's details, and the
+    /// log / how-it-works tabs, placed with explicit rectangles from texts built outside OnGUI. Added by SkywatchScenario.OnAwake.
+    /// The toolbar keeps mod buttons across scenes, so the button is removed on Unreadifying and OnDestroy. The catalog is rebuilt on the
+    /// frame after a state change, never inside OnGUI; an input lock holds while the mouse is over the window.
     /// </summary>
     internal sealed partial class ObservatoryWindow : MonoBehaviour
     {
@@ -650,8 +640,6 @@ namespace Skywatch.Observatory
             InputLockManager.RemoveControlLock(LockId);
             _lockSet = false;
         }
-
-        internal static bool LockHeld() => InputLockManager.GetControlLock(LockId) != ControlTypes.None;
 
         private void OnGUI()
         {
