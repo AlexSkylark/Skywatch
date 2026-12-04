@@ -392,39 +392,7 @@ namespace Skywatch.Observatory.Window
                 if (_open) _band.Refresh(scenario, sky, listed, now, _discoveryOff);
                 else if (_band.Stale) _band.Clear(); // a closed window keeps nothing that may be out of date
 
-                foreach (var entry in catalog)
-                {
-                    // Magnitude now, seen from the KSC: only for listed bodies (Core returned them), never for hidden ones.
-                    var magnitudeText = ObservatoryText.MagnitudeShort(sky.Magnitude(entry.BodyName, now));
-
-                    // Body data is read only for entries Core returned.
-                    var display = DisplayName(bodies, entry.BodyName);
-                    var parentDisplay = entry.ParentName != null ? DisplayName(bodies, entry.ParentName) : null;
-                    var companions = !_discoveryOff && _band.Companions.Contains(entry.BodyName);
-                    var info = new List<string>();
-                    if (entry.IsHomeWorld) info.Add(ObservatoryText.HomeTag);
-                    if (magnitudeText.Length > 0) info.Add(magnitudeText);
-                    var infoShort = string.Join(ObservatoryText.Separator, info.ToArray());
-                    if (companions) info.Add(ObservatoryText.FaintCompanionsShort);
-                    _rows.Add(new Row
-                    {
-                        InfoShort = infoShort,
-                        BodyName = entry.BodyName,
-                        Label = display,
-                        Info = string.Join(ObservatoryText.Separator, info.ToArray()),
-                        StateText = ObservatoryText.State(entry.VisibleState),
-                        MagnitudeText = magnitudeText,
-                        DisplayName = display,
-                        ParentDisplayName = parentDisplay,
-                        VisibleState = entry.VisibleState,
-                        Role = entry.Role,
-                        Depth = entry.Depth,
-                        Companions = companions,
-                        Color = sky.IsStar(entry.BodyName)
-                            ? SkyColors.Star(sky.Body(entry.BodyName))
-                            : SkyColors.Body(sky.Body(entry.BodyName)),
-                    });
-                }
+                foreach (var entry in catalog) _rows.Add(RowFor(entry, sky, bodies, now));
             }
             catch (Exception e)
             {
@@ -434,6 +402,38 @@ namespace Skywatch.Observatory.Window
 
             if (_selected != null && FindRow(_selected) == null) _selected = null;
             RefreshLog(scenario);
+        }
+
+        /// <summary>One catalog row. Body data is read only for entries Core returned, never for hidden bodies.</summary>
+        private Row RowFor(CatalogEntry entry, Sky sky, Dictionary<string, CelestialBody> bodies, double now)
+        {
+            // Magnitude now, seen from the KSC.
+            var magnitudeText = ObservatoryText.MagnitudeShort(sky.Magnitude(entry.BodyName, now));
+            var display = DisplayName(bodies, entry.BodyName);
+            var companions = !_discoveryOff && _band.Companions.Contains(entry.BodyName);
+            var info = new List<string>();
+            if (entry.IsHomeWorld) info.Add(ObservatoryText.HomeTag);
+            if (magnitudeText.Length > 0) info.Add(magnitudeText);
+            var infoShort = string.Join(ObservatoryText.Separator, info.ToArray());
+            if (companions) info.Add(ObservatoryText.FaintCompanionsShort);
+            return new Row
+            {
+                InfoShort = infoShort,
+                BodyName = entry.BodyName,
+                Label = display,
+                Info = string.Join(ObservatoryText.Separator, info.ToArray()),
+                StateText = ObservatoryText.State(entry.VisibleState),
+                MagnitudeText = magnitudeText,
+                DisplayName = display,
+                ParentDisplayName = entry.ParentName != null ? DisplayName(bodies, entry.ParentName) : null,
+                VisibleState = entry.VisibleState,
+                Role = entry.Role,
+                Depth = entry.Depth,
+                Companions = companions,
+                Color = sky.IsStar(entry.BodyName)
+                    ? SkyColors.Star(sky.Body(entry.BodyName))
+                    : SkyColors.Body(sky.Body(entry.BodyName)),
+            };
         }
 
         /// <summary>Marks the catalog, panel and log for a rebuild on the next frame (state changed, report added).</summary>
