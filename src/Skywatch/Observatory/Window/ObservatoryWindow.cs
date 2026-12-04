@@ -455,7 +455,7 @@ namespace Skywatch.Observatory.Window
         {
             _dirty = true;
             _skyStale = true;
-            ForgetApproaches();
+            _details.ForgetApproaches();
         }
 
         /// <summary>Header and activity texts, the survey reason and the region under the sky band.</summary>
