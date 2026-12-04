@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Options;
 using Skywatch.Core.Settings;
@@ -43,6 +44,10 @@ namespace Skywatch.Core.Survey
         public static double Cost(GameModeKind mode, int level, SkywatchSettings settings, double fundsPenalty,
             GameOptions options) =>
             mode == GameModeKind.Career ? Prices.Funds(settings.Level(level).SurveyCost, fundsPenalty, options) : 0;
+
+        /// <summary>How long a survey takes: the base days over the group's total speed.</summary>
+        public static double DurationSeconds(IList<SurveyInstrument> instruments, double baseDays, double daySeconds) =>
+            baseDays * daySeconds / InstrumentGroup.TotalSpeed(instruments);
 
         public static SurveyBlock Check(SurveyRequest request)
         {

@@ -143,8 +143,8 @@ namespace Skywatch.Observatory.Activities
 
         public static double SurveyDurationSeconds(SkywatchScenario scenario)
         {
-            var instrument = KscObservatory.Current().AsInstrument();
-            return SettingsLoader.Current.SurveyBaseDays * KSPUtil.dateTimeFormatter.Day / instrument.Capability.Speed;
+            return SurveyStartRules.DurationSeconds(new[] { KscObservatory.Current().AsInstrument() },
+                SettingsLoader.Current.SurveyBaseDays, KSPUtil.dateTimeFormatter.Day);
         }
 
         private static void WarnUnavailable()

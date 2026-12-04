@@ -78,6 +78,11 @@ namespace Skywatch.Core.Activities
     /// <summary>When Observe and Study are possible, what they cost and how long they take.</summary>
     public static class ActivityRules
     {
+        /// <summary>An activity whose evaluation failed this many times is dropped, with no results applied.</summary>
+        public const int MaxFailedEvaluations = 2;
+
+        public static bool DropsAfterFailure(int failedAttempts) => failedAttempts >= MaxFailedEvaluations;
+
         public static string Kind(BodyAction action) =>
             action == BodyAction.Observe ? ActivityKinds.Observe : ActivityKinds.Study;
 

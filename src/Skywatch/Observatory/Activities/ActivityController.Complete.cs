@@ -111,10 +111,10 @@ namespace Skywatch.Observatory.Activities
             activity.FailedAttempts++;
             _failedThisScene.Add(activity.Number);
             Log.Exception(e, $"{Label(activity)} {activity.Number} evaluation (attempt {activity.FailedAttempts})");
-            if (activity.FailedAttempts >= 2 && scenario.Observatory.Remove(activity))
+            if (ActivityRules.DropsAfterFailure(activity.FailedAttempts) && scenario.Observatory.Remove(activity))
             {
                 DeleteAlarm(activity);
-                Log.Warn($"{Label(activity)} {activity.Number} dropped after two failed evaluations; no results applied.");
+                Log.Warn($"{Label(activity)} {activity.Number} dropped after {activity.FailedAttempts} failed evaluations; no results applied.");
             }
         }
 
@@ -148,32 +148,17 @@ namespace Skywatch.Observatory.Activities
             if (!scenario.Observatory.Remove(activity)) return;
             DeleteAlarm(activity);
 
-            var lines = new List<ReportLine>();
-            double science = 0, reputation = 0;
-            var system = new HomeSystem(scenario.Hierarchy, scenario.Seen.Seen);
-            foreach (var confirmed in ReportRules.Order(outcome.Confirmed, scenario.Hierarchy))
-            {
-                if (!scenario.Ledger.TryAdvance(confirmed.Id, DiscoveryState.Resolved)) continue;
-                var parent = scenario.Hierarchy.GetParent(confirmed.Id);
-                lines.Add(new ReportLine(confirmed.Id, parent, confirmed.Magnitude, confirmed.Margin, system.IsStar(parent)));
-                var paid = PayDiscovery(scenario, confirmed.Id);
-                science += paid.Science;
-                reputation += paid.Reputation;
-                Log.Info($"Survey {activity.Number}: orbit determined for {confirmed.Id}.");
-            }
+            var applied = SurveyCompletion.Apply(outcome, scenario.Ledger, scenario.Hierarchy, scenario.Seen,
+                scenario.Observatory.AnyDiscovery, id => PayDiscovery(scenario, id));
+            foreach (var line in applied.Lines) Log.Info($"Survey {activity.Number}: orbit determined for {line.BodyName}.");
 
-            // Once every confirmation is applied, so two stars of a pair found together both read "known".
-            lines = new List<ReportLine>(BinaryStars.WithSigns(lines, scenario.Ledger, scenario.Seen));
-
-            var result = lines.Count == 0 ? ReportOutcome.NothingNew
-                : scenario.Observatory.AnyDiscovery ? ReportOutcome.Discovery : ReportOutcome.FirstDiscovery;
             var ids = new List<string>();
             foreach (var i in activity.Instruments) ids.Add(i.Id);
-            var report = new ActivityReport(activity.EndUT, activity.Kind, activity.Region, ids, lines,
-                outcome.MoreDetected, outcome.FaintSignals, outcome.Reach, result, science, reputation,
+            var report = new ActivityReport(activity.EndUT, activity.Kind, activity.Region, ids, applied.Lines,
+                outcome.MoreDetected, outcome.FaintSignals, outcome.Reach, applied.Outcome, applied.Science, applied.Reputation,
                 activity.EndUT - activity.StartUT, activity.Seed);
             scenario.Observatory.AddReport(report);
-            Log.Info($"Survey {activity.Number} complete: {lines.Count} confirmed, {outcome.MoreDetected} more, faint={outcome.FaintSignals}.");
+            Log.Info($"Survey {activity.Number} complete: {applied.Lines.Count} confirmed, {outcome.MoreDetected} more, faint={outcome.FaintSignals}.");
             Announce(report);
             RefreshWindow();
         }

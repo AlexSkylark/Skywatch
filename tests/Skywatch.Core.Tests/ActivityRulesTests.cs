@@ -394,5 +394,28 @@ namespace Skywatch.Core.Tests
             Assert.Equal(6, loaded.ObserveBaseDays);
             Assert.Equal(2000, loaded.StudyCost);
         }
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(1, false)]
+        [InlineData(2, true)]
+        [InlineData(3, true)]
+        public void An_activity_is_dropped_on_its_second_failed_evaluation(int failed, bool dropped)
+        {
+            Assert.Equal(dropped, ActivityRules.DropsAfterFailure(failed));
+        }
+
+        [Fact]
+        public void A_survey_lasts_its_base_days_over_the_groups_total_speed()
+        {
+            var one = new[] { new SurveyInstrument("a", new ObservationCapability(10, 2, 1, ObservationTypes.WideFieldSurvey)) };
+            var two = new[]
+            {
+                one[0], new SurveyInstrument("b", new ObservationCapability(8, 3, 1, ObservationTypes.WideFieldSurvey)),
+            };
+
+            Assert.Equal(30 * 21600 / 2.0, SurveyStartRules.DurationSeconds(one, 30, 21600));
+            Assert.Equal(30 * 21600 / 5.0, SurveyStartRules.DurationSeconds(two, 30, 21600));
+        }
     }
 }

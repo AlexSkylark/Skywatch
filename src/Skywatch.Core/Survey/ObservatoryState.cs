@@ -101,8 +101,8 @@ namespace Skywatch.Core.Survey
             double baseDays, double daySeconds)
         {
             if (!AllFree(instruments)) return null;
-            var duration = baseDays * daySeconds / InstrumentGroup.TotalSpeed(instruments);
-            return NewActivity(kind, region, instruments, now, now + duration);
+            return NewActivity(kind, region, instruments, now,
+                now + SurveyStartRules.DurationSeconds(instruments, baseDays, daySeconds));
         }
 
         /// <summary>Removes the activity; true only the first time (an activity completes exactly once).</summary>
