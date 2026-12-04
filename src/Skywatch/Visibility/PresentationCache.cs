@@ -22,7 +22,15 @@ namespace Skywatch.Visibility
             if (body != null) Presentations[body] = presentation;
         }
 
-        public static void Clear() => Presentations.Clear();
+        public static void Clear()
+        {
+            Presentations.Clear();
+            Compatibility.UnknownBodies.Publish();
+        }
+
+        /// <summary>The presentations as a list, for the code that publishes what other mods may see.</summary>
+        public static List<KeyValuePair<CelestialBody, BodyPresentation>> Snapshot() =>
+            new List<KeyValuePair<CelestialBody, BodyPresentation>>(Presentations);
 
         public static bool TryGet(CelestialBody body, out BodyPresentation presentation)
         {

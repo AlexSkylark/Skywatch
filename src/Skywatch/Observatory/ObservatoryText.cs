@@ -355,6 +355,15 @@ namespace Skywatch.Observatory
         private const string KeyBlockHighestLevel = "#LOC_Skywatch_Level_Block_HighestLevel";
         private const string KeyBlockNotEnoughFunds = "#LOC_Skywatch_Level_Block_NotEnoughFunds";
         private const string KeyBlockNotEnoughScience = "#LOC_Skywatch_Level_Block_NotEnoughScience";
+        private const string KeyBlockUnderConstruction = "#LOC_Skywatch_Level_Block_UnderConstruction";
+        private const string KeyConstructionTitle = "#LOC_Skywatch_Level_ConstructionTitle";
+        private const string KeyConstructionCost = "#LOC_Skywatch_Level_ConstructionCost";
+        private const string KeyConstructionStart = "#LOC_Skywatch_Level_ConstructionStart";
+        private const string KeyUnderConstruction = "#LOC_Skywatch_Level_UnderConstruction";
+        private const string KeyConstructionLeft = "#LOC_Skywatch_Level_ConstructionLeft";
+        private const string KeyConstructionPriority = "#LOC_Skywatch_Level_ConstructionPriority";
+        private const string KeyConstructionStarted = "#LOC_Skywatch_Message_ConstructionStarted";
+        private const string KeyConstructionPrioritised = "#LOC_Skywatch_Message_ConstructionPrioritised";
         private const string KeyChangeSectors = "#LOC_Skywatch_Level_ChangeSectors";
         private const string KeyReachLine = "#LOC_Skywatch_Level_ReachLine";
         private const string KeySpeedLine = "#LOC_Skywatch_Level_SpeedLine";
@@ -401,10 +410,26 @@ namespace Skywatch.Observatory
         public static string PriceRich(PurchaseCurrency currency, double amount) =>
             currency == PurchaseCurrency.Science ? Price(currency, amount) : FundsRich(amount);
 
-        public static string PurchaseReason(PurchaseBlock block)
+        public static string ConstructionTitle(int level) => Loc.Format(KeyConstructionTitle, Loc.Number(level));
+        public static string ConstructionCost(double price) => Loc.Format(KeyConstructionCost, FundsRich(price));
+        public static string ConstructionStart => Loc.Text(KeyConstructionStart);
+        public static string ConstructionStarted(int level) => Loc.Format(KeyConstructionStarted, Loc.Number(level));
+        public static string ConstructionPrioritised => Loc.Text(KeyConstructionPrioritised);
+        public static string UnderConstruction(int level) => Loc.Format(KeyUnderConstruction, Loc.Number(level));
+        public static string ConstructionPriority => Loc.Text(KeyConstructionPriority);
+
+        /// <summary>What is left to pay of a project, for the window's text (funds icon mark).</summary>
+        public static string ConstructionLeft(double remaining) => Loc.Format(KeyConstructionLeft, FundsAmount(remaining));
+
+        /// <summary><see cref="ConstructionLeft"/> for TextMeshPro text (the funds icon).</summary>
+        public static string ConstructionLeftRich(double remaining) => Loc.Format(KeyConstructionLeft, FundsRich(remaining));
+
+        public static string PurchaseReason(PurchaseBlock block, int buildingLevel = 0)
         {
             switch (block)
             {
+                case PurchaseBlock.UnderConstruction:
+                    return Loc.Format(KeyBlockUnderConstruction, Loc.Number(buildingLevel));
                 case PurchaseBlock.DiscoveryOff: return Loc.Text(KeyBlockDiscoveryOff);
                 case PurchaseBlock.HighestLevel: return Loc.Text(KeyBlockHighestLevel);
                 case PurchaseBlock.NotEnoughFunds: return Loc.Text(KeyBlockNotEnoughFunds);

@@ -61,6 +61,9 @@ CKAN support is planned for the first release.
 | Kopernicus and planet packs | Supported |
 | Contract Configurator | Supported (optional): its contracts about undiscovered bodies are not offered, and withdrawn if already in the save |
 | ModuleManager | Optional, for patching the settings |
+| Astrogator | Supported (optional): it does not list transfers to undiscovered bodies. A body gets its row when Astrogator next rebuilds its list after the discovery (reopen its window or change target) |
+| Principia | Supported (optional): the orbit of an undiscovered body is not plotted, and the reference frame selectors do not list undiscovered bodies (a planet stays in the list while one of its moons is known). Limits: a hidden body that is already the selected frame still shows its name in the selector's title, and the buttons of a known body's Lagrange frames name the body it orbits |
+| Bureaucracy | Supported (optional): in Career, with its option to handle KSC upgrades on, the Observatory's levels are construction projects paid by the monthly budget, like the other KSC buildings. Requires Bureaucracy's own dependencies, including FlightTracker |
 | ResearchBodies | **Not compatible.** Skywatch stays off while it is installed |
 
 ### Uninstalling

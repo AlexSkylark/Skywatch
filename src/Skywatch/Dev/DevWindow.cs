@@ -200,6 +200,9 @@ namespace Skywatch.Dev
             }
             GUILayout.EndHorizontal();
 
+            GUILayout.Label("Compatibility:");
+            foreach (var integration in Compatibility.CompatRegistry.Integrations) integration.DrawDevBlock();
+
             _scroll = GUILayout.BeginScrollView(_scroll);
             foreach (var name in new System.Collections.Generic.List<string>(ledger.BodyNames))
             {

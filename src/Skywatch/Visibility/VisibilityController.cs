@@ -231,6 +231,8 @@ namespace Skywatch.Visibility
                 }
             }
 
+            Compatibility.UnknownBodies.Publish();
+
             if (HighLogic.LoadedScene == GameScenes.TRACKSTATION || HighLogic.LoadedSceneIsFlight)
             {
                 try

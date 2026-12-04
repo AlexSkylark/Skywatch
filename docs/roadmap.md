@@ -161,7 +161,8 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
 ## Phase 3 — Interop & expansion
 
 - **v0.7 - Magellan:** expand *celestial body* loop into “intel”. Synergy with SCANsat.
-- **v0.8 - Interop:** CactEye, planet packs, other mods (see Mod Interop below). Observatory level 4 for planet packs; upgrades
+- **v0.8 - Interop:** CactEye, planet packs, other mods (see Mod Interop below; Astrogator, Principia and Bureaucracy are
+  already in v0.1, `docs/specs/v0.1-compat-layer.md`). Observatory level 4 for planet packs; upgrades
   that take time (Kerbal Construction Time) for the Observatory. ModuleManager patches with tuned Observatory levels for
   popular planet packs (candidates: OPM, JNSQ, GPP, RSS), built from the `balance` report.
 - **v0.9+:** polish.

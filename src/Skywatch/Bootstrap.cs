@@ -30,6 +30,7 @@ namespace Skywatch
             if (!Disabled)
             {
                 Patches.PatchRegistry.ApplyAll();
+                Compatibility.CompatRegistry.ApplyAll();
                 return;
             }
             Log.Warn("ResearchBodies is installed: Skywatch is disabled.");

@@ -39,3 +39,32 @@ character U+{(int)c:X4} not in the fonts: {text}
 no sprite asset 
 no sprite named 
  sprite has an empty rectangle
+
+# Compatibility layer: log text, Harmony ids and names of other mods' members and facilities
+ not found
+Skywatch.Compat.
+switched off for testing
+could not patch: 
+Compatibility: {ModName} partially active: {string.Join(
+Skywatch Observatory
+Compatibility: Bureaucracy handles Observatory upgrades in this game
+Compatibility: Bureaucracy does not handle Observatory upgrades in this game; Skywatch sells them
+Bureaucracy.
+principia.ksp_plugin_adapter.
+frame selector
+
+# Compatibility layer, Debug only: self-test findings and DevWindow buttons written for the developer
+Finish construction now
+frame selector rows
+integrations out of step
+no patch on {type.Name}.{name.Key}
+plotted orbits of hidden bodies
+the project builds level {project.Level}, the Observatory is at {scenario.Observatory.Level}
+the root is cut: 
+transfers to bodies hidden from other mods
+{body.bodyName} missing from {parent.bodyName}.orbitingBodies
+{count} Observatory facilities in Bureaucracy, expected 1
+{integration.ModName} is active with no patch
+{integration.ModName} is {integration.State} but has patches: {string.Join(
+{integration.ModName} was never applied
+{integration.ModName}: no patch installed on {target.DeclaringType?.Name}.{target.Name}

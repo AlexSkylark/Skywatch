@@ -52,6 +52,11 @@ namespace Skywatch.Dev.SelfTests
             new OffersReferenceKnownBodiesTest(),
             new OptionsNodePresentTest(),
             new OptionsLockedTest(),
+            new Compatibility.CompatConsistentTest(),
+            new Compatibility.Mods.Astrogator.AstrogatorNoUnknownTransfersTest(),
+            new Compatibility.Mods.Principia.PrincipiaNoUnknownTrajectoriesTest(),
+            new Compatibility.Mods.Principia.PrincipiaSelectorRowsTest(),
+            new Compatibility.Mods.Bureaucracy.BureaucracyObservatoryFacilityTest(),
             ArchiveTest,
         };
 

@@ -542,17 +542,28 @@ namespace Skywatch.Observatory
         /// <summary>The upgrade row; none in a game without discovery.</summary>
         private void RefreshUpgrade()
         {
-            var decision = LevelUpgrade.Current();
-            if (decision == null || decision.Currency == PurchaseCurrency.None) return;
+            var state = LevelUpgrade.CurrentState();
+            if (state == null || state.Decision.Currency == PurchaseCurrency.None) return;
+            var decision = state.Decision;
+            if (state.Project != null)
+            {
+                // The level shown stays the current one; pressing the button prioritises, then offers to cancel.
+                _upgradeLabel = ObservatoryText.UnderConstruction(decision.BuildingLevel);
+                _upgradeButton.text = ObservatoryText.UnderConstruction(decision.BuildingLevel) + " · " +
+                                      ObservatoryText.ConstructionLeft(state.Remaining) +
+                                      (state.Project.IsPriority ? " · " + ObservatoryText.ConstructionPriority : "");
+                _upgradeButton.tooltip = ObservatoryText.ConstructionLeft(state.Remaining);
+                return;
+            }
             if (decision.NextLevel == 0)
             {
-                _upgradeReason = ObservatoryText.PurchaseReason(decision.Block);
+                _upgradeReason = ObservatoryText.PurchaseReason(decision.Block, decision.BuildingLevel);
                 return;
             }
             _upgradeLabel = ObservatoryText.UpgradeButton(decision.NextLevel);
             _upgradeButton.text = ObservatoryText.UpgradeShort(decision.NextLevel, decision.Currency, decision.Price);
             _upgradeButton.tooltip = ObservatoryText.Price(decision.Currency, decision.Price);
-            if (!decision.CanBuy) _upgradeReason = ObservatoryText.PurchaseReason(decision.Block);
+            if (!decision.CanBuy) _upgradeReason = ObservatoryText.PurchaseReason(decision.Block, decision.BuildingLevel);
         }
 
         private void RefreshLog(SkywatchScenario scenario)

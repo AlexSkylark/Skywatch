@@ -22,6 +22,8 @@ The first public release: the core loop of discovering celestial bodies from an 
 - **Existing saves.** A body one of your vessels is already visiting is revealed automatically.
 - **Options per save** in the stock difficulty settings: discovery on or off, whether the home star's planets are known at
   the start, the contract filter, and multipliers for rewards and Observatory prices.
+- **Other mods.** Astrogator and Principia do not give away undiscovered bodies, and Bureaucracy builds the Observatory's levels
+  from its construction budget.
 - **Settings.** Costs, rewards, durations and Observatory levels in one config file that ModuleManager can patch.
 - **KSPedia pages** that explain how discovery works.
 - **Translations:** English, Spanish (`es-es`), French (`fr-fr`) and Brazilian Portuguese (`pt-br`). The Spanish, French

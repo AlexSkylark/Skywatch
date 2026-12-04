@@ -32,16 +32,28 @@ namespace Skywatch.Patches
             try
             {
                 if (!(___host is ObservatoryBuilding)) return;
-                var decision = LevelUpgrade.Current();
-                if (decision == null) return;
+                var state = LevelUpgrade.CurrentState();
+                if (state == null) return;
+                var decision = state.Decision;
 
                 __instance.levelFieldText.text = Localizer.Format("#autoLOC_475323", decision.Level);
                 __instance.levelStatsText.text = Stats(decision.Level);
 
                 if (___UpgradeButton == null || ___UpgradeButtonText == null) return;
-                if (decision.Currency == PurchaseCurrency.None)
+                if (decision.Currency == PurchaseCurrency.None || LevelUpgrade.MenuUpgradeUnreachable)
                 {
                     ___UpgradeButton.gameObject.SetActive(false);
+                    return;
+                }
+                if (state.Project != null)
+                {
+                    // Pressing it again prioritises the project, then offers to cancel it.
+                    ___UpgradeButton.interactable = true;
+                    ___UpgradeButtonText.text = ObservatoryText.UnderConstruction(decision.BuildingLevel) + "\n" +
+                                                ObservatoryText.ConstructionLeftRich(state.Remaining) +
+                                                (state.Project.IsPriority
+                                                    ? " · " + ObservatoryText.ConstructionPriority
+                                                    : "");
                     return;
                 }
                 ___UpgradeButton.interactable = decision.CanBuy;
