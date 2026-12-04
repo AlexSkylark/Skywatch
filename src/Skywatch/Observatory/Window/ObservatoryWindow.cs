@@ -93,7 +93,7 @@ namespace Skywatch.Observatory.Window
 
         private readonly List<Row> _rows = new List<Row>();
         private DiscoveryLedger _ledger;
-        private ApplicationLauncherButton _button;
+        private ToolbarButton _toolbar;
         private bool _active;
         private bool _open;
         private bool _dirty = true;
@@ -194,7 +194,7 @@ namespace Skywatch.Observatory.Window
 
         internal string SelectedBody => _selected;
 
-        internal ApplicationLauncherButton Button => _button;
+        internal ApplicationLauncherButton Button => _toolbar != null ? _toolbar.Button : null;
 
         internal bool IsOpen => _open;
 
@@ -212,6 +212,7 @@ namespace Skywatch.Observatory.Window
         private void Awake()
         {
             Instance = this;
+            _toolbar = new ToolbarButton(OnButtonOn, OnButtonOff);
         }
 
         private void Start()
@@ -257,7 +258,7 @@ namespace Skywatch.Observatory.Window
                     Loc.Changed -= OnLanguageChanged;
                 }
                 _inputLock.Release();
-                RemoveButton();
+                _toolbar.Remove();
                 if (_skin != null) _skin.Destroy();
                 _skin = null;
             }
@@ -292,14 +293,14 @@ namespace Skywatch.Observatory.Window
         {
             if (!ApplicationLauncher.Ready) return;
             var wanted = WantsButton();
-            if (wanted && _button == null)
+            if (wanted && _toolbar.Button == null)
             {
-                AddButton();
-                if (_open && _button != null) _button.SetTrue(false);
+                if (_active) _toolbar.Add();
+                if (_open) _toolbar.SetOn();
             }
-            else if (!wanted && _button != null)
+            else if (!wanted && _toolbar.Button != null)
             {
-                RemoveButton();
+                _toolbar.Remove();
             }
         }
 
@@ -309,51 +310,19 @@ namespace Skywatch.Observatory.Window
             if (!_active) return;
             if (!_open)
             {
-                if (_button != null) _button.SetTrue(false);
+                _toolbar.SetOn();
                 OnButtonOn();
             }
             _bringToFront = true;
         }
 
-        private void OnLauncherUnreadifying(GameScenes scene) => RemoveButton();
+        private void OnLauncherUnreadifying(GameScenes scene) => _toolbar.Remove();
 
         private void OnSceneLoadRequested(GameScenes scene)
         {
             _open = false;
             _inputLock.Release();
             LevelUpgrade.Abandon();
-        }
-
-        private void AddButton()
-        {
-            if (!_active || _button != null || ApplicationLauncher.Instance == null) return;
-            try
-            {
-                _button = ApplicationLauncher.Instance.AddModApplication(
-                    OnButtonOn, OnButtonOff, null, null, null, null,
-                    ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.TRACKSTATION,
-                    ToolbarIcon.Get());
-                Log.Debug($"Observatory button added in {HighLogic.LoadedScene}.");
-            }
-            catch (Exception e)
-            {
-                Log.Exception(e, "ObservatoryWindow.AddButton");
-            }
-        }
-
-        private void RemoveButton()
-        {
-            if (_button == null) return;
-            try
-            {
-                if (ApplicationLauncher.Instance != null) ApplicationLauncher.Instance.RemoveModApplication(_button);
-                Log.Debug("Observatory button removed.");
-            }
-            catch (Exception e)
-            {
-                Log.Exception(e, "ObservatoryWindow.RemoveButton");
-            }
-            _button = null;
         }
 
         /// <summary>The language changed while the game runs: every text is built again at the next update.</summary>
@@ -384,7 +353,7 @@ namespace Skywatch.Observatory.Window
         {
             _open = false;
             _inputLock.Release();
-            if (_button != null) _button.SetFalse(false);
+            _toolbar.SetOff();
         }
 
         private void Update()
