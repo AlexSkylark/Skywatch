@@ -1,10 +1,6 @@
 #if DEBUG
 using Skywatch.Core.Discovery;
 using UnityEngine;
-using Skywatch.Observatory.Activities;
-using Skywatch.Observatory.Instrument;
-using Skywatch.Observatory.Window;
-using Skywatch.Core.Activities;
 
 namespace Skywatch.Dev
 {

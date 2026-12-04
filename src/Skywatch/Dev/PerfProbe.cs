@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine.Profiling;
-using Skywatch.Observatory.Window;
 
 namespace Skywatch.Dev
 {

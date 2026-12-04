@@ -1,7 +1,4 @@
 using System.Collections.Generic;
-using Skywatch.Core.Activities;
-using Skywatch.Core.Observation;
-using Skywatch.Core.Sectors;
 using Skywatch.Core.Data;
 
 namespace Skywatch.Core.Survey
