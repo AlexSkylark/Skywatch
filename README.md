@@ -59,7 +59,7 @@ CKAN support is planned for the first release.
 | Mod | Status |
 |---|---|
 | Kopernicus and planet packs | Supported |
-| Contract Configurator | Supported: offers about undiscovered bodies are withdrawn too |
+| Contract Configurator | Supported (optional): its contracts about undiscovered bodies are never offered |
 | ModuleManager | Optional, for patching the settings |
 | ResearchBodies | **Not compatible.** Skywatch stays off while it is installed |
 

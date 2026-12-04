@@ -13,7 +13,8 @@ namespace Skywatch.ContractFiltering
     /// <summary>
     /// Keeps Mission Control free of offers about bodies the player has not charted. Core decides
     /// (<see cref="ContractFilterRule"/>); this applies the decision at two points:
-    /// - while the game generates a contract (<see cref="Rejects"/>, from the patch), so the generator tries another;
+    /// - while the game generates a contract (<see cref="Rejects"/>, from the patch), so the generator tries another,
+    ///   and while Contract Configurator builds one (<see cref="RejectsConfigured"/>): its bodies are chosen only there;
     /// - on offers that already exist: after the contracts load, when one is offered and when the ledger changes.
     ///   Such a sweep is queued and runs on the next frame, never while the game walks its contract list.
     ///
@@ -105,21 +106,46 @@ namespace Skywatch.ContractFiltering
         /// </summary>
         public bool Rejects(Contract contract)
         {
-            if (!TryGetActive(out var scenario)) return false;
-            scenario.EnsureAllBodiesKnown();
-            var decision = Judge(scenario, contract, ContractStage.Candidate, Bodies());
-            if (decision == null || !decision.Remove) return false;
+            var hidden = Refused(contract);
+            if (hidden == null) return false;
 
             // Unregister takes the waypoints away, GenerateFailed the kerbals.
             contract.Unregister();
             contract.GenerateFailed();
-            Rejected++;
-            var hidden = decision.Hidden;
+            LogRefusal(contract.GetType().Name, hidden);
+            return true;
+        }
+
+        /// <summary>
+        /// A Contract Configurator contract that has just chosen its bodies (ConfiguredContract.Initialize). True if it
+        /// must not be offered. Contract Configurator discards it as a failed generation, so nothing is cleaned up here.
+        /// </summary>
+        /// <param name="contractType">Contract Configurator's name for the contract type, for the log; may be null.</param>
+        public bool RejectsConfigured(Contract contract, string contractType)
+        {
+            var hidden = Refused(contract);
+            if (hidden == null) return false;
             var type = contract.GetType().Name;
-            // The generator retries every few seconds: one line per type and body is enough.
+            LogRefusal(string.IsNullOrEmpty(contractType) ? type : $"{type} {contractType}", hidden);
+            return true;
+        }
+
+        /// <summary>The hidden body that makes a candidate unacceptable, or null if it may be offered.</summary>
+        private HiddenReference Refused(Contract contract)
+        {
+            if (!TryGetActive(out var scenario)) return null;
+            scenario.EnsureAllBodiesKnown();
+            var decision = Judge(scenario, contract, ContractStage.Candidate, Bodies());
+            if (decision == null || !decision.Remove) return null;
+            Rejected++;
+            return decision.Hidden;
+        }
+
+        // The generators retry every few seconds: one line per type and body is enough.
+        private void LogRefusal(string type, HiddenReference hidden)
+        {
             if (_loggedRejections.Add(type + "/" + hidden.BodyName))
                 Log.Info($"Contracts: refused new {type} ({Reason(hidden)})");
-            return true;
         }
 
         /// <summary>Core's decision on one contract, or null if it cannot be read (it is then kept).</summary>
