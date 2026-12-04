@@ -192,23 +192,8 @@ namespace Skywatch.Core.Sectors
 
             foreach (var entry in catalog)
             {
-                var name = entry.BodyName;
-                if (map.IsInHomeSystem(name) || map.SystemBody(name) != name) continue;
-                var star = entry.Role == BodyRole.Star;
-                // A level without sectors shows the star only.
-                if (!input.SectorsOpen && name != map.RootStar) continue;
-                var longitude = map.LongitudeOf(name);
-                if (!longitude.HasValue) continue;
-
-                var moons = new List<MoonMark>();
-                foreach (var moon in catalog)
-                {
-                    if (moon.BodyName != name && !map.IsInHomeSystem(moon.BodyName) && map.SystemBody(moon.BodyName) == name)
-                        moons.Add(Moon(moon, companions));
-                }
-                var shape = star ? MarkShape.Star
-                    : entry.VisibleState >= DiscoveryState.Surveyed ? MarkShape.Filled : MarkShape.Hollow;
-                strip.Marks.Add(new SkyMark(name, longitude.Value, shape, companions.Contains(name), moons));
+                var mark = MarkFor(entry, catalog, map, companions, input.SectorsOpen);
+                if (mark != null) strip.Marks.Add(mark);
             }
 
             if (input.SectorsOpen)
@@ -217,15 +202,42 @@ namespace Skywatch.Core.Sectors
                 if (root.HasValue) strip.AntiStar = SectorGrid.Wrap(root.Value + 180);
             }
 
-            if (input.History != null)
-            {
-                strip.HomeHint = input.History.Get(SectorKeys.Surroundings)?.HasHint ?? false;
-                for (var sector = 1; sector <= SectorGrid.Count; sector++)
-                {
-                    if (input.History.Get(SectorKeys.History(sector))?.HasHint ?? false) strip._hints.Add(sector);
-                }
-            }
+            if (input.History != null) strip.ReadHints(input.History);
             return strip;
+        }
+
+        /// <summary>
+        /// The mark of a body heading its own system outside the home system, with its listed moons; null for any other body,
+        /// and for every body but the root star while the level has no sectors.
+        /// </summary>
+        private static SkyMark MarkFor(CatalogEntry entry, IList<CatalogEntry> catalog, SectorMap map,
+            ICollection<string> companions, bool sectorsOpen)
+        {
+            var name = entry.BodyName;
+            if (map.IsInHomeSystem(name) || map.SystemBody(name) != name) return null;
+            if (!sectorsOpen && name != map.RootStar) return null;
+            var longitude = map.LongitudeOf(name);
+            if (!longitude.HasValue) return null;
+
+            var moons = new List<MoonMark>();
+            foreach (var moon in catalog)
+            {
+                if (moon.BodyName != name && !map.IsInHomeSystem(moon.BodyName) && map.SystemBody(moon.BodyName) == name)
+                    moons.Add(Moon(moon, companions));
+            }
+            var shape = entry.Role == BodyRole.Star ? MarkShape.Star
+                : entry.VisibleState >= DiscoveryState.Surveyed ? MarkShape.Filled : MarkShape.Hollow;
+            return new SkyMark(name, longitude.Value, shape, companions.Contains(name), moons);
+        }
+
+        /// <summary>Which regions' last survey left a hint of something more to find.</summary>
+        private void ReadHints(RegionHistory history)
+        {
+            HomeHint = history.Get(SectorKeys.Surroundings)?.HasHint ?? false;
+            for (var sector = 1; sector <= SectorGrid.Count; sector++)
+            {
+                if (history.Get(SectorKeys.History(sector))?.HasHint ?? false) _hints.Add(sector);
+            }
         }
 
         private static MoonMark Moon(CatalogEntry entry, ICollection<string> companions) =>
