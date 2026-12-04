@@ -33,16 +33,26 @@ namespace Skywatch.Patches
             _searched = true;
             var type = AccessTools.TypeByName(ConfiguredContractType);
             if (type == null) return null;
+            TypePresent = true;
+
+            // Only an instance bool Initialize(ContractType): a look-alike (static, other parameter) is never picked, and
+            // two candidates mean the signature is not what this patch was written for, so none is patched.
+            MethodBase found = null;
+            var candidates = 0;
             foreach (var method in AccessTools.GetDeclaredMethods(type))
             {
-                if (method.Name == "Initialize" && method.ReturnType == typeof(bool) && method.GetParameters().Length == 1)
-                {
-                    _target = method;
-                    break;
-                }
+                if (method.Name != "Initialize" || method.IsStatic || method.ReturnType != typeof(bool)) continue;
+                var parameters = method.GetParameters();
+                if (parameters.Length != 1 || parameters[0].ParameterType.Name != "ContractType") continue;
+                found = method;
+                candidates++;
             }
+            if (candidates == 1) _target = found;
             return _target;
         }
+
+        /// <summary>True when Contract Configurator's type exists, whether or not its method was found (valid after <see cref="Target"/>).</summary>
+        public static bool TypePresent { get; private set; }
 
         private static bool Prepare() => Target() != null;
 

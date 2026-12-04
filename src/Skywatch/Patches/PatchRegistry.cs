@@ -61,8 +61,10 @@ namespace Skywatch.Patches
 
             // Targets in optional mods: absent is normal.
             var configured = ConfiguredContractInitializePatch.Target();
-            if (configured == null)
+            if (configured == null && !ConfiguredContractInitializePatch.TypePresent)
                 Log.Info("Contract Configurator not installed; its contract generation is not patched.");
+            else if (configured == null)
+                Log.Error("Contract Configurator found, but ConfiguredContract.Initialize(ContractType) is missing or ambiguous; offers are withdrawn after they appear.");
             else if (IsInstalled(configured))
                 Log.Info($"Patched {Describe(configured)}");
             else

@@ -27,6 +27,10 @@ The first public release: the core loop of discovering celestial bodies from an 
 - **Translations:** English, Spanish (`es-es`), French (`fr-fr`) and Brazilian Portuguese (`pt-br`). The Spanish, French
   and Portuguese texts were made with AI; native speakers are invited to review them.
 
+### Fixed
+- Mission Control no longer rebuilds its lists over and over when Contract Configurator is installed: its contracts about
+  undiscovered bodies are now refused while they are built. Thanks to R-T-B (#2).
+
 ### Known limits
 - The Observatory building and its icons are placeholders.
 - Skywatch stays off while ResearchBodies is installed.

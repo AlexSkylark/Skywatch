@@ -112,6 +112,7 @@ namespace Skywatch.ContractFiltering
             // Unregister takes the waypoints away, GenerateFailed the kerbals.
             contract.Unregister();
             contract.GenerateFailed();
+            Rejected++;
             LogRefusal(contract.GetType().Name, hidden);
             return true;
         }
@@ -125,6 +126,7 @@ namespace Skywatch.ContractFiltering
         {
             var hidden = Refused(contract);
             if (hidden == null) return false;
+            Rejected++;
             var type = contract.GetType().Name;
             LogRefusal(string.IsNullOrEmpty(contractType) ? type : $"{type} {contractType}", hidden);
             return true;
@@ -136,9 +138,7 @@ namespace Skywatch.ContractFiltering
             if (!TryGetActive(out var scenario)) return null;
             scenario.EnsureAllBodiesKnown();
             var decision = Judge(scenario, contract, ContractStage.Candidate, Bodies());
-            if (decision == null || !decision.Remove) return null;
-            Rejected++;
-            return decision.Hidden;
+            return decision == null || !decision.Remove ? null : decision.Hidden;
         }
 
         // The generators retry every few seconds: one line per type and body is enough.
