@@ -46,13 +46,13 @@ namespace Skywatch.Observatory.Window
         {
 #if DEBUG
             if (!MeasureLayout || Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
-            var pieces = Pieces(text);
+            var pieces = _funds.Pieces(text);
             if (pieces != null)
             {
                 // The icon stands for the mark: the line is measured with it, one line wide.
                 CheckShownText(text.Replace(ObservatoryText.FundsMark, ""));
-                if (WidthOf(pieces, style) > rect.width + 1f)
-                    LayoutOverflows.Add($"needs {WidthOf(pieces, style):0}, has {rect.width:0}: {text}");
+                if (_funds.WidthOf(pieces, style) > rect.width + 1f)
+                    LayoutOverflows.Add($"needs {_funds.WidthOf(pieces, style):0}, has {rect.width:0}: {text}");
                 return;
             }
             CheckShownText(text);

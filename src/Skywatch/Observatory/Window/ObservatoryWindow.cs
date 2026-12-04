@@ -152,6 +152,8 @@ namespace Skywatch.Observatory.Window
 
         // Reused so that measuring a text does not allocate.
         private readonly GUIContent _scratch = new GUIContent();
+        private readonly FundsText _funds = new FundsText();
+        private string[] _tooltipPieces; // the tooltip's text split around the funds glyph, or null
         private readonly GUIContent _titleContent = new GUIContent();
         private GUI.WindowFunction _drawWindow;
 
@@ -186,6 +188,10 @@ namespace Skywatch.Observatory.Window
         internal IList<Row> Rows => _rows;
 
         internal bool IsDirty => _dirty;
+#if DEBUG
+        /// <summary>How many funds glyphs the window has drawn (for the automated tests).</summary>
+        internal int IconsDrawn => _funds.IconsDrawn;
+#endif
 
         internal string SelectedBody => _selected;
 
@@ -767,7 +773,7 @@ namespace Skywatch.Observatory.Window
         /// <summary>One line of text.</summary>
         private void Line(Rect rect, string text, GUIStyle style)
         {
-            DrawText(rect, text, style);
+            _funds.DrawText(rect, text, style);
             Measure(rect, text, style);
         }
 
@@ -789,8 +795,8 @@ namespace Skywatch.Observatory.Window
 
         private float WidthFor(string text, GUIStyle style)
         {
-            var pieces = Pieces(text);
-            if (pieces != null) return WidthOf(pieces, style);
+            var pieces = _funds.Pieces(text);
+            if (pieces != null) return _funds.WidthOf(pieces, style);
             _scratch.text = text;
             return style.CalcSize(_scratch).x;
         }
@@ -865,7 +871,7 @@ namespace Skywatch.Observatory.Window
             {
                 var width = WidthFor(_upgradeButton.text, _skin.Skin.button) + 12f;
                 var button = new Rect(textRight - width, y, width, ButtonHeight);
-                if (DrawButton(button, _upgradeButton, _upgradeReason == null ? _skin.Skin.button : _skin.Disabled) &&
+                if (_funds.DrawButton(button, _upgradeButton, _upgradeReason == null ? _skin.Skin.button : _skin.Disabled) &&
                     _upgradeReason == null)
                 {
                     LevelUpgrade.Request();

@@ -320,7 +320,7 @@ namespace Skywatch.Observatory.Window
         private void DrawRegionButton(float x, float y)
         {
             var button = new Rect(x, y, RegionButtonWidth(), ButtonHeight);
-            if (DrawButton(button, _bodyRegionContent, _bodyRegionAllowed ? _skin.Skin.button : _skin.Disabled) &&
+            if (_funds.DrawButton(button, _bodyRegionContent, _bodyRegionAllowed ? _skin.Skin.button : _skin.Disabled) &&
                 _bodyRegionAllowed)
                 SurveyBodyRegion();
         }
@@ -452,7 +452,7 @@ namespace Skywatch.Observatory.Window
             if (_actionLabel != null)
             {
                 var button = new Rect(0f, y, WidthFor(_actionContent.text, _skin.Skin.button) + 12f, ButtonHeight);
-                if (DrawButton(button, _actionContent, GUI.skin.button) && ActivityController.Instance != null)
+                if (_funds.DrawButton(button, _actionContent, GUI.skin.button) && ActivityController.Instance != null)
                 {
                     ActivityController.Instance.StartOnBody(_detailBody, _action);
                     _nextPanel = 0f;

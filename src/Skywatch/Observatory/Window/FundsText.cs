@@ -8,12 +8,12 @@ namespace Skywatch.Observatory.Window
     /// <summary>
     /// The funds glyph inside the window's own text. A text that holds <see cref="ObservatoryText.FundsMark"/> is drawn in
     /// three pieces (the text before, the glyph, the text after) by <see cref="DrawText"/>, <see cref="DrawButton"/> and
-    /// the tooltip, and measured by <see cref="WidthFor"/>; every other text goes through the plain calls. A text holds the
+    /// the tooltip, and measured by <see cref="WidthOf"/>; every other text goes through the plain calls. A text holds the
     /// mark at most once. The glyph is the font's own "V" with the bars of an "F" added to its right arm (VF, for funds), the
     /// bars as thick as the font's strokes and in the text's colour, so it reads as a character of the text. The pieces of a text are cached, so
     /// drawing allocates nothing once a text has been seen.
     /// </summary>
-    internal sealed partial class ObservatoryWindow
+    internal sealed class FundsText
     {
         /// <summary>The thickness of the F's bars over the font size (a regular weight's stem).</summary>
         private const float BarThicknessScale = 0.08f;
@@ -36,7 +36,7 @@ namespace Skywatch.Observatory.Window
         private readonly Dictionary<string, string[]> _pieces = new Dictionary<string, string[]>();
         private readonly Dictionary<GUIStyle, GUIStyle> _bare = new Dictionary<GUIStyle, GUIStyle>();
         private readonly GUIContent _blank = new GUIContent("");
-        private string[] _tooltipPieces;
+        private readonly GUIContent _scratch = new GUIContent();
 
 #if DEBUG
         /// <summary>How many glyphs the window has drawn (for the automated tests).</summary>
@@ -44,7 +44,7 @@ namespace Skywatch.Observatory.Window
 #endif
 
         /// <summary>The text before and after the mark, or null when the text holds none.</summary>
-        private string[] Pieces(string text)
+        internal string[] Pieces(string text)
         {
             if (string.IsNullOrEmpty(text)) return null;
             var at = text.IndexOf(ObservatoryText.FundsMark, StringComparison.Ordinal);
@@ -147,14 +147,14 @@ namespace Skywatch.Observatory.Window
         }
 
         /// <summary>The width of a text with the glyph, padding included, as <c>CalcSize</c> reports a plain text's.</summary>
-        private float WidthOf(string[] pieces, GUIStyle style)
+        internal float WidthOf(string[] pieces, GUIStyle style)
         {
             var bare = Bare(style);
             return PieceWidth(pieces[0], bare) + GlyphSlot(bare) + PieceWidth(pieces[1], bare) + style.padding.horizontal;
         }
 
         /// <summary>One line of text that may hold the funds glyph, in the rectangle and alignment of the style.</summary>
-        private void DrawText(Rect rect, string text, GUIStyle style)
+        internal void DrawText(Rect rect, string text, GUIStyle style)
         {
             var pieces = Pieces(text);
             if (pieces == null)
@@ -166,7 +166,7 @@ namespace Skywatch.Observatory.Window
         }
 
         /// <summary>A button whose text may hold the funds glyph; the tooltip of the content still works.</summary>
-        private bool DrawButton(Rect rect, GUIContent content, GUIStyle style)
+        internal bool DrawButton(Rect rect, GUIContent content, GUIStyle style)
         {
             var pieces = Pieces(content.text);
             if (pieces == null) return GUI.Button(rect, content, style);
@@ -176,7 +176,7 @@ namespace Skywatch.Observatory.Window
             return clicked;
         }
 
-        private void DrawPieces(Rect rect, string[] pieces, GUIStyle style)
+        internal void DrawPieces(Rect rect, string[] pieces, GUIStyle style)
         {
             if (Event.current.type != EventType.Repaint) return;
             var bare = Bare(style);

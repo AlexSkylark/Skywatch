@@ -820,8 +820,8 @@ namespace Skywatch.Observatory.Window
             {
                 _tooltip.text = GUI.tooltip;
                 // A tooltip with the funds icon is one line when it fits; longer, it shows the mark in its place.
-                var pieces = Pieces(_tooltip.text);
-                var iconWidth = pieces != null ? WidthOf(pieces, style) + 1f : 0f;
+                var pieces = _funds.Pieces(_tooltip.text);
+                var iconWidth = pieces != null ? _funds.WidthOf(pieces, style) + 1f : 0f;
                 _tooltipPieces = pieces != null && iconWidth <= TooltipWidth ? pieces : null;
                 var width = _tooltipPieces != null ? iconWidth : Mathf.Min(TooltipWidth, style.CalcSize(_tooltip).x + 1f);
                 _tooltipSize = new Vector2(width, style.CalcHeight(_tooltip, width));
@@ -837,7 +837,7 @@ namespace Skywatch.Observatory.Window
                 return;
             }
             GUI.Label(rect, GUIContent.none, style);
-            DrawPieces(rect, _tooltipPieces, style);
+            _funds.DrawPieces(rect, _tooltipPieces, style);
         }
     }
 }
