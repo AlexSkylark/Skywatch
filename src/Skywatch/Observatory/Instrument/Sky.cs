@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Observation;
-using Skywatch.Core.Activities;
 using Skywatch.Core.Survey;
 using Skywatch.Config;
 

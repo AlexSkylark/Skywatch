@@ -1,7 +1,6 @@
 #if DEBUG
 using Skywatch.Core.Diagnostics;
 using Skywatch.Dev.SelfTests;
-using Skywatch.Observatory.Activities;
 
 namespace Skywatch.Compatibility.Mods.Bureaucracy
 {

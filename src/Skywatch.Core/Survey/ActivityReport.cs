@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Skywatch.Core.Activities;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Sectors;
-using Skywatch.Core.Data;
 
 namespace Skywatch.Core.Survey
 {

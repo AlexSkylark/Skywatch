@@ -7,7 +7,6 @@ using Skywatch.Archive;
 using Skywatch.Core.Catalog;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Discovery;
-using UnityEngine;
 using Skywatch.PerSave;
 
 namespace Skywatch.Dev.SelfTests

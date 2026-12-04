@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Skywatch.Core.Settings;
 using UnityEngine;
 
 namespace Skywatch.Building

@@ -5,7 +5,6 @@ using Skywatch.Core.Activities;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Filtering;
 using Skywatch.Core.Observation;
-using Skywatch.Core.Options;
 using Skywatch.Core.Sectors;
 using Skywatch.Core.Survey;
 using Skywatch.Visibility;
