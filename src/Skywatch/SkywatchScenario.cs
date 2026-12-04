@@ -6,7 +6,10 @@ using Skywatch.Core.Survey;
 using Skywatch.PerSave;
 using Skywatch.Visibility;
 using UnityEngine;
-using Observatory_ = Skywatch.Observatory;
+using Skywatch.Config;
+using Skywatch.Observatory.Activities;
+using Skywatch.Observatory.Instrument;
+using Skywatch.Observatory.Window;
 
 namespace Skywatch
 {
@@ -45,8 +48,8 @@ namespace Skywatch
 
         private VisibilityController _visibility;
         private ContractFiltering.ContractFilterController _contracts;
-        private Observatory_.ObservatoryWindow _observatory;
-        private Observatory_.ActivityController _activities;
+        private ObservatoryWindow _observatory;
+        private ActivityController _activities;
         private OptionsController _options;
 #if DEBUG
         private Dev.SelfTests.SelfTestRunner _selfTests;
@@ -66,8 +69,8 @@ namespace Skywatch
             Instance = this;
             // Added here (not as KSPAddons) so their Start() is guaranteed to run after OnLoad.
             _visibility = gameObject.AddComponent<VisibilityController>();
-            _observatory = gameObject.AddComponent<Observatory_.ObservatoryWindow>();
-            _activities = gameObject.AddComponent<Observatory_.ActivityController>();
+            _observatory = gameObject.AddComponent<ObservatoryWindow>();
+            _activities = gameObject.AddComponent<ActivityController>();
             _options = gameObject.AddComponent<OptionsController>();
             // Before the contract system loads, one frame after the scenarios, to hear its loaded event.
             _contracts = gameObject.AddComponent<ContractFiltering.ContractFilterController>();
@@ -110,9 +113,9 @@ namespace Skywatch
                 var bodyNames = new List<string>();
                 foreach (var descriptor in descriptors) bodyNames.Add(descriptor.Name);
                 Observatory = ObservatoryState.Load(
-                    Observatory_.DataNodeConverter.Read(node.GetNode(ObservatoryState.NodeName)), NewSeed(),
-                    new[] { Observatory_.KscObservatory.Id }, observatoryWarnings, bodyNames,
-                    Observatory_.SettingsLoader.Current.LevelCount);
+                    DataNodeConverter.Read(node.GetNode(ObservatoryState.NodeName)), NewSeed(),
+                    new[] { KscObservatory.Id }, observatoryWarnings, bodyNames,
+                    SettingsLoader.Current.LevelCount);
                 foreach (var warning in observatoryWarnings)
                     Log.Warn("Save data: " + warning);
                 Log.Debug($"Observatory: level {Observatory.Level}, {Observatory.Activities.Count} activities, " +
@@ -148,7 +151,7 @@ namespace Skywatch
                 var bodiesNode = node.AddNode(BodiesNodeName);
                 foreach (var entry in Ledger.Export())
                     bodiesNode.AddValue(entry.Key, entry.Value);
-                Observatory_.DataNodeConverter.WriteInto(node.AddNode(ObservatoryState.NodeName), Observatory.Export());
+                DataNodeConverter.WriteInto(node.AddNode(ObservatoryState.NodeName), Observatory.Export());
             }
             catch (Exception e)
             {

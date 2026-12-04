@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
+using Skywatch.Observatory.Text;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Window
 {
     /// <summary>
     /// Debug builds only: records every text that does not fit on one line where it is drawn (wrapped or clipped), so

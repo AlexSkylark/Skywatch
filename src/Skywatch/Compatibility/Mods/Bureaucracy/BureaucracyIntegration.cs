@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Skywatch.Observatory;
+using Skywatch.Observatory.Activities;
 
 namespace Skywatch.Compatibility.Mods.Bureaucracy
 {

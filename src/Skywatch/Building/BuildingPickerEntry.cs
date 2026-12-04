@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using KSP.UI;
 using KSP.UI.Screens.SpaceCenter;
-using Skywatch.Observatory;
 using UnityEngine;
 
 namespace Skywatch.Building

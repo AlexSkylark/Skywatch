@@ -1,6 +1,6 @@
 #if DEBUG
 using Skywatch.Core.Diagnostics;
-using Skywatch.Observatory;
+using Skywatch.Config;
 
 namespace Skywatch.Dev.SelfTests
 {

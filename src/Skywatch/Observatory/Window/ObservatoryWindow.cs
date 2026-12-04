@@ -6,8 +6,12 @@ using Skywatch.Core.Discovery;
 using Skywatch.Core.Levels;
 using UnityEngine;
 using Skywatch.PerSave;
+using Skywatch.Config;
+using Skywatch.Observatory.Activities;
+using Skywatch.Observatory.Instrument;
+using Skywatch.Observatory.Text;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Window
 {
     /// <summary>
     /// The Observatory window (docs/specs/v0.01-observatory-ui.md): header, sky band, catalog beside the selected body's details, and the

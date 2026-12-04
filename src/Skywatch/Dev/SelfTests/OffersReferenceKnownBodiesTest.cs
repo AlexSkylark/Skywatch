@@ -4,7 +4,6 @@ using Contracts;
 using Skywatch.ContractFiltering;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Filtering;
-using Skywatch.Observatory;
 using Skywatch.PerSave;
 
 namespace Skywatch.Dev.SelfTests

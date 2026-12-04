@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Survey;
-using Skywatch.Observatory;
+using Skywatch.Observatory.Text;
 
 namespace Skywatch.Dev.SelfTests
 {

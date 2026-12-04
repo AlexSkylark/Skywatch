@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Skywatch.Observatory.Text;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Window
 {
     /// <summary>
     /// The funds glyph inside the window's own text. A text that holds <see cref="ObservatoryText.FundsMark"/> is drawn in

@@ -2,8 +2,9 @@ using System;
 using Skywatch.Core.Options;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
+using Skywatch.Observatory.Text;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Activities
 {
     /// <summary>
     /// A body's observing campaign: one stock science subject holding all its discovery science (survey, observation and

@@ -1,8 +1,9 @@
 using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
+using Skywatch.Config;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Instrument
 {
     /// <summary>
     /// The KSC Observatory as an instrument: always operational, observes from the home world's centre, capability

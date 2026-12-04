@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Skywatch.Core.Compatibility;
-using Skywatch.Observatory;
+using Skywatch.Observatory.Text;
 using UnityEngine;
 
 namespace Skywatch

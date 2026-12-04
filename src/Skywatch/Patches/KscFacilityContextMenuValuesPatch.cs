@@ -4,7 +4,9 @@ using KSP.Localization;
 using KSP.UI.Screens;
 using Skywatch.Building;
 using Skywatch.Core.Levels;
-using Skywatch.Observatory;
+using Skywatch.Config;
+using Skywatch.Observatory.Activities;
+using Skywatch.Observatory.Text;
 using TMPro;
 using UnityEngine.UI;
 

@@ -1,6 +1,6 @@
 using Skywatch.Core.Levels;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Activities
 {
     /// <summary>
     /// A construction budget that pays for the Observatory's levels over time, instead of Skywatch charging at once.

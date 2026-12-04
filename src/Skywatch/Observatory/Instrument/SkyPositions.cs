@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Skywatch.Core.Sectors;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Instrument
 {
     /// <summary>
     /// The positions of every body at one time, in the frame Core's sky sectors use. The game's world axes turn with

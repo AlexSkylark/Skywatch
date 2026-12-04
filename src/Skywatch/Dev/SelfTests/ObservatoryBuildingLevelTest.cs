@@ -2,7 +2,7 @@
 using Skywatch.Building;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Levels;
-using Skywatch.Observatory;
+using Skywatch.Config;
 using Skywatch.PerSave;
 
 namespace Skywatch.Dev.SelfTests

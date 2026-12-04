@@ -1,7 +1,7 @@
 #if DEBUG
 using KSP.UI.Screens;
 using Skywatch.Core.Diagnostics;
-using Skywatch.Observatory;
+using Skywatch.Observatory.Window;
 using UnityEngine;
 
 namespace Skywatch.Dev.SelfTests

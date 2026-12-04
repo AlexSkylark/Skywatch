@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Skywatch.Core.Observation;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Instrument
 {
     /// <summary>
     /// Observation profiles of bodies: reads the game's data for Core. The biome map is sampled once per body per

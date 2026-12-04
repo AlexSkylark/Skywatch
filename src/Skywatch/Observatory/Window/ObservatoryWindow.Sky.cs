@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using Skywatch.Core.Sectors;
 using Skywatch.Core.Survey;
 using UnityEngine;
+using Skywatch.Config;
+using Skywatch.Observatory.Activities;
+using Skywatch.Observatory.Instrument;
+using Skywatch.Observatory.Text;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Window
 {
     /// <summary>
     /// The sky (docs/specs/v0.1-sky-sectors.md): the band of 8 sectors, the summary line of

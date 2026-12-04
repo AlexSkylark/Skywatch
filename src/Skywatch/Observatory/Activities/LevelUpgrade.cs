@@ -3,8 +3,11 @@ using Skywatch.Core.Levels;
 using Skywatch.Core.Survey;
 using UnityEngine;
 using Skywatch.PerSave;
+using Skywatch.Config;
+using Skywatch.Observatory.Text;
+using Skywatch.Observatory.Window;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Activities
 {
     /// <summary>
     /// Buying an Observatory level in the running game. The decision is Core's; this applies the game's price

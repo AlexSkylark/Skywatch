@@ -11,8 +11,12 @@ using Skywatch.Core.Survey;
 using Skywatch.Visibility;
 using UnityEngine;
 using Skywatch.PerSave;
+using Skywatch.Config;
+using Skywatch.Observatory.Instrument;
+using Skywatch.Observatory.Text;
+using Skywatch.Observatory.Window;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Activities
 {
     /// <summary>
     /// Runs Observatory activities: surveys of the surroundings and of sky sectors, observations and studies. Added by

@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Survey;
+using Skywatch.Config;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Instrument
 {
     /// <summary>
     /// The sky as the KSC Observatory (the home world, from its centre) sees it: magnitudes, orbital periods and the

@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using UnityEngine;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Window
 {
     /// <summary>
     /// The window's fonts, from the mod's AssetBundle (built by tools/build-fonts.sh; licences beside it). Loaded once

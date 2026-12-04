@@ -4,7 +4,7 @@ using Skywatch.Core.Presentation;
 using Skywatch.Core.Sectors;
 using Skywatch.Core.Survey;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Text
 {
     /// <summary>
     /// Turns Core's structured reports into text. A report never says more than the stage it reached reveals: surveys

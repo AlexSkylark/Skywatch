@@ -1,6 +1,6 @@
 using Skywatch.Core.Survey;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Config
 {
     /// <summary>Copies Core's save tree (DataNode) to and from KSP's ConfigNode. Translation only.</summary>
     internal static class DataNodeConverter

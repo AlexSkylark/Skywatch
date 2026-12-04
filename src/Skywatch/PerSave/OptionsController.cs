@@ -1,6 +1,8 @@
 using System;
 using Skywatch.ContractFiltering;
-using Skywatch.Observatory;
+using Skywatch.Config;
+using Skywatch.Observatory.Activities;
+using Skywatch.Observatory.Window;
 using UnityEngine;
 
 namespace Skywatch.PerSave

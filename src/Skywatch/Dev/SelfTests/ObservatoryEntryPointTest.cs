@@ -1,7 +1,7 @@
 #if DEBUG
 using Skywatch.Building;
 using Skywatch.Core.Diagnostics;
-using Skywatch.Observatory;
+using Skywatch.Observatory.Window;
 
 namespace Skywatch.Dev.SelfTests
 {

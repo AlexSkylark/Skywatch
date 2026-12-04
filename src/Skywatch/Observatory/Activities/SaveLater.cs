@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Activities
 {
     /// <summary>Saves the game one frame later, as stock does after a facility upgrade.</summary>
     internal sealed class SaveLater : MonoBehaviour

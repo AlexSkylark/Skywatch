@@ -1,6 +1,10 @@
 #if DEBUG
 using Skywatch.Core.Discovery;
 using UnityEngine;
+using Skywatch.Config;
+using Skywatch.Observatory.Activities;
+using Skywatch.Observatory.Instrument;
+using Skywatch.Observatory.Window;
 
 namespace Skywatch.Dev
 {
@@ -143,7 +147,7 @@ namespace Skywatch.Dev
             if (GUILayout.Button("Clear history"))
             {
                 scenario.Observatory.History.Clear();
-                if (Observatory.ObservatoryWindow.Instance != null) Observatory.ObservatoryWindow.Instance.MarkDirty();
+                if (Observatory.Window.ObservatoryWindow.Instance != null) Observatory.Window.ObservatoryWindow.Instance.MarkDirty();
                 Log.Info("[DEV] Region history cleared.");
             }
             if (GUILayout.Button("Log catalog"))
@@ -154,7 +158,7 @@ namespace Skywatch.Dev
 
             GUILayout.BeginHorizontal();
             GUILayout.Label($"Observatory level {scenario.Observatory.Level}:", GUILayout.Width(140));
-            for (var level = 1; level <= Observatory.SettingsLoader.Current.LevelCount; level++)
+            for (var level = 1; level <= Config.SettingsLoader.Current.LevelCount; level++)
             {
                 if (GUILayout.Button(level.ToString(), GUILayout.Width(30)))
                 {
@@ -169,10 +173,10 @@ namespace Skywatch.Dev
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Finish activity now"))
             {
-                if (Observatory.ActivityController.Instance == null) Log.Warn("[DEV] No survey controller in this scene.");
+                if (Observatory.Activities.ActivityController.Instance == null) Log.Warn("[DEV] No survey controller in this scene.");
                 else
                 {
-                    Observatory.ActivityController.Instance.FinishNow();
+                    Observatory.Activities.ActivityController.Instance.FinishNow();
                     Log.Info($"[DEV] {scenario.Observatory.Activities.Count} activities set to finish now.");
                 }
             }
@@ -248,10 +252,10 @@ namespace Skywatch.Dev
         {
             try
             {
-                var instrument = Observatory.KscObservatory.Current().AsInstrument();
-                var region = Observatory.ActivityController.HomePlanet(scenario);
-                var settings = Observatory.SettingsLoader.Current;
-                var targets = Observatory.ActivityController.BuildTargets(scenario, region, new[] { instrument },
+                var instrument = Observatory.Instrument.KscObservatory.Current().AsInstrument();
+                var region = Observatory.Activities.ActivityController.HomePlanet(scenario);
+                var settings = Config.SettingsLoader.Current;
+                var targets = Observatory.Activities.ActivityController.BuildTargets(scenario, region, new[] { instrument },
                     Planetarium.GetUniversalTime(), out _);
                 var count = 0;
                 foreach (var target in targets)
@@ -287,16 +291,16 @@ namespace Skywatch.Dev
         {
             try
             {
-                var sky = new Observatory.Sky(scenario);
+                var sky = new Observatory.Instrument.Sky(scenario);
                 var now = Planetarium.GetUniversalTime();
-                var map = Observatory.SkyPositions.At(sky, scenario, now).Map;
+                var map = Observatory.Instrument.SkyPositions.At(sky, scenario, now).Map;
                 if (map == null)
                 {
                     Log.Warn("[DEV] Sky: no usable ecliptic.");
                     return;
                 }
-                var reach = Observatory.KscObservatory.Current().Capability.Reach;
-                var request = Observatory.SkyCompanions.Request(sky, scenario, now, reach);
+                var reach = Observatory.Instrument.KscObservatory.Current().Capability.Reach;
+                var request = Observatory.Instrument.SkyCompanions.Request(sky, scenario, now, reach);
                 var count = 0;
                 foreach (var descriptor in sky.System.Bodies)
                 {
@@ -310,7 +314,7 @@ namespace Skywatch.Dev
                              $"sector={map.SectorOf(name)} mag={(magnitude.HasValue ? magnitude.Value.ToString("0.00") : "-")} " +
                              $"companions={sign == Core.Sectors.CompanionSign.Companions} " +
                              $"traces={sign == Core.Sectors.CompanionSign.Traces} " +
-                             $"color={ColorUtility.ToHtmlStringRGB(sky.IsStar(name) ? Observatory.SkyColors.Star(body) : Observatory.SkyColors.Body(body))}");
+                             $"color={ColorUtility.ToHtmlStringRGB(sky.IsStar(name) ? Observatory.Window.SkyColors.Star(body) : Observatory.Window.SkyColors.Body(body))}");
                     count++;
                 }
                 Log.Info($"[DEV] Sky: {count} bodies, home planet {map.HomePlanet}, reach {reach}, " +
@@ -327,10 +331,10 @@ namespace Skywatch.Dev
         {
             try
             {
-                var sky = new Observatory.Sky(scenario);
+                var sky = new Observatory.Instrument.Sky(scenario);
                 var now = Planetarium.GetUniversalTime();
                 var day = KSPUtil.dateTimeFormatter.Day;
-                var reach = Observatory.KscObservatory.Current().Capability.Reach;
+                var reach = Observatory.Instrument.KscObservatory.Current().Capability.Reach;
                 var count = 0;
                 foreach (var entry in Core.Catalog.ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy,
                              scenario.Seen.Seen))
@@ -339,9 +343,9 @@ namespace Skywatch.Dev
                         continue;
                     var magnitude = sky.Magnitude(entry.BodyName, now);
                     var margin = magnitude.HasValue ? reach - magnitude.Value : (double?)null;
-                    var observe = Observatory.ActivityController.DurationSeconds(sky, entry.BodyName,
+                    var observe = Observatory.Activities.ActivityController.DurationSeconds(sky, entry.BodyName,
                         Core.Activities.BodyAction.Observe, margin) / day;
-                    var study = Observatory.ActivityController.DurationSeconds(sky, entry.BodyName,
+                    var study = Observatory.Activities.ActivityController.DurationSeconds(sky, entry.BodyName,
                         Core.Activities.BodyAction.Study, margin) / day;
                     var outlook = sky.Outlook(entry.BodyName, now);
                     Log.Info($"[DEV] Plan: {entry.BodyName} state={entry.VisibleState} mag={magnitude:0.00} " +

@@ -4,7 +4,6 @@ using Contracts;
 using KSP.UI.Screens;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Filtering;
-using Skywatch.Observatory;
 using UnityEngine;
 using Skywatch.PerSave;
 

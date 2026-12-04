@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Sectors;
 using Skywatch.Visibility;
+using Skywatch.Config;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Instrument
 {
     /// <summary>Hands Core's faint-companions rule the magnitudes it asks for, now and at the parent's next best.</summary>
     internal static class SkyCompanions

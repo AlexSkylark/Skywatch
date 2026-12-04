@@ -3,7 +3,7 @@ using Skywatch.Core.Discovery;
 using Skywatch.Core.Sectors;
 using UnityEngine;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Window
 {
     /// <summary>
     /// The Observatory window's own dark blue-green skin, built in code from a copy of the game's skin (which keeps its font):

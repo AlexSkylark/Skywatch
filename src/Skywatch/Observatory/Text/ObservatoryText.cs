@@ -6,7 +6,7 @@ using Skywatch.Core.Observation;
 using Skywatch.Core.Presentation;
 using Skywatch.Core.Survey;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Text
 {
     /// <summary>
     /// Every player-facing text of the Observatory window, the building and the upgrade. Each text is a localization key

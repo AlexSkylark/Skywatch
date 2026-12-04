@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using KSP.UI.TooltipTypes;
 using Skywatch.Core.Levels;
-using Skywatch.Observatory;
+using Skywatch.Config;
 using UnityEngine;
 using Skywatch.PerSave;
 

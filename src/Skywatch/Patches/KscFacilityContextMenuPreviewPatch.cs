@@ -2,7 +2,8 @@ using System;
 using HarmonyLib;
 using KSP.UI.Screens;
 using Skywatch.Building;
-using Skywatch.Observatory;
+using Skywatch.Observatory.Activities;
+using Skywatch.Observatory.Text;
 
 namespace Skywatch.Patches
 {

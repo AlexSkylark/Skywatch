@@ -1,6 +1,7 @@
 #if DEBUG
 using Skywatch.Core.Diagnostics;
 using Skywatch.Dev.SelfTests;
+using Skywatch.Observatory.Activities;
 
 namespace Skywatch.Compatibility.Mods.Bureaucracy
 {
@@ -17,7 +18,7 @@ namespace Skywatch.Compatibility.Mods.Bureaucracy
         public SelfTestResult Run()
         {
             var integration = CompatRegistry.Find("Bureaucracy");
-            var construction = Observatory.LevelUpgrade.Construction;
+            var construction = Observatory.Activities.LevelUpgrade.Construction;
             var scenario = SkywatchScenario.Instance;
             if (integration == null || !integration.IsApplied || construction == null || scenario == null ||
                 scenario.Observatory == null || !construction.Handles)

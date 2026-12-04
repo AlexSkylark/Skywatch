@@ -2,7 +2,9 @@ using System;
 using KSP.UI;
 using KSP.UI.Screens;
 using KSP.UI.TooltipTypes;
-using Skywatch.Observatory;
+using Skywatch.Observatory.Activities;
+using Skywatch.Observatory.Text;
+using Skywatch.Observatory.Window;
 using UnityEngine;
 
 namespace Skywatch.Building

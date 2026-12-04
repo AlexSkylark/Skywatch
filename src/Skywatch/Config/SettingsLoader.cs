@@ -5,7 +5,7 @@ using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
 using Skywatch.Core.Survey;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Config
 {
     /// <summary>
     /// Reads the SKYWATCH_SETTINGS node (GameData/Skywatch/Settings.cfg) through GameDatabase, so ModuleManager

@@ -6,8 +6,11 @@ using Skywatch.Core.Observation;
 using Skywatch.Core.Sectors;
 using Skywatch.Core.Survey;
 using UnityEngine;
+using Skywatch.Observatory.Activities;
+using Skywatch.Observatory.Instrument;
+using Skywatch.Observatory.Text;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Window
 {
     /// <summary>
     /// The details of the selected body, top to bottom: name and state; type, parent and sector; magnitude, next closest

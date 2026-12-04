@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Discovery;
-using Skywatch.Observatory;
+using Skywatch.Observatory.Window;
 
 namespace Skywatch.Dev.SelfTests
 {

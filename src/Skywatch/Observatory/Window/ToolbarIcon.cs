@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Skywatch.Observatory
+namespace Skywatch.Observatory.Window
 {
     /// <summary>
     /// The Observatory toolbar icon. Uses GameData/Skywatch/Icons/observatory.(png|dds...) if present; otherwise a

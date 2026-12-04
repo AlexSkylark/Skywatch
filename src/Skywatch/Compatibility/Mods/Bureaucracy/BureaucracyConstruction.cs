@@ -5,7 +5,7 @@ using System.Reflection;
 using KSP.UI.Screens;
 using Skywatch.Building;
 using Skywatch.Core.Levels;
-using Skywatch.Observatory;
+using Skywatch.Observatory.Activities;
 using Upgradeables;
 
 namespace Skywatch.Compatibility.Mods.Bureaucracy
