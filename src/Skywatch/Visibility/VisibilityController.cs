@@ -201,47 +201,57 @@ namespace Skywatch.Visibility
             var hidden = 0;
             foreach (var body in bodies)
             {
-                if (body == null) continue;
-                try
-                {
-                    // A point shows its derived state (from what orbits it) and its mesh is never touched: there is
-                    // nothing to draw, and restoring only what Skywatch disabled keeps what the pack hid.
-                    var state = PointRules.StateOf(scenario.Ledger, scenario.Seen, body.bodyName);
-                    var presentation = BodyPresentation.For(state);
-                    PresentationCache.Set(body, presentation);
-                    if (!scenario.Seen.IsPoint(body.bodyName))
-                    {
-                        if (presentation.ShowBody) ScaledMeshHider.Restore(body);
-                        else ScaledMeshHider.Hide(body);
-                    }
-                    if (!presentation.IsFull) hidden++;
-                }
-                catch (Exception e)
-                {
-                    // Leave this body as the game had it (visible): showing too much is the safer failure.
-                    Log.Exception(e, $"ApplyVisibility ({body.bodyName})");
-                }
+                if (body != null && !ApplyTo(scenario, body)) hidden++;
             }
 
             Compatibility.UnknownBodies.Publish();
-
-            if (HighLogic.LoadedScene == GameScenes.TRACKSTATION || HighLogic.LoadedSceneIsFlight)
-            {
-                try
-                {
-                    // First: removing the focused body from the targets would let the game refocus on the nearest one.
-                    FixCameraFocus();
-                    FocusTargets.Apply(bodies);
-                    TargetGuard.ClearIfBlocked("visibility applied");
-                }
-                catch (Exception e)
-                {
-                    Log.Exception(e, "ApplyVisibility (focus/target)");
-                }
-            }
+            if (HighLogic.LoadedScene == GameScenes.TRACKSTATION || HighLogic.LoadedSceneIsFlight) ApplyFocus(bodies);
 
             ApplyCount++;
             Log.Debug($"Visibility applied ({trigger}) in {HighLogic.LoadedScene}: {bodies.Count} bodies, {hidden} not fully visible.");
+        }
+
+        /// <summary>
+        /// One body's presentation and mesh; returns whether it is fully visible. A failure leaves the body as the game had
+        /// it (visible): showing too much is the safer failure.
+        /// </summary>
+        private static bool ApplyTo(SkywatchScenario scenario, CelestialBody body)
+        {
+            try
+            {
+                // A point shows its derived state (from what orbits it) and its mesh is never touched: there is
+                // nothing to draw, and restoring only what Skywatch disabled keeps what the pack hid.
+                var state = PointRules.StateOf(scenario.Ledger, scenario.Seen, body.bodyName);
+                var presentation = BodyPresentation.For(state);
+                PresentationCache.Set(body, presentation);
+                if (!scenario.Seen.IsPoint(body.bodyName))
+                {
+                    if (presentation.ShowBody) ScaledMeshHider.Restore(body);
+                    else ScaledMeshHider.Hide(body);
+                }
+                return presentation.IsFull;
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, $"ApplyVisibility ({body.bodyName})");
+                return true;
+            }
+        }
+
+        /// <summary>Map focus and targets, in the Tracking Station and in flight.</summary>
+        private static void ApplyFocus(List<CelestialBody> bodies)
+        {
+            try
+            {
+                // First: removing the focused body from the targets would let the game refocus on the nearest one.
+                FixCameraFocus();
+                FocusTargets.Apply(bodies);
+                TargetGuard.ClearIfBlocked("visibility applied");
+            }
+            catch (Exception e)
+            {
+                Log.Exception(e, "ApplyVisibility (focus/target)");
+            }
         }
 
         /// <summary>If the map camera sits on a body that may no longer be focused, move it to a visible target.</summary>
