@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Skywatch.Core.Survey;
+using Skywatch.Core.Data;
 
 namespace Skywatch.Core.Settings
 {

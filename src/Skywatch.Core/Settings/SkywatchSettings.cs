@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Skywatch.Core.Levels;
-using Skywatch.Core.Survey;
+using Skywatch.Core.Data;
 
 namespace Skywatch.Core.Settings
 {

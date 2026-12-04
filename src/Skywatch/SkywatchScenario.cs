@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Options;
+using Skywatch.Core.Data;
 using Skywatch.Core.Survey;
 using Skywatch.PerSave;
 using Skywatch.Visibility;

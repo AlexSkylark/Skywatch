@@ -4,6 +4,7 @@ using Skywatch.Core.Discovery;
 using Skywatch.Core.Levels;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Presentation;
+using Skywatch.Core.Activities;
 using Skywatch.Core.Survey;
 
 namespace Skywatch.Observatory.Text

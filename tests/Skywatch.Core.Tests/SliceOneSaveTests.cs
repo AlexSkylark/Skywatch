@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Skywatch.Core.Data;
 using Skywatch.Core.Survey;
 using Xunit;
 

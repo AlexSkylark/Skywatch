@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Skywatch.Core.Survey
+namespace Skywatch.Core.Data
 {
     /// <summary>
     /// FNV-1a 64-bit over UTF-8 bytes: the same value on .NET Framework (KSP's Mono), modern .NET and every run.

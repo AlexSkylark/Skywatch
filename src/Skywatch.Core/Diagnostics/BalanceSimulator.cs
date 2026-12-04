@@ -5,6 +5,7 @@ using Skywatch.Core.Discovery;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Sectors;
 using Skywatch.Core.Settings;
+using Skywatch.Core.Data;
 using Skywatch.Core.Survey;
 
 namespace Skywatch.Core.Diagnostics

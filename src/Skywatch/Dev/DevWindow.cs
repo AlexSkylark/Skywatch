@@ -5,6 +5,7 @@ using Skywatch.Config;
 using Skywatch.Observatory.Activities;
 using Skywatch.Observatory.Instrument;
 using Skywatch.Observatory.Window;
+using Skywatch.Core.Activities;
 
 namespace Skywatch.Dev
 {

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
-using Skywatch.Core.Survey;
+using Skywatch.Core.Data;
 using Xunit;
 
 namespace Skywatch.Core.Tests

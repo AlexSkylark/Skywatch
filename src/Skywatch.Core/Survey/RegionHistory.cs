@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Sectors;
+using Skywatch.Core.Data;
 
 namespace Skywatch.Core.Survey
 {

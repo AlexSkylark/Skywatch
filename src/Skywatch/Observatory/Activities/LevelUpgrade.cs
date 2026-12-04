@@ -1,6 +1,5 @@
 using System;
 using Skywatch.Core.Levels;
-using Skywatch.Core.Survey;
 using UnityEngine;
 using Skywatch.PerSave;
 using Skywatch.Config;

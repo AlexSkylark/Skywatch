@@ -1,4 +1,4 @@
-using Skywatch.Core.Survey;
+using Skywatch.Core.Data;
 
 namespace Skywatch.Config
 {

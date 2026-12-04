@@ -4,6 +4,7 @@ using Skywatch.Core.Discovery;
 using Skywatch.Core.Options;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
+using Skywatch.Core.Data;
 using Skywatch.Core.Survey;
 using Xunit;
 

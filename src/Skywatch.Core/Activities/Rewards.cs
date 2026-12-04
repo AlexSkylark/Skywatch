@@ -3,7 +3,7 @@ using Skywatch.Core.Discovery;
 using Skywatch.Core.Options;
 using Skywatch.Core.Settings;
 
-namespace Skywatch.Core.Survey
+namespace Skywatch.Core.Activities
 {
     /// <summary>Science and reputation paid when a body reaches a stage (no funds; docs/roadmap.md).</summary>
     public readonly struct Reward

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Settings;
+using Skywatch.Core.Data;
 
 namespace Skywatch.Core.Survey
 {

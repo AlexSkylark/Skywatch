@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Skywatch.Core.Survey
+namespace Skywatch.Core.Data
 {
     /// <summary>
     /// Engine-agnostic save tree (name, values, child nodes). The KSP layer copies it to and from ConfigNode, so Core

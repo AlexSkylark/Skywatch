@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Skywatch.Core.Observation;
+using Skywatch.Core.Data;
 using Skywatch.Core.Survey;
 using Xunit;
 

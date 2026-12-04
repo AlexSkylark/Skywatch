@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Skywatch.Core.Settings;
-using Skywatch.Core.Survey;
+using Skywatch.Core.Data;
 using Xunit;
 
 namespace Skywatch.Core.Tests

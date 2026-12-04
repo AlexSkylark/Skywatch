@@ -1,7 +1,7 @@
 using System;
 using Skywatch.Core.Options;
 using Skywatch.Core.Settings;
-using Skywatch.Core.Survey;
+using Skywatch.Core.Activities;
 using Skywatch.Observatory.Text;
 
 namespace Skywatch.Observatory.Activities

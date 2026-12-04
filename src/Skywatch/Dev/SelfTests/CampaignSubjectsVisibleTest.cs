@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Skywatch.Core.Diagnostics;
 using Skywatch.Core.Discovery;
 using Skywatch.Core.Options;
-using Skywatch.Core.Survey;
+using Skywatch.Core.Activities;
 using Skywatch.Config;
 using Skywatch.Observatory.Activities;
 using Skywatch.PerSave;
