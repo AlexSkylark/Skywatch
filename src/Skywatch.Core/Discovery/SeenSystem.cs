@@ -177,6 +177,23 @@ namespace Skywatch.Core.Discovery
 
         private void Build()
         {
+            FindPoints();
+            foreach (var point in _points)
+            {
+                _primary[point] = ChoosePrimary(point);
+                _starPoint[point] = HasStar(point);
+            }
+            foreach (var body in _real)
+            {
+                if (_pointSet.Contains(body.Name)) continue;
+                var parentName = SeenParent(body, out var sma);
+                _seen.Add(Copy(body, parentName, sma));
+            }
+        }
+
+        /// <summary>Indexes the children of every body and lists the points, in body order.</summary>
+        private void FindPoints()
+        {
             foreach (var body in _real)
             {
                 var parent = RealHierarchy.GetParent(body.Name);
@@ -196,50 +213,28 @@ namespace Skywatch.Core.Discovery
                     _pointSet.Add(body.Name);
                 }
             }
+        }
 
-            foreach (var point in _points)
+        /// <summary>The parent a body has in the seen system, and the semi-major axis it keeps there.</summary>
+        private string SeenParent(BodyDescriptor body, out double sma)
+        {
+            sma = body.SemiMajorAxis;
+            var parent = RealHierarchy.GetParent(body.Name);
+            if (parent == null || !_pointSet.Contains(parent)) return parent;
+
+            if (body.IsStar)
             {
-                _primary[point] = ChoosePrimary(point);
-                _starPoint[point] = HasStar(point);
+                // A star of a star point stands where the outermost point is, side by side with its partners.
+                var top = Outermost(parent);
+                sma = _byName[top].SemiMajorAxis;
+                return RealHierarchy.GetParent(top);
             }
 
-            foreach (var body in _real)
-            {
-                if (_pointSet.Contains(body.Name)) continue;
-                string parentName;
-                var sma = body.SemiMajorAxis;
-                var parent = RealHierarchy.GetParent(body.Name);
-                if (parent == null)
-                {
-                    parentName = null;
-                }
-                else if (!_pointSet.Contains(parent))
-                {
-                    parentName = parent;
-                }
-                else if (body.IsStar)
-                {
-                    // A star of a star point stands where the outermost point is, side by side with its partners.
-                    var top = Outermost(parent);
-                    parentName = RealHierarchy.GetParent(top);
-                    sma = _byName[top].SemiMajorAxis;
-                }
-                else
-                {
-                    var head = _primary[parent];
-                    if (head != body.Name)
-                    {
-                        parentName = head;
-                    }
-                    else
-                    {
-                        var node = Node(parent);
-                        parentName = node.Key;
-                        sma = node.Value;
-                    }
-                }
-                _seen.Add(Copy(body, parentName, sma));
-            }
+            var head = _primary[parent];
+            if (head != body.Name) return head;
+            var node = Node(parent);
+            sma = node.Value;
+            return node.Key;
         }
 
         /// <summary>
