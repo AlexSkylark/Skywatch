@@ -90,17 +90,7 @@ namespace Skywatch
             }
             try
             {
-                var entries = new List<KeyValuePair<string, string>>();
-                var bodiesNode = node.GetNode(BodiesNodeName);
-                if (bodiesNode != null)
-                {
-                    foreach (ConfigNode.Value value in bodiesNode.values)
-                        entries.Add(new KeyValuePair<string, string>(value.name, value.value));
-                }
-
-                foreach (var warning in Ledger.Load(entries))
-                    Log.Warn("Save data: " + warning);
-
+                LoadLedger(node);
                 var descriptors = BuildHierarchy();
                 // Vessel objects do not exist yet at OnLoad: the save's protovessels are the complete list.
                 var options = OptionsReader.Current();
@@ -110,32 +100,56 @@ namespace Skywatch
                 LedgerReady = true;
                 Log.Debug($"Loaded discovery state for {Ledger.Count} bodies ({Mode}).");
 
-                var observatoryWarnings = new List<string>();
-                var bodyNames = new List<string>();
-                foreach (var descriptor in descriptors) bodyNames.Add(descriptor.Name);
-                Observatory = ObservatoryState.Load(
-                    DataNodeConverter.Read(node.GetNode(ObservatoryState.NodeName)), NewSeed(),
-                    new[] { KscObservatory.Id }, observatoryWarnings, bodyNames,
-                    SettingsLoader.Current.LevelCount);
-                foreach (var warning in observatoryWarnings)
-                    Log.Warn("Save data: " + warning);
-                Log.Debug($"Observatory: level {Observatory.Level}, {Observatory.Activities.Count} activities, " +
-                          $"{Observatory.Log.Count} reports.");
-
-                // A save with discovery off can still hold running activities (edited by hand, or written by a tool).
-                CancelledByOptions = DiscoveryOff.CancelRunning(Observatory, Mode, options);
-                // A point is never a target: an activity on one (a save from before points) is stopped and refunded.
-                var onPoints = PointTargets.CancelRunning(Observatory, Seen, Mode);
-                foreach (var cancelled in onPoints)
-                {
-                    CancelledByOptions.Add(cancelled);
-                    Log.Info($"Activity {cancelled.Activity.Number} on {cancelled.Activity.TargetBody} stopped: a point is never a target.");
-                }
+                LoadObservatory(node, descriptors);
+                CancelUnplayable(options);
                 LogOptions(options, result, CancelledByOptions);
             }
             catch (Exception e)
             {
                 Log.Exception(e, nameof(OnLoad));
+            }
+        }
+
+        private void LoadLedger(ConfigNode node)
+        {
+            var entries = new List<KeyValuePair<string, string>>();
+            var bodiesNode = node.GetNode(BodiesNodeName);
+            if (bodiesNode != null)
+            {
+                foreach (ConfigNode.Value value in bodiesNode.values)
+                    entries.Add(new KeyValuePair<string, string>(value.name, value.value));
+            }
+
+            foreach (var warning in Ledger.Load(entries))
+                Log.Warn("Save data: " + warning);
+        }
+
+        private void LoadObservatory(ConfigNode node, IEnumerable<BodyDescriptor> descriptors)
+        {
+            var observatoryWarnings = new List<string>();
+            var bodyNames = new List<string>();
+            foreach (var descriptor in descriptors) bodyNames.Add(descriptor.Name);
+            Observatory = ObservatoryState.Load(
+                DataNodeConverter.Read(node.GetNode(ObservatoryState.NodeName)), NewSeed(),
+                new[] { KscObservatory.Id }, observatoryWarnings, bodyNames,
+                SettingsLoader.Current.LevelCount);
+            foreach (var warning in observatoryWarnings)
+                Log.Warn("Save data: " + warning);
+            Log.Debug($"Observatory: level {Observatory.Level}, {Observatory.Activities.Count} activities, " +
+                      $"{Observatory.Log.Count} reports.");
+        }
+
+        /// <summary>Activities the save cannot run are stopped; their refunds are paid once the funds exist.</summary>
+        private void CancelUnplayable(GameOptions options)
+        {
+            // A save with discovery off can still hold running activities (edited by hand, or written by a tool).
+            CancelledByOptions = DiscoveryOff.CancelRunning(Observatory, Mode, options);
+            // A point is never a target: an activity on one (a save from before points) is stopped and refunded.
+            var onPoints = PointTargets.CancelRunning(Observatory, Seen, Mode);
+            foreach (var cancelled in onPoints)
+            {
+                CancelledByOptions.Add(cancelled);
+                Log.Info($"Activity {cancelled.Activity.Number} on {cancelled.Activity.TargetBody} stopped: a point is never a target.");
             }
         }
 
