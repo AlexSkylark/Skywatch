@@ -42,12 +42,12 @@ namespace Skywatch.Observatory.Window
         private float DrawBand(float y)
         {
             EnsureSkyStyles();
-            if (_strip == null) return y;
-            Line(new Rect(Padding, y, ContentWidth, SkyTitleHeight), _skyTitle, _sectionStyle);
+            if (_band.Strip == null) return y;
+            Line(new Rect(Padding, y, ContentWidth, SkyTitleHeight), _band.Title, _sectionStyle);
             y += SkyTitleHeight + 10f;
             var sky = new Rect(Padding, y, ContentWidth, BandHeight);
             var sector = sky.width / SectorGrid.Count;
-            if (_strip.SectorsOpen)
+            if (_band.Strip.SectorsOpen)
             {
                 for (var i = 0; i < SectorGrid.Count; i++)
                 {
@@ -61,17 +61,17 @@ namespace Skywatch.Observatory.Window
             if (Event.current.type == EventType.Repaint) PaintSky(sky, sector);
             // A level without sectors shows the whole band faded.
             var previous = GUI.color;
-            if (!_strip.SectorsOpen) GUI.color = ObservatorySkin.ClosedContent * previous;
+            if (!_band.Strip.SectorsOpen) GUI.color = ObservatorySkin.ClosedContent * previous;
             for (var i = 0; i < SectorGrid.Count; i++)
             {
                 var x = sky.x + i * sector + 4f;
                 GUI.Label(new Rect(x, sky.y + 2f, sector - 4f, LabelHeight),
-                    _strip.SectorHint(i + 1) ? HintNumbers[i] : Numbers[i], _numberStyle);
+                    _band.Strip.SectorHint(i + 1) ? HintNumbers[i] : Numbers[i], _numberStyle);
                 GUI.Label(new Rect(x, sky.y + LongitudeY, sector - 4f, LabelHeight), Longitudes[i], _numberStyle);
             }
             DrawMarks(sky);
             GUI.color = previous;
-            if (!_strip.SectorsOpen && _sectorsClosed != null) DrawClosedNotice(sky);
+            if (!_band.Strip.SectorsOpen && _sectorsClosed != null) DrawClosedNotice(sky);
             return y + BandHeight;
         }
 
@@ -90,15 +90,15 @@ namespace Skywatch.Observatory.Window
             GUI.DrawTexture(sky, _skin.SkyBand(Mathf.RoundToInt(sky.width * scale), Mathf.RoundToInt(sky.height * scale),
                 scale, EclipticY));
 
-            for (var i = 0; i < _stripBodies.Count; i++)
+            for (var i = 0; i < _band.Bodies.Count; i++)
             {
-                var body = _stripBodies[i];
-                if (body.Shape != MarkShape.Star || !_strip.SectorsOpen) continue;
+                var body = _band.Bodies[i];
+                if (body.Shape != MarkShape.Star || !_band.Strip.SectorsOpen) continue;
                 Fill(new Rect(sky.x + (body.Sector - 1) * sector, sky.y, sector, sky.height), _skin.Pixel,
                     ObservatorySkin.StarSectorTint);
             }
 
-            if (!_strip.SectorsOpen)
+            if (!_band.Strip.SectorsOpen)
             {
                 // A grey veil: the night turns flat, as a control that cannot be used.
                 Fill(sky, _skin.Pixel, ObservatorySkin.ClosedShade);
@@ -113,9 +113,9 @@ namespace Skywatch.Observatory.Window
                 Fill(new Rect(cell.xMax - 1f, cell.y, 1f, cell.height), _skin.Pixel, ObservatorySkin.SelectedBorder);
             }
 
-            if (_strip.AntiStar.HasValue)
+            if (_band.Strip.AntiStar.HasValue)
             {
-                var x = Snap(sky.x + (float)(_strip.AntiStar.Value / 360) * sky.width, scale);
+                var x = Snap(sky.x + (float)(_band.Strip.AntiStar.Value / 360) * sky.width, scale);
                 var line = new Rect(x, sky.y + 18f, 1f, LongitudeY - 20f);
                 var previous = GUI.color;
                 GUI.color = ObservatorySkin.OppositionLine * previous;
@@ -138,24 +138,24 @@ namespace Skywatch.Observatory.Window
         {
             PlaceLabels(sky.width);
             // The opposition's name goes on top of its line, clear of the sector number.
-            if (_strip.AntiStar.HasValue)
+            if (_band.Strip.AntiStar.HasValue)
             {
                 var sector = sky.width / SectorGrid.Count;
-                var x = (float)(_strip.AntiStar.Value / 360) * sky.width;
+                var x = (float)(_band.Strip.AntiStar.Value / 360) * sky.width;
                 var start = Mathf.Floor(x / sector) * sector;
                 var left = Mathf.Clamp(x - OppositionWidth / 2f, start + 22f, start + sector - OppositionWidth);
                 GUI.Label(new Rect(sky.x + left, sky.y + 2f, OppositionWidth, LabelHeight), ObservatoryText.Opposition,
                     _numberStyle);
             }
 
-            for (var i = 0; i < _stripBodies.Count; i++)
+            for (var i = 0; i < _band.Bodies.Count; i++)
             {
-                var body = _stripBodies[i];
+                var body = _band.Bodies[i];
                 // A body at either end of the band stays whole.
                 var x = Mathf.Clamp(sky.x + body.Fraction * sky.width, sky.x + StarSize / 2f, sky.xMax - StarSize / 2f);
                 if (Event.current.type == EventType.Repaint) DrawBody(body, x, sky.y + EclipticY);
                 DrawMoons(body, x, sky.y + MoonRowY);
-                var label = _placed[i];
+                var label = _band.Placed[i];
                 if (label.Drawn)
                 {
                     BodyName(new Rect(sky.x + (float)label.Left,
@@ -168,9 +168,9 @@ namespace Skywatch.Observatory.Window
 
         private void PlaceLabels(float width)
         {
-            if (_placed != null && _placed.Count == _stripBodies.Count && _placedSector == _selectedSector) return;
+            if (_band.Placed != null && _band.Placed.Count == _band.Bodies.Count && _band.PlacedSector == _selectedSector) return;
             var labels = new List<StripLabel>();
-            foreach (var body in _stripBodies)
+            foreach (var body in _band.Bodies)
             {
                 if (body.LabelWidth < 0f)
                 {
@@ -179,8 +179,8 @@ namespace Skywatch.Observatory.Window
                 }
                 labels.Add(new StripLabel(body.Fraction * width, body.LabelWidth + 4f, body.Sector));
             }
-            _placed = StripLabels.Place(labels, width, _selectedSector);
-            _placedSector = _selectedSector;
+            _band.Placed = StripLabels.Place(labels, width, _selectedSector);
+            _band.PlacedSector = _selectedSector;
         }
 
         private static Rect Around(float x, float y, float size) => new Rect(x - size / 2f, y - size / 2f, size, size);
@@ -234,9 +234,9 @@ namespace Skywatch.Observatory.Window
         private float DrawSummary(float y)
         {
             EnsureSkyStyles();
-            if (_strip == null) return y;
+            if (_band.Strip == null) return y;
             // A level without sectors has no footer.
-            if (_summaryTitle == null && _regionButton == null && !_strip.SectorsOpen) return y;
+            if (_summaryTitle == null && _regionButton == null && !_band.Strip.SectorsOpen) return y;
             y += FooterGap;
             if (_summaryTitle == null && _regionButton == null)
             {
@@ -288,7 +288,7 @@ namespace Skywatch.Observatory.Window
             var height = Mathf.Floor(Mathf.Clamp(room, EyepieceMinHeight, EyepieceMaxHeight));
             if (height == _eyepieceHeight) return;
             _eyepieceHeight = height;
-            _eyepiecePlaced = null;
+            _band.EyepiecePlaced = null;
         }
 
         /// <summary>
@@ -301,7 +301,7 @@ namespace Skywatch.Observatory.Window
             return center + new Vector2(body.Offset.x * OrbitWidth(area), -body.Offset.y * EyepieceRadius);
         }
 
-        private float OrbitWidth(Rect area) => _eyepiece.FromAbove ? EyepieceRadius : area.width / 2f - EyepieceMargin;
+        private float OrbitWidth(Rect area) => _band.Eyepiece.FromAbove ? EyepieceRadius : area.width / 2f - EyepieceMargin;
 
         private void DrawOrbit(Vector2 center, float halfWidth, float halfHeight, Color color)
         {
@@ -316,28 +316,28 @@ namespace Skywatch.Observatory.Window
 
         private void DrawEyepiece(Rect area)
         {
-            if (_eyepiece == null) return;
+            if (_band.Eyepiece == null) return;
             EnsureSkyStyles();
             GUI.Box(area, GUIContent.none, _skin.Cell);
-            var caption = _eyepiece.FromAbove ? ObservatoryText.SurroundingsCaption : ObservatoryText.EyepieceCaption;
+            var caption = _band.Eyepiece.FromAbove ? ObservatoryText.SurroundingsCaption : ObservatoryText.EyepieceCaption;
             GUI.Label(new Rect(area.x, area.yMax - LabelHeight - 1f, area.width - 5f, LabelHeight), caption, _captionStyle);
 
             var center = area.position + new Vector2(area.width / 2f, EyepieceLineY);
             if (Event.current.type == EventType.Repaint)
             {
                 // One orbit for each moon; with none, a small ring marks the field.
-                foreach (var moon in _eyepieceMoons)
+                foreach (var moon in _band.EyepieceMoons)
                 {
                     var ring = moon.Offset.magnitude;
                     var shade = moon.Color * OrbitShade;
                     shade.a = 1f;
                     DrawOrbit(center, ring * OrbitWidth(area), ring * EyepieceRadius, shade);
                 }
-                if (_eyepieceMoons.Count == 0) DrawOrbit(center, EyepieceFieldSize / 2f, EyepieceFieldSize / 2f, ObservatorySkin.Separator);
-                if (_eyepiecePlanet.Companions) Fill(Around(center.x, center.y, 28f), _skin.Halo, ObservatorySkin.Text);
-                Fill(Around(center.x, center.y, 15f), _eyepiecePlanet.Shape == MarkShape.Hollow ? _skin.Ring : _skin.Disc,
-                    _eyepiecePlanet.Color);
-                foreach (var moon in _eyepieceMoons)
+                if (_band.EyepieceMoons.Count == 0) DrawOrbit(center, EyepieceFieldSize / 2f, EyepieceFieldSize / 2f, ObservatorySkin.Separator);
+                if (_band.EyepiecePlanet.Companions) Fill(Around(center.x, center.y, 28f), _skin.Halo, ObservatorySkin.Text);
+                Fill(Around(center.x, center.y, 15f), _band.EyepiecePlanet.Shape == MarkShape.Hollow ? _skin.Ring : _skin.Disc,
+                    _band.EyepiecePlanet.Color);
+                foreach (var moon in _band.EyepieceMoons)
                 {
                     var at = area.position + EyepieceSpot(area, moon);
                     if (moon.Sector == 1) Fill(Around(at.x, at.y, 14f), _skin.Ring, ObservatorySkin.Text);
@@ -346,11 +346,11 @@ namespace Skywatch.Observatory.Window
             }
 
             PlaceEyepieceLabels(area);
-            for (var i = 0; i <= _eyepieceMoons.Count; i++)
+            for (var i = 0; i <= _band.EyepieceMoons.Count; i++)
             {
-                var body = i == 0 ? _eyepiecePlanet : _eyepieceMoons[i - 1];
+                var body = i == 0 ? _band.EyepiecePlanet : _band.EyepieceMoons[i - 1];
                 var at = area.position + EyepieceSpot(area, body);
-                var box = _eyepiecePlaced[i];
+                var box = _band.EyepiecePlaced[i];
                 if (box.HasValue)
                 {
                     BodyName(new Rect(area.x + (float)box.Value.Left, area.y + (float)box.Value.Top,
@@ -362,18 +362,18 @@ namespace Skywatch.Observatory.Window
 
         private void PlaceEyepieceLabels(Rect area)
         {
-            if (_eyepiecePlaced != null) return;
+            if (_band.EyepiecePlaced != null) return;
             // The planet chooses first, then a highlighted moon: bodies are listed in that order for the placement.
             var order = new List<int> { 0 };
-            for (var i = 0; i < _eyepieceMoons.Count; i++)
+            for (var i = 0; i < _band.EyepieceMoons.Count; i++)
             {
-                if (_eyepieceMoons[i].Sector == 1) order.Insert(1, i + 1);
+                if (_band.EyepieceMoons[i].Sector == 1) order.Insert(1, i + 1);
                 else order.Add(i + 1);
             }
             var marks = new List<NamedMark>();
             foreach (var index in order)
             {
-                var body = index == 0 ? _eyepiecePlanet : _eyepieceMoons[index - 1];
+                var body = index == 0 ? _band.EyepiecePlanet : _band.EyepieceMoons[index - 1];
                 body.LabelWidth = _bodyLabelStyle.CalcSize(body.Label).x;
                 var at = EyepieceSpot(area, body);
                 marks.Add(new NamedMark(at.x, at.y, index != 0 ? 6f : body.Companions ? 15f : 9f, body.LabelWidth, 13f));
@@ -382,7 +382,7 @@ namespace Skywatch.Observatory.Window
             var placed = MarkLabels.Place(marks, area.width, area.height, new[] { caption });
             var result = new LabelBox?[order.Count];
             for (var i = 0; i < order.Count; i++) result[order[i]] = placed[i];
-            _eyepiecePlaced = result;
+            _band.EyepiecePlaced = result;
         }
 
         /// <summary>The tooltip of the control under the mouse, above everything else in the window.</summary>

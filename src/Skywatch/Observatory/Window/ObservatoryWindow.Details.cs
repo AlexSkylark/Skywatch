@@ -55,8 +55,7 @@ namespace Skywatch.Observatory.Window
         private void RefreshDetails()
         {
             _details.Clear();
-            _eyepiece = null;
-            _eyepiecePlaced = null;
+            _band.ForgetEyepiece();
 
             var scenario = SkywatchScenario.Instance;
             var row = _selected != null ? FindRow(_selected) : null;
@@ -72,10 +71,10 @@ namespace Skywatch.Observatory.Window
                 Log.Exception(e, "ObservatoryWindow.RefreshDetails");
                 return;
             }
-            _details.Build(scenario, sky, row, _discoveryOff, _skyPositions != null ? _skyPositions.Map : null, _signs,
+            _details.Build(scenario, sky, row, _discoveryOff, _band.Positions != null ? _band.Positions.Map : null, _band.Signs,
                 HasKnownMoons);
             if (_details.SurroundingsHistory != null) _historyText = _details.SurroundingsHistory;
-            if (!_discoveryOff && _details.AllLines.Count > 0) RefreshEyepiece(sky, row.BodyName);
+            if (!_discoveryOff && _details.AllLines.Count > 0) _band.BuildEyepiece(sky, row.BodyName, _discoveryOff);
         }
 
         /// <summary>A moon of this body is listed (so "no companions" means no more of them).</summary>
@@ -175,7 +174,7 @@ namespace Skywatch.Observatory.Window
             }
 
             var built = _details.Body == selected.BodyName; // otherwise it is built on the next Update
-            var eyepiece = built && _eyepiece != null;
+            var eyepiece = built && _band.Eyepiece != null;
             // Lines beside the eyepiece are narrower; the ones under it use the whole column.
             var beside = eyepiece ? width - EyepieceWidth - Gap : width;
 

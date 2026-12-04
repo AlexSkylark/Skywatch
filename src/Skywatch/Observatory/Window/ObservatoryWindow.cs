@@ -329,7 +329,7 @@ namespace Skywatch.Observatory.Window
         private void OnLanguageChanged()
         {
             _dirty = true;
-            _skyStale = true;
+            _band.MarkStale();
             _tabStale = true;
             _nextPanel = 0f;
         }
@@ -338,7 +338,7 @@ namespace Skywatch.Observatory.Window
         {
             _open = true;
             _dirty = true;
-            _skyStale = true;
+            _band.MarkStale();
             _selectedSector = 0;
             if (_selected == null) SelectHomePlanet();
         }
@@ -374,7 +374,7 @@ namespace Skywatch.Observatory.Window
                 RefreshDetails();
                 _nextPanel = time + PanelIntervalSeconds;
             }
-            if (_open) FollowTime();
+            if (_open) _band.FollowTime();
             UpdateInputLock();
         }
 
@@ -403,8 +403,8 @@ namespace Skywatch.Observatory.Window
                 var catalog = ObservatoryCatalog.Build(scenario.Ledger, scenario.Hierarchy, descriptors);
                 var listed = new List<string>();
                 foreach (var entry in catalog) listed.Add(entry.BodyName);
-                if (_open) RefreshSky(scenario, sky, listed, now);
-                else if (_skyStale) ClearSky(); // a closed window keeps nothing that may be out of date
+                if (_open) _band.Refresh(scenario, sky, listed, now, _discoveryOff);
+                else if (_band.Stale) _band.Clear(); // a closed window keeps nothing that may be out of date
 
                 foreach (var entry in catalog)
                 {
@@ -414,7 +414,7 @@ namespace Skywatch.Observatory.Window
                     // Body data is read only for entries Core returned.
                     var display = DisplayName(bodies, entry.BodyName);
                     var parentDisplay = entry.ParentName != null ? DisplayName(bodies, entry.ParentName) : null;
-                    var companions = !_discoveryOff && _companions.Contains(entry.BodyName);
+                    var companions = !_discoveryOff && _band.Companions.Contains(entry.BodyName);
                     var info = new List<string>();
                     if (entry.IsHomeWorld) info.Add(ObservatoryText.HomeTag);
                     if (magnitudeText.Length > 0) info.Add(magnitudeText);
@@ -454,7 +454,7 @@ namespace Skywatch.Observatory.Window
         internal void MarkDirty()
         {
             _dirty = true;
-            _skyStale = true;
+            _band.MarkStale();
             _details.ForgetApproaches();
         }
 
