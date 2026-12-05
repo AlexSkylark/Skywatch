@@ -202,3 +202,9 @@ the **magnitude** of a known body (now, and at its next closest approach) agains
   but the mark is still a ring with a dot drawn in code. Improve it with a real glyph (an observatory dome or telescope)
   drawn like the stock marks, as a texture file with its own hover, active and disabled variants, and the same glyph
   for the toolbar button.
+- Observatory window in Unity UI (uGUI) instead of IMGUI, for a stock look. The texts and data already live outside the
+  drawing (`BodyDetails`, `StatusPanel`, `SkyBand`), so only the drawing would be rewritten. Start with a 1–2 day
+  prototype that answers three questions: do the sky band and eyepiece (free-form drawing) work well in uGUI; do
+  AssetBundles built with Unity 2019.4 load in KSP and in KSP Retooled; and can uGUI built in code with the stock skin
+  (`UISkinManager`) avoid AssetBundles altogether. SCANsat (AssetBundle prefabs) and Astrogator (stock `DialogGUI`)
+  are the references. Not for performance: the IMGUI window already allocates nothing in OnGUI.
