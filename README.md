@@ -10,8 +10,8 @@ Skywatch is a mod for **Kerbal Space Program 1.12.5** that hides the solar syste
 and Science games most of the sky starts unknown: you survey it from a new Observatory at the Space Center, observe
 what turns up, and study it until you know enough to send a mission there.
 
-It is a spiritual successor to ResearchBodies, built from the ground up, and it works with the stock system and with
-planet packs.
+It is a spiritual successor to [ResearchBodies](https://github.com/JPLRepo/ResearchBodies), built from the ground up, and it
+works with the stock system and with planet packs.
 
 > **Latest release:** [v0.1 "Galileo"](https://github.com/AlexSkylark/Skywatch/releases/latest), the first public release.
 
@@ -159,11 +159,20 @@ please attach `KSP.log` and list your installed mods.
 Pull requests are welcome too: see [CONTRIBUTING.md](CONTRIBUTING.md) for the design rules, the code rules and how
 to test a change.
 
+## Thanks
+
+- **[simon56modder](https://github.com/simon56modder)**, who created
+  [ResearchBodies](https://github.com/JPLRepo/ResearchBodies), and **[JPLRepo](https://github.com/JPLRepo)**, who carried it on
+  for years. It made finding the planets part of the game, and it was a major inspiration for this mod.
+- **[R-T-B](https://github.com/R-T-B)**, for all the wonderful support and testing, and for the work behind the Astrogator,
+  Principia and Bureaucracy compatibility.
+- **[GER_Space](https://github.com/GER-Space)**, for helping with the models of the Observatory.
+
 ## Credits and license
 
 Skywatch's code is released under the [MIT License](LICENSE). The art and fonts below have licenses of their own.
 
-The Observatory's models and textures were made by **GER_Space** and are licensed under
+The Observatory's models and textures were made by **[GER_Space](https://github.com/GER-Space)** and are licensed under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 ([`GameData/Skywatch/Observatory`](GameData/Skywatch/Observatory)).
 
@@ -175,5 +184,4 @@ The photographic plate on the KSPedia page "What a survey finds" is William Pick
 Observatory), from Wikimedia Commons under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, inverted
 and toned. The other KSPedia pictures are in the public domain or CC0. These pictures are not covered by the MIT License.
 
-Thanks to the authors of ResearchBodies for the idea that inspired this mod. Skywatch is an independent project and is
-not affiliated with it.
+Skywatch is an independent project and is not affiliated with ResearchBodies.
