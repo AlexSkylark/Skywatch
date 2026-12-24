@@ -34,6 +34,5 @@ The first public release: the core loop of discovering celestial bodies from an 
   undiscovered bodies are now refused while they are built. Thanks to R-T-B (#2).
 
 ### Known limits
-- The Observatory's icons are placeholders.
 - Skywatch stays off while ResearchBodies is installed.
 - Prices and rewards are provisional.
