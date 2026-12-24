@@ -17,7 +17,7 @@ Skywatch hides the solar system and makes you discover it. In Career and Science
 you know your star, your home world and its most prominent moon. A new **Observatory** at the Space Center surveys the
 sky, you observe what turns up and study it until you know enough to send a mission there.
 
-*[picture: the level 3 Observatory at the KSC]*
+![The Observatory at level 3](https://raw.githubusercontent.com/AlexSkylark/Skywatch/main/docs/images/observatory-level3.jpg)
 
 **Download:** [SpaceDock](<SPACEDOCK LINK>) | [GitHub](https://github.com/AlexSkylark/Skywatch/releases/latest)
 
@@ -35,7 +35,15 @@ sky, you observe what turns up and study it until you know enough to send a miss
 - Options per save in the difficulty settings, and every number in one config file that ModuleManager can patch.
 - KSPedia pages that explain how it works.
 
-*[pictures: the Observatory window with a survey report, the sky by sectors, the Tracking Station early in a career]*
+The same system at the start of a career and with everything found:
+![The map at the start and at the end](https://raw.githubusercontent.com/AlexSkylark/Skywatch/main/docs/images/map-before-after.jpg)
+
+The first find, and the sky by sectors:
+![The first survey report](https://raw.githubusercontent.com/AlexSkylark/Skywatch/main/docs/images/window-first-find.jpg)
+![The sky by sectors](https://raw.githubusercontent.com/AlexSkylark/Skywatch/main/docs/images/window-sky.jpg)
+
+The Observatory's three levels:
+![The three levels](https://raw.githubusercontent.com/AlexSkylark/Skywatch/main/docs/images/observatory-levels.jpg)
 
 **Requirements**
 - KSP 1.12.5
@@ -84,7 +92,7 @@ ResearchBodies.
 - **File:** `dist/Skywatch-0.1.0.zip`, the same file as the GitHub release.
 - **Source code:** https://github.com/AlexSkylark/Skywatch
 - **Links:** the forum thread, once it exists.
-- **Header picture:** the level 3 Observatory at the KSC.
+- **Header picture:** `docs/images/header.jpg`.
 - **CKAN:** either tick the box here, or send `tools/ckan/Skywatch.netkan` as a pull request to KSP-CKAN/NetKAN. Not both.
 - **Description:** the forum text (it is Markdown), without the *Download* line.
 
