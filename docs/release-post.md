@@ -29,7 +29,7 @@ sky, you observe what turns up and study it until you know enough to send a miss
 **Not compatible:** ResearchBodies (Skywatch stays off while it is installed).
 
 **Please note**
-- **The Observatory building and its icons are placeholders** in this release. Final art is planned.
+- The Observatory's icons are placeholders in this release.
 - Prices and rewards are provisional and will be tuned with your feedback.
 - The Spanish, French and Brazilian Portuguese texts were made with AI and have not been reviewed by native speakers.
   If you speak one of these languages, corrections are very welcome as an issue or a pull request.

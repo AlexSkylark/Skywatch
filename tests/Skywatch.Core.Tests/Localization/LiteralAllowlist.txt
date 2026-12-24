@@ -4,8 +4,6 @@
 # Names of patch sites and models (identifiers)
 ArchiveFilter row
 ArchiveFilter subject
-the placeholder
-placeholder
 small ring
 scene start
 state change
