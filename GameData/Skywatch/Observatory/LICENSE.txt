@@ -1,0 +1,10 @@
+Observatory models and textures
+===============================
+
+The files in this folder (KSCTelescope_Lvl1-3.mu and Telescope_*.png) were made by GER_Space for Skywatch.
+
+License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+They are not covered by the MIT License of the rest of Skywatch.
