@@ -14,6 +14,8 @@ It is a spiritual successor to [ResearchBodies](https://github.com/JPLRepo/Resea
 works with the stock system and with planet packs.
 
 > **Latest release:** [v0.1 "Galileo"](https://github.com/AlexSkylark/Skywatch/releases/latest), the first public release.
+>
+> **Download:** [SpaceDock](https://spacedock.info/mod/5032/Skywatch) | [GitHub](https://github.com/AlexSkylark/Skywatch/releases/latest) &nbsp;·&nbsp; **Discussion:** [KSP forum thread](https://forum.kerbalspaceprogram.com/topic/232411-112x-skywatch-01-galileo-discover-the-solar-system-from-a-ksc-observatory/)
 
 ## Features
 
@@ -47,7 +49,7 @@ Sandbox games start with everything visible.
 
 ## Installation
 
-Download the latest zip from the [releases page](https://github.com/AlexSkylark/Skywatch/releases/latest), then:
+Download the latest zip from [SpaceDock](https://spacedock.info/mod/5032/Skywatch) or the [GitHub releases page](https://github.com/AlexSkylark/Skywatch/releases/latest), then:
 
 1. Install [HarmonyKSP](https://github.com/KSPModdingLibs/HarmonyKSP) (required).
 2. Copy the `GameData/Skywatch` folder from the zip into your KSP `GameData` folder. If you had a beta, delete its
@@ -153,7 +155,8 @@ docs/                      settings reference, translating guide and roadmap
 
 ## Contributing
 
-Bug reports and suggestions are welcome in the [issues](https://github.com/AlexSkylark/Skywatch/issues). For a bug,
+Bug reports and suggestions are welcome in the [issues](https://github.com/AlexSkylark/Skywatch/issues) or in the
+[forum thread](https://forum.kerbalspaceprogram.com/topic/232411-112x-skywatch-01-galileo-discover-the-solar-system-from-a-ksc-observatory/). For a bug,
 please attach `KSP.log` and list your installed mods.
 
 Pull requests are welcome too: see [CONTRIBUTING.md](CONTRIBUTING.md) for the design rules, the code rules and how
