@@ -1,7 +1,7 @@
 Observatory models and textures
 ===============================
 
-The files in this folder (KSCTelescope_Lvl1-3.mu and Telescope_*.png) were made by GER_Space for Skywatch.
+The files in this folder (KSCTelescope_Lvl1-3.mu and Telescope_*.png) were made by Christian Bronk for Skywatch.
 
 License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
 https://creativecommons.org/licenses/by-nc-sa/4.0/

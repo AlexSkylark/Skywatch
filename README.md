@@ -175,7 +175,7 @@ to test a change.
 
 Skywatch's code is released under the [MIT License](LICENSE). The art and fonts below have licenses of their own.
 
-The Observatory's models and textures were made by **[GER_Space](https://github.com/GER-Space)** and are licensed under
+The Observatory's models and textures were made by **[Christian Bronk](https://github.com/GER-Space)** and are licensed under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 ([`GameData/Skywatch/Observatory`](GameData/Skywatch/Observatory)).
 
