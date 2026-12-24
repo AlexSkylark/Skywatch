@@ -4,7 +4,7 @@
 	"name": "Skywatch",
 	"abstract": "Hide the solar system and discover it from an Observatory at the Space Center.",
 	"author": "AlexSkylark",
-	"license": "MIT",
+	"license": [ "MIT", "CC-BY-NC-SA-4.0" ],
 	"$kref": "#/ckan/github/AlexSkylark/Skywatch",
 	"$vref": "#/ckan/ksp-avc",
 	"x_netkan_version_edit": { "find": "^v", "replace": "", "strict": false },

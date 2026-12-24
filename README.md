@@ -13,7 +13,7 @@ what turns up, and study it until you know enough to send a mission there.
 It is a spiritual successor to ResearchBodies, built from the ground up, and it works with the stock system and with
 planet packs.
 
-> **Status:** in development, **not yet released**. The first public release will be **v0.1 "Galileo"**.
+> **Latest release:** [v0.1 "Galileo"](https://github.com/AlexSkylark/Skywatch/releases/latest), the first public release.
 
 ## Features
 
@@ -47,12 +47,11 @@ Sandbox games start with everything visible.
 
 ## Installation
 
-There is no download yet. Once v0.1 is out:
+Download the latest zip from the [releases page](https://github.com/AlexSkylark/Skywatch/releases/latest), then:
 
 1. Install [HarmonyKSP](https://github.com/KSPModdingLibs/HarmonyKSP) (required).
-2. Copy the `GameData/Skywatch` folder from the release into your KSP `GameData` folder.
-
-CKAN support is planned for the first release.
+2. Copy the `GameData/Skywatch` folder from the zip into your KSP `GameData` folder. If you had a beta, delete its
+   `GameData/Skywatch` first; your saves keep working.
 
 ### Compatibility
 
@@ -84,8 +83,8 @@ In game, the KSPedia has a Skywatch page.
 
 Skywatch speaks English, Spanish (`es-es`), French (`fr-fr`) and Brazilian Portuguese (`pt-br`): the window, the building
 menu, the reports and the messages follow the language the game runs in. **The Spanish, French and Portuguese texts were
-made with AI and have not yet been reviewed by native speakers.** If you speak one of these languages, corrections are very
-welcome: open an [issue](https://github.com/AlexSkylark/Skywatch/issues) or a pull request with the changed file (see
+made with AI.** A native speaker has reviewed the Portuguese; the Spanish and French have not been reviewed yet. If you speak
+one of these languages, corrections are very welcome: open an [issue](https://github.com/AlexSkylark/Skywatch/issues) or a pull request with the changed file (see
 [docs/translating.md](docs/translating.md)). The KSPedia pages and the documents in `docs/` stay in English for now.
 
 Other languages need a font that covers their letters before they can be added: Russian, Japanese and Chinese are planned
@@ -98,7 +97,7 @@ sky.
 
 ### Chapter 1: Find your solar system
 
-- **v0.1 "Galileo"** *(in progress)*: the Observatory, sky surveys, and the full path from unknown to ready for flight.
+- **v0.1 "Galileo"** *(released)*: the Observatory, sky surveys, and the full path from unknown to ready for flight.
 - **v0.2 "Hubble"**: build your own discovery telescopes and put them in orbit, or send them to another planet to scout
   its surroundings. Several instruments can work together.
 - **v0.3 "Pioneer"**: discovery contracts worth taking, deeper career progression and more difficulty settings.
@@ -162,7 +161,11 @@ to test a change.
 
 ## Credits and license
 
-Skywatch is released under the [MIT License](LICENSE).
+Skywatch's code is released under the [MIT License](LICENSE). The art and fonts below have licenses of their own.
+
+The Observatory's models and textures were made by **GER_Space** and are licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+([`GameData/Skywatch/Observatory`](GameData/Skywatch/Observatory)).
 
 The fonts EB Garamond, Michroma, Nunito and Saira are distributed under the SIL Open Font License; their license
 texts are in [`GameData/Skywatch/Fonts`](GameData/Skywatch/Fonts) and, for EB Garamond,

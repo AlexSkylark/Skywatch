@@ -1,8 +1,8 @@
 # Translating Skywatch
 
 Skywatch ships with English (`en-us`), Spanish (`es-es`), French (`fr-fr`) and Brazilian Portuguese (`pt-br`). Every
-translation except English was made with AI and has not been reviewed by a native speaker yet. **Corrections and new
-languages are welcome**: open an issue or a pull request with the changed file.
+translation except English was made with AI; a native speaker has reviewed the Portuguese, while the Spanish and French have
+not been reviewed yet. **Corrections and new languages are welcome**: open an issue or a pull request with the changed file.
 
 ## How the files work
 
@@ -84,5 +84,5 @@ UI scales.
 ## Line for the release post
 
 > Skywatch is available in English, Spanish, French and Brazilian Portuguese. The Spanish, French and Portuguese texts were
-> made with AI and have not yet been reviewed by native speakers: corrections and new languages are very welcome, see
+> made with AI, and only the Portuguese has been reviewed by a native speaker: corrections and new languages are very welcome, see
 > `docs/translating.md` in the repository.

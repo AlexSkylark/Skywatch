@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 "Galileo" (not yet released)
+## 0.1.0 "Galileo" (2026-12-24)
 
 The first public release: the core loop of discovering celestial bodies from an Observatory at the Space Center.
 
@@ -10,7 +10,7 @@ The first public release: the core loop of discovering celestial bodies from an 
   knowing the star, your home world and its most prominent moon. Sandbox starts with everything visible.
 - **The KSC Observatory.** A building at the Space Center with three levels. Higher levels see fainter bodies, confirm
   more objects per survey and work faster, and unlock the sky in eight sectors. Levels are bought from the building's menu
-  or from the Observatory window.
+  or from the Observatory window. Models by GER_Space.
 - **Surveys, observations and studies.** Survey the surroundings of a world or a sector of the sky, observe what turns up
   and study it. A body too faint today may be within reach at its next closest approach, and the Observatory says when.
 - **Clues.** Survey reports hint at faint signals and unseen companions.
@@ -27,7 +27,7 @@ The first public release: the core loop of discovering celestial bodies from an 
 - **Settings.** Costs, rewards, durations and Observatory levels in one config file that ModuleManager can patch.
 - **KSPedia pages** that explain how discovery works.
 - **Translations:** English, Spanish (`es-es`), French (`fr-fr`) and Brazilian Portuguese (`pt-br`). The Spanish, French
-  and Portuguese texts were made with AI; native speakers are invited to review them.
+  and Portuguese texts were made with AI; only the Portuguese has been reviewed by a native speaker so far.
 
 ### Fixed
 - Mission Control no longer rebuilds its lists over and over when Contract Configurator is installed: its contracts about

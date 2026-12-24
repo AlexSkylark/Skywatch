@@ -1,7 +1,6 @@
 # Contributing to Skywatch
 
-Thanks for helping. Skywatch is still in development toward its first release, v0.1 "Galileo", and bug reports,
-translation fixes and code are all welcome.
+Thanks for helping. Bug reports, translation fixes and code are all welcome.
 
 ## Before you start
 
