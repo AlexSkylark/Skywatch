@@ -13,7 +13,7 @@ what turns up, and study it until you know enough to send a mission there.
 It is a spiritual successor to [ResearchBodies](https://github.com/JPLRepo/ResearchBodies), built from the ground up, and it
 works with the stock system and with planet packs.
 
-> **Latest release:** [v0.1 "Galileo"](https://github.com/AlexSkylark/Skywatch/releases/latest), the first public release.
+> **Latest release:** [v0.1.1](https://github.com/AlexSkylark/Skywatch/releases/latest), a fix for v0.1 "Galileo", the first public release.
 >
 > **Download:** [SpaceDock](https://spacedock.info/mod/5032/Skywatch) | [GitHub](https://github.com/AlexSkylark/Skywatch/releases/latest) &nbsp;·&nbsp; **Discussion:** [KSP forum thread](https://forum.kerbalspaceprogram.com/topic/232411-112x-skywatch-01-galileo-discover-the-solar-system-from-a-ksc-observatory/)
 

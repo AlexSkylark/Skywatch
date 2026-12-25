@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-25)
 
 ### Added
 - With Kerbal Konstructs installed, the three Observatory models can be placed as statics. Configs by GER_Space.
