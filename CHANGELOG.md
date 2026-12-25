@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- With Parallax Continued 1.1.0 or later, the Observatory's lawn and the bank around it were white.
+
 ## 0.1.0 "Galileo" (2026-12-24)
 
 The first public release: the core loop of discovering celestial bodies from an Observatory at the Space Center.

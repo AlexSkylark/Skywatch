@@ -53,7 +53,11 @@ namespace Skywatch.Building
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
             ObservatoryGrass.Map(mesh, 1f);
-            mesh.RecalculateNormals();
+            // Lit as level ground, like the skirts of the stock grounds: it blends into the terrain, and a terrain shader
+            // does not take it for a cliff.
+            var normals = new Vector3[vertices.Count];
+            for (var i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
+            mesh.normals = normals;
             mesh.RecalculateBounds();
 
             var ground = new GameObject(ObjectName) { layer = SceneryLayer };

@@ -67,6 +67,9 @@ namespace Skywatch.Compatibility
         /// <summary>Resolves the members of the mod, one <see cref="Part"/> per independent piece.</summary>
         protected abstract void Resolve();
 
+        /// <summary>False for an integration that only calls the mod and patches nothing.</summary>
+        public virtual bool HasPatches => true;
+
         public string HarmonyId => "Skywatch.Compat." + ModName;
         public IntegrationState State { get; private set; } = IntegrationState.Pending;
         public string Reason { get; private set; } = "";
