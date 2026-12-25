@@ -19,8 +19,8 @@ namespace Skywatch.Building
         private const int SceneryLayer = 15;
 
         /// <summary>
-        /// Size of the models at the KSC, relative to the files: the plate (138 m across) then fills the space between
-        /// the Tracking Station and R&amp;D (147 m).
+        /// Size of the models at the KSC, relative to the files: the plate (147 m across) then fills the plot between the
+        /// Tracking Station's and R&amp;D's roads.
         /// </summary>
         public const float Scale = 3f;
 
@@ -28,10 +28,24 @@ namespace Skywatch.Building
         private const float Turn = 90f;
 
         /// <summary>
-        /// The plate from its middle, in metres at the KSC: to the long sides (east and west), to the corners at their ends
-        /// and to the pointed tips (north and south).
+        /// The area around the model's origin whose highest terrain sets the building's height, in metres at the KSC (half
+        /// its width and length). Not the plate's outline: the artist measured the roads with the building at this height.
         /// </summary>
-        public const float HalfWidth = 23f * Scale, HalfSide = 30f * Scale, HalfLength = 44.7f * Scale;
+        public const float HalfWidth = 23f * Scale, HalfLength = 44.7f * Scale;
+
+        /// <summary>
+        /// The plate's outline in the building's frame (x east, z north), in metres at the KSC, clockwise seen from above
+        /// from the north corner. It fits the roads around the plot, so it is not symmetric; the south end is open lawn.
+        /// </summary>
+        public static readonly Vector2[] Outline =
+        {
+            new Vector2(-9.76f, 48.69f) * Scale,
+            new Vector2(22.92f, 29.82f) * Scale,
+            new Vector2(22.92f, -30f) * Scale,
+            new Vector2(0f, -43.23f) * Scale,
+            new Vector2(-26.13f, -28.15f) * Scale,
+            new Vector2(-26.13f, 39.24f) * Scale,
+        };
 
         private const string LawnTexture = "Telescope_Lawn";
 

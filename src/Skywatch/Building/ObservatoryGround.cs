@@ -19,25 +19,15 @@ namespace Skywatch.Building
         /// <summary>How far the bank reaches out from the plate, in metres.</summary>
         private const float Reach = 26f;
 
-        /// <summary>The plate's outline in the building's frame (x east, z north), clockwise seen from above.</summary>
-        private static readonly Vector2[] Plate =
-        {
-            new Vector2(0f, ObservatoryModels.HalfLength),
-            new Vector2(ObservatoryModels.HalfWidth, ObservatoryModels.HalfSide),
-            new Vector2(ObservatoryModels.HalfWidth, -ObservatoryModels.HalfSide),
-            new Vector2(0f, -ObservatoryModels.HalfLength),
-            new Vector2(-ObservatoryModels.HalfWidth, -ObservatoryModels.HalfSide),
-            new Vector2(-ObservatoryModels.HalfWidth, ObservatoryModels.HalfSide),
-        };
-
         public static GameObject Create(Transform parent)
         {
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
-            var n = Plate.Length;
+            var plate = ObservatoryModels.Outline;
+            var n = plate.Length;
             for (var ring = 0; ring < 2; ring++)
             {
-                foreach (var corner in Plate)
+                foreach (var corner in plate)
                 {
                     var p = corner;
                     if (ring == 1) p += p.normalized * Reach;

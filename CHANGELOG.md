@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+- With Kerbal Konstructs installed, the three Observatory models can be placed as statics. Configs by GER_Space.
+
+### Changed
+- The Observatory's base plate fills the plot between the Space Center's roads. New models by GER_Space.
+
 ### Fixed
 - With Parallax Continued 1.1.0 or later, the Observatory's lawn and the bank around it were white.
 
