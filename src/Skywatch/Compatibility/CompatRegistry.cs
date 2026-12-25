@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Skywatch.Compatibility.Mods.Astrogator;
 using Skywatch.Compatibility.Mods.Bureaucracy;
+using Skywatch.Compatibility.Mods.Parallax;
 using Skywatch.Compatibility.Mods.Principia;
 
 namespace Skywatch.Compatibility
@@ -20,6 +21,7 @@ namespace Skywatch.Compatibility
             new AstrogatorIntegration(),
             new PrincipiaIntegration(),
             new BureaucracyIntegration(),
+            new ParallaxIntegration(),
         };
 
         /// <summary>True if any integration is applied (a player without the mods has none: nothing is published).</summary>

@@ -19,6 +19,12 @@ namespace Skywatch.Building
 
         private static MeshRenderer _source;
 
+        /// <summary>
+        /// Told of a renderer each time it is given the KSC's ground material, or null. Set by the integration of a mod
+        /// that draws that material with values of its own per renderer, only while the integration is active.
+        /// </summary>
+        public static Action<Renderer> GroundAssigned { get; set; }
+
         /// <summary>The UVs the ground material needs, for a flat (or nearly flat) mesh.</summary>
         /// <param name="scale">Metres at the KSC per unit of the mesh.</param>
         public static void Map(Mesh mesh, float scale)
@@ -46,7 +52,11 @@ namespace Skywatch.Building
             var material = _source != null ? _source.sharedMaterial : null;
             if (material == null) return;
             foreach (var renderer in renderers)
-                if (renderer != null && renderer.sharedMaterial != material) renderer.sharedMaterial = material;
+            {
+                if (renderer == null || renderer.sharedMaterial == material) continue;
+                renderer.sharedMaterial = material;
+                GroundAssigned?.Invoke(renderer);
+            }
         }
 
         /// <summary>The ground of the Tracking Station; of another building if it has none.</summary>

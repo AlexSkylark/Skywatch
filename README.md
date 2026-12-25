@@ -60,6 +60,7 @@ Download the latest zip from [SpaceDock](https://spacedock.info/mod/5032/Skywatc
 | Mod | Status |
 |---|---|
 | Kopernicus and planet packs | Supported |
+| Parallax Continued | Supported (optional): the grass around the Observatory is Parallax's, like that of the other KSC buildings |
 | Contract Configurator | Supported (optional): its contracts about undiscovered bodies are not offered, and withdrawn if already in the save |
 | ModuleManager | Optional, for patching the settings |
 | Astrogator | Supported (optional): it does not list transfers to undiscovered bodies. A body gets its row when Astrogator next rebuilds its list after the discovery (reopen its window or change target) |

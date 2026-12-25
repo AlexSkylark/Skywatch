@@ -64,6 +64,9 @@ namespace Skywatch.Compatibility
         /// <summary>The assembly names the mod can be loaded under (compared exactly, any casing).</summary>
         protected abstract string[] AssemblyNames { get; }
 
+        /// <summary>False for an integration that only calls the mod: it is active without a patch.</summary>
+        public virtual bool UsesPatches => true;
+
         /// <summary>Resolves the members of the mod, one <see cref="Part"/> per independent piece.</summary>
         protected abstract void Resolve();
 

@@ -8,8 +8,8 @@ namespace Skywatch.Compatibility
 {
     /// <summary>
     /// Every integration is in the state its mod calls for: a mod that is not installed has none of its patches, an
-    /// active one has all of them installed under its own Harmony id, an inactive one has none. Read from Harmony's
-    /// own records of who patched what.
+    /// active one has all of them installed under its own Harmony id (none if it only calls the mod), an inactive one has
+    /// none. Read from Harmony's own records of who patched what.
     /// </summary>
     internal sealed class CompatConsistentTest : ISelfTest
     {
@@ -37,7 +37,8 @@ namespace Skywatch.Compatibility
                         break;
                     case IntegrationState.Active:
                     case IntegrationState.Partial:
-                        if (integration.Targets.Count == 0) problems.Add($"{integration.ModName} is active with no patch");
+                        if (integration.UsesPatches && integration.Targets.Count == 0)
+                            problems.Add($"{integration.ModName} is active with no patch");
                         foreach (var target in integration.Targets)
                         {
                             if (!integration.OwnsPatchOn(target))
