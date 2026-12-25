@@ -102,6 +102,7 @@ namespace Skywatch.Observatory.Activities
         {
             var scenario = SkywatchScenario.Instance;
             if (scenario == null || scenario.Observatory == null) return;
+            ScienceAwards.ReleaseHeld(scenario);
             var activities = scenario.Observatory.Activities;
             if (activities.Count == 0) return;
 

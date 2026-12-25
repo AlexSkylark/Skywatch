@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Skywatch.Core.Activities;
 using Skywatch.Core.Data;
 
 namespace Skywatch.Core.Survey
@@ -31,6 +32,9 @@ namespace Skywatch.Core.Survey
 
         /// <summary>The last survey of each region.</summary>
         public RegionHistory History { get; } = new RegionHistory();
+
+        /// <summary>Science waiting for the game's research queue; empty in a game without one.</summary>
+        public HeldScience HeldScience { get; } = new HeldScience();
 
         /// <summary>Newest first.</summary>
         public IList<ActivityReport> Log => _log;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Skywatch.Core.Activities;
 using Skywatch.Core.Observation;
 using Skywatch.Core.Sectors;
 using Skywatch.Core.Data;
@@ -89,6 +90,7 @@ namespace Skywatch.Core.Survey
                 node.AddNode(rn);
             }
             node.AddNode(History.Export());
+            node.AddNode(HeldScience.Export());
             return node;
         }
 
@@ -186,6 +188,7 @@ namespace Skywatch.Core.Survey
                 if (report != null && state._log.Count < LogCapacity) state._log.Add(report);
             }
             foreach (var history in node.NodesNamed(RegionHistory.NodeName)) state.History.Load(history, warnings);
+            foreach (var held in node.NodesNamed(HeldScience.NodeName)) state.HeldScience.Load(held, warnings);
             return state;
         }
 
