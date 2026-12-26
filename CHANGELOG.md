@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (2026-12-26)
+
+### Fixed
+- With Bureaucracy's option to handle science on, the science of discoveries skipped its research queue and was added at
+  once. It now goes through the queue and is paid out of the monthly budget. Fix by R-T-B.
+
 ## 0.1.1 (2026-12-25)
 
 ### Added
