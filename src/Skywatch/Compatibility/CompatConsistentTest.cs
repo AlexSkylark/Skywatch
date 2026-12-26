@@ -37,7 +37,7 @@ namespace Skywatch.Compatibility
                         break;
                     case IntegrationState.Active:
                     case IntegrationState.Partial:
-                        if (integration.Targets.Count == 0) problems.Add($"{integration.ModName} is active with no patch");
+                        if (integration.HasPatches && integration.Targets.Count == 0) problems.Add($"{integration.ModName} is active with no patch");
                         foreach (var target in integration.Targets)
                         {
                             if (!integration.OwnsPatchOn(target))

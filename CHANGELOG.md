@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 (2026-12-25)
+
+### Added
+- With Kerbal Konstructs installed, the three Observatory models can be placed as statics. Configs by GER_Space.
+
+### Changed
+- The Observatory's base plate fills the plot between the Space Center's roads. New models by GER_Space.
+
+### Fixed
+- With Parallax Continued 1.1.0 or later, the Observatory's lawn and the bank around it were white.
+
 ## 0.1.0 "Galileo" (2026-12-24)
 
 The first public release: the core loop of discovering celestial bodies from an Observatory at the Space Center.

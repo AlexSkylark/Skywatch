@@ -13,7 +13,7 @@ what turns up, and study it until you know enough to send a mission there.
 It is a spiritual successor to [ResearchBodies](https://github.com/JPLRepo/ResearchBodies), built from the ground up, and it
 works with the stock system and with planet packs.
 
-> **Latest release:** [v0.1 "Galileo"](https://github.com/AlexSkylark/Skywatch/releases/latest), the first public release.
+> **Latest release:** [v0.1.1](https://github.com/AlexSkylark/Skywatch/releases/latest), a fix for v0.1 "Galileo", the first public release.
 >
 > **Download:** [SpaceDock](https://spacedock.info/mod/5032/Skywatch) | [GitHub](https://github.com/AlexSkylark/Skywatch/releases/latest) &nbsp;·&nbsp; **Discussion:** [KSP forum thread](https://forum.kerbalspaceprogram.com/topic/232411-112x-skywatch-01-galileo-discover-the-solar-system-from-a-ksc-observatory/)
 
@@ -64,7 +64,9 @@ Download the latest zip from [SpaceDock](https://spacedock.info/mod/5032/Skywatc
 | ModuleManager | Optional, for patching the settings |
 | Astrogator | Supported (optional): it does not list transfers to undiscovered bodies. A body gets its row when Astrogator next rebuilds its list after the discovery (reopen its window or change target) |
 | Principia | Supported (optional): the orbit of an undiscovered body is not plotted, and the reference frame selectors do not list undiscovered bodies (a planet stays in the list while one of its moons is known). Limits: a hidden body that is already the selected frame still shows its name in the selector's title, and the buttons of a known body's Lagrange frames name the body it orbits |
-| Bureaucracy | Supported (optional): in Career, with its option to handle KSC upgrades on, the Observatory's levels are construction projects paid by the monthly budget, like the other KSC buildings. With its option to handle science on, the science of discoveries goes through its research queue; science earned in the VAB or SPH joins the queue in the next scene. Requires Bureaucracy's own dependencies, including FlightTracker |
+| Bureaucracy | Supported (optional): in Career, with its option to handle KSC upgrades on, the Observatory's levels are construction projects paid by the monthly budget, like the other KSC buildings. Requires Bureaucracy's own dependencies, including FlightTracker |
+| Parallax Continued | Supported (optional): the Observatory's lawn gets the same ground as the rest of the KSC |
+| Kerbal Konstructs | Supported (optional): the three Observatory models can be placed as statics (category "Observatory"); these are scenery only |
 | ResearchBodies | **Not compatible.** Skywatch stays off while it is installed |
 
 ### Uninstalling

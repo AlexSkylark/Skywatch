@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Skywatch.Compatibility.Mods.Astrogator;
 using Skywatch.Compatibility.Mods.Bureaucracy;
+using Skywatch.Compatibility.Mods.Parallax;
 using Skywatch.Compatibility.Mods.Principia;
 
 namespace Skywatch.Compatibility
@@ -20,16 +21,17 @@ namespace Skywatch.Compatibility
             new AstrogatorIntegration(),
             new PrincipiaIntegration(),
             new BureaucracyIntegration(),
+            new ParallaxIntegration(),
         };
 
-        /// <summary>True if any integration is applied (a player without the mods has none: nothing is published).</summary>
+        /// <summary>True if any integration that patches its mod is applied (without one, nothing is published for other mods).</summary>
         public static bool AnyActive
         {
             get
             {
                 foreach (var integration in Integrations)
                 {
-                    if (integration.IsApplied) return true;
+                    if (integration.IsApplied && integration.HasPatches) return true;
                 }
                 return false;
             }
