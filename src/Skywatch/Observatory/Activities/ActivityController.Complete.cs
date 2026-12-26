@@ -177,7 +177,7 @@ namespace Skywatch.Observatory.Activities
             body != null && body.scienceValues != null ? body.scienceValues.InSpaceHighDataValue : (double?)null;
 
         /// <summary>
-        /// Pays a stage's science into the body's observing campaign; returns what was added to the science pool.
+        /// Pays a stage's science into the body's observing campaign; returns the science earned.
         /// </summary>
         private static double PayScience(SkywatchScenario scenario, CelestialBody body, DiscoveryState stage)
         {

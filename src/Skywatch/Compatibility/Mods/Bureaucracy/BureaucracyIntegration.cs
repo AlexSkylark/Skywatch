@@ -7,11 +7,17 @@ namespace Skywatch.Compatibility.Mods.Bureaucracy
     /// <summary>
     /// Bureaucracy turns every KSC upgrade into a construction project paid by its monthly budget. This integration
     /// makes the Observatory one more facility of that system (see <see cref="BureaucracyConstruction"/>), so its
-    /// levels are built, prioritised and cancelled like the stock buildings'.
+    /// levels are built, prioritised and cancelled like the stock buildings'. It also pays science out of that budget,
+    /// through a research queue; discovery science joins it (see <see cref="BureaucracyResearch"/>). The two are
+    /// independent: one still works if the other's members are missing.
     /// </summary>
     internal sealed class BureaucracyIntegration : Integration
     {
         private const string Namespace = "Bureaucracy.";
+        private const string ConstructionPart = "construction";
+        private const string ResearchPart = "research";
+
+        private BureaucracyResearch _research;
 
         public override string ModName => "Bureaucracy";
 
@@ -19,7 +25,7 @@ namespace Skywatch.Compatibility.Mods.Bureaucracy
 
         protected override void Resolve()
         {
-            Part(ModName, () =>
+            Part(ConstructionPart, () =>
             {
                 var manager = Reflect.Type(Namespace + "FacilityManager");
                 var facility = Reflect.Type(Namespace + "BureaucracyFacility");
@@ -69,9 +75,19 @@ namespace Skywatch.Compatibility.Mods.Bureaucracy
                     new PatchSpec(handleUpgrade, prefix: Reflect.Own(typeof(BureaucracyConstruction), "HandleUpgrade")),
                 };
             });
+            Part(ResearchPart, () =>
+            {
+                _research = new BureaucracyResearch(Namespace);
+                return new List<PatchSpec>();
+            });
         }
 
-        protected override void OnApplied() => LevelUpgrade.Construction = new BureaucracyConstruction();
+        protected override void OnApplied()
+        {
+            if (PartsOn.Contains(ConstructionPart)) LevelUpgrade.Construction = new BureaucracyConstruction();
+            else OnInactive(); // for the levels it is as if nothing were applied
+            if (PartsOn.Contains(ResearchPart)) ScienceAwards.Queue = _research;
+        }
 
 #if DEBUG
         public override void DrawDevTools()

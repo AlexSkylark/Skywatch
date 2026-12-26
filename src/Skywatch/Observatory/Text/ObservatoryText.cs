@@ -364,6 +364,8 @@ namespace Skywatch.Observatory.Text
         private const string KeyConstructionPriority = "#LOC_Skywatch_Level_ConstructionPriority";
         private const string KeyConstructionStarted = "#LOC_Skywatch_Message_ConstructionStarted";
         private const string KeyConstructionPrioritised = "#LOC_Skywatch_Message_ConstructionPrioritised";
+        private const string KeyScienceQueued = "#LOC_Skywatch_Message_ScienceQueued";
+        private const string KeyScienceHeld = "#LOC_Skywatch_Message_ScienceHeld";
         private const string KeyChangeSectors = "#LOC_Skywatch_Level_ChangeSectors";
         private const string KeyReachLine = "#LOC_Skywatch_Level_ReachLine";
         private const string KeySpeedLine = "#LOC_Skywatch_Level_SpeedLine";
@@ -415,6 +417,8 @@ namespace Skywatch.Observatory.Text
         public static string ConstructionStart => Loc.Text(KeyConstructionStart);
         public static string ConstructionStarted(int level) => Loc.Format(KeyConstructionStarted, Loc.Number(level));
         public static string ConstructionPrioritised => Loc.Text(KeyConstructionPrioritised);
+        public static string ScienceQueued(double science) => Loc.Format(KeyScienceQueued, Loc.Number(science, "0.#"));
+        public static string ScienceHeld(double science) => Loc.Format(KeyScienceHeld, Loc.Number(science, "0.#"));
         public static string UnderConstruction(int level) => Loc.Format(KeyUnderConstruction, Loc.Number(level));
         public static string ConstructionPriority => Loc.Text(KeyConstructionPriority);
 

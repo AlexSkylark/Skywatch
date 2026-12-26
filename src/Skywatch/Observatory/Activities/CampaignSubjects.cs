@@ -14,6 +14,8 @@ namespace Skywatch.Observatory.Activities
     /// The subject's science and cap are kept before the difficulty multiplier, because the archive applies it when it
     /// shows them; the science added to the pool has it applied once. The game rebuilds subject titles from their ids on
     /// load, so the title is set again in every scene.
+    ///
+    /// The subject fills when the science is earned, also when <see cref="ScienceAwards"/> has it paid out later.
     /// </summary>
     internal static class CampaignSubjects
     {
@@ -30,7 +32,7 @@ namespace Skywatch.Observatory.Activities
         /// <summary>
         /// Adds a stage's <paramref name="share"/> to the campaign of <paramref name="body"/>, registering it on the first
         /// payment with <paramref name="cap"/>: at most what is left (both before the multiplier). Returns the science
-        /// added to the pool.
+        /// earned.
         /// </summary>
         public static double Pay(CelestialBody body, double share, double cap, double multiplier)
         {
@@ -41,7 +43,7 @@ namespace Skywatch.Observatory.Activities
             if (experiment == null)
             {
                 Log.Warn($"Experiment '{ExperimentId}' is missing; science for {body.bodyName} is not archived.");
-                return Add(research, Rewards.Credited(share, multiplier));
+                return Add(research, body, Rewards.Credited(share, multiplier));
             }
 
             var subject = ResearchAndDevelopment.GetSubjectByID(Id(body));
@@ -59,7 +61,7 @@ namespace Skywatch.Observatory.Activities
             if (pay <= 0) return 0;
             subject.science += (float)pay;
             subject.scientificValue = ResearchAndDevelopment.GetSubjectValue(subject.science, subject);
-            return Add(research, Rewards.Credited(pay, multiplier));
+            return Add(research, body, Rewards.Credited(pay, multiplier));
         }
 
         public static void RestoreTitles()
@@ -106,9 +108,23 @@ namespace Skywatch.Observatory.Activities
             return null;
         }
 
-        private static double Add(ResearchAndDevelopment research, double science)
+        /// <summary>
+        /// The subject a research queue lists science under: the campaign's own, or a stand-in with its id and title when
+        /// the science is not archived. Never null.
+        /// </summary>
+        public static ScienceSubject ForQueue(string id)
         {
-            if (science > 0) research.AddScience((float)science, TransactionReasons.Progression);
+            var subject = ResearchAndDevelopment.GetSubjectByID(id);
+            if (subject != null) return subject;
+            subject = new ScienceSubject(id, id, 1f, 1f, 1f);
+            var body = BodyOf(subject);
+            if (body != null) subject.title = Title(body);
+            return subject;
+        }
+
+        private static double Add(ResearchAndDevelopment research, CelestialBody body, double science)
+        {
+            ScienceAwards.Pay(research, Id(body), science);
             return science;
         }
     }
